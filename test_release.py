@@ -134,3 +134,28 @@ class Release(unittest.IsolatedAsyncioTestCase):
                 ):
                     gsc_verify.main()
                 self.assertEqual(cm.exception.code, code)
+
+class Weights(unittest.IsolatedAsyncioTestCase):
+    async def test_private_export(self):
+        mod = _load_module()
+        base = PAGE.rsplit("/", 1)[0] + "/"
+        rows = [{"keys": [base + key], "clicks": count} for key, count in
+                [("", 300), ("a.html", 700), ("private?secret", 100)]]
+        with tempfile.TemporaryDirectory() as d, (
+            patch.object(mod, "get_gsc_service", return_value=object())
+        ), patch.object(mod, "_required_date", return_value="2026-01-28"), patch.object(
+            mod, "_final_window", return_value={"rows": rows}
+        ):
+            root = Path(d)
+            output = root / "weights.json"
+            for path in ("index.html", "a.html"):
+                (root / path).write_text("<title>Page</title>")
+            report = await mod.export_weights(SITE, base, d, "file", output)
+            self.assertEqual(report["unmatched_clicks"], 100)
+            weights = json.loads(output.read_text())
+            self.assertEqual(weights, {"a.html": 700, "index.html": 300})
+            old = gsc_verify.scan(root, base)
+            (root / "index.html").write_text('<title>Page</title><meta name="robots" content="noindex">')
+            self.assertEqual(gsc_verify.impact(old, gsc_verify.scan(root, base), weights)["at_risk_share"], .3)
+            with self.assertRaises(FileExistsError):
+                await mod.export_weights(SITE, base, d, "file", output)

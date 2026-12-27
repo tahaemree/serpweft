@@ -1,3 +1,7 @@
+# SerpWeft 3.3.0
+
+On a trusted machine run `serpweft weights --site sc-domain:example.org --base https://example.org/ --build old --output private.json`. Use matching `--url-style` values. Pass `--weights private.json --max-risk-share 0.2` to serpweft-verify. The share covers changed SEO signals among matched clicks from the last 28 settled days. It does not predict lost clicks. Review unmatched counts and the 100k cap. Google may omit rows. Keep weights out of Git and untrusted jobs.
+
 # SerpWeft 3.2.0
 
 Add `--graph candidate.json` to serpweft-verify for complete snapshots only. It checks new broken links and orphans within the selected base, ignoring fragments and queries. Use a fresh private output file. Set `SERPWEFT_GRAPH` to its path and `SERPWEFT_PILLARS` to a JSON array of priority URLs to break backlog ties. See [WordPress export](examples/wordpress/README.md).

@@ -256,6 +256,7 @@ def impact(old, new, weights=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--max-risk-share", type=float, help="Maximum changed share of matched weights (0-1)")
     parser.add_argument("--graph", type=Path, help="Check internal links and create a new local graph JSON")
     parser.add_argument("--before", type=Path, required=True)
     parser.add_argument("--after", type=Path, required=True)
@@ -283,6 +284,8 @@ def main():
     )
     parser.add_argument("--format", choices=("json", "sarif"), default="json")
     args = parser.parse_args()
+    if args.max_risk_share is not None and (not args.weights or not 0 <= args.max_risk_share <= 1):
+        parser.error("A risk limit needs weights and a share in [0,1].")
     if args.max_affected is not None and args.max_affected < 0:
         parser.error("Use a non-negative page count.")
     try:
@@ -319,6 +322,8 @@ def main():
             result["regressions"].append(
                 {"code": "impact_limit", "limit": args.max_affected}
             )
+        if args.max_risk_share is not None and result["impact"]["at_risk_share"] > args.max_risk_share:
+            result["regressions"].append({"code": "risk_limit", "limit": args.max_risk_share})
         if args.sitemap:
             result["regressions"].extend(sitemap_issues(args.sitemap, new, args.base))
         if args.graph:
