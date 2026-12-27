@@ -1,5 +1,6 @@
 """Compare two directories of public static HTML without sending page data to an agent."""
 
+from datetime import date
 import argparse
 import hashlib
 import re
@@ -83,6 +84,7 @@ def scan(folder, base, style="file", exclude=(), cache=None, graph=None):
                     continue
                 if Path(urlsplit(link).path).suffix.lower() in ("", ".html", ".htm"):
                     graph[url]["targets"].append(link)
+        codes["_meta"]["lines"] = report.get("lines", {})
         issues[name] = codes
         for key, text in texts.items():
             if text:
@@ -109,8 +111,17 @@ def scan(folder, base, style="file", exclude=(), cache=None, graph=None):
                     graph[target]["sources"].append(source)
                 else:
                     entry["broken"].append(target)
+        reached = set()
+        queue = [base] if base in graph else []
+        while queue:
+            current = queue.pop()
+            if current not in reached:
+                reached.add(current)
+                queue.extend(t for t in graph[current]["targets"] if t in graph)
         for codes in issues.values():
             url = codes["_meta"]["url"]
+            if reached and url not in reached and graph[url]["sources"]:
+                codes["unreachable_page"] = 1
             entry = graph[url]
             if entry["broken"]:
                 codes["broken_internal_link"] = len(entry["broken"])
@@ -262,7 +273,7 @@ def _comparable(pages):
     return {
         name: {
             **codes,
-            "_meta": {k: v for k, v in codes.get("_meta", {}).items() if k != "shared"},
+            "_meta": {k: v for k, v in codes.get("_meta", {}).items() if k not in ("shared", "lines")},
         }
         for name, codes in pages.items()
     }
@@ -306,6 +317,44 @@ def impact(old, new, weights=None):
     }
 
 
+HINTS = {"long_title", "long_description", "heading_level_skipped"}
+
+
+def apply_policy(result, pages, profile, policy):
+    if not isinstance(policy, dict) or policy.keys() - {"rules", "exceptions"}:
+        raise ValueError
+    rules, exceptions = policy.get("rules", {}), policy.get("exceptions", [])
+    if not isinstance(rules, dict) or not isinstance(exceptions, list) or any(
+        v not in ("warn", "error", "off") for v in rules.values()
+    ):
+        raise ValueError
+    for item in exceptions:
+        if not isinstance(item, dict) or set(item) != {"code", "path", "owner", "reason", "expires"} or not all(
+            isinstance(v, str) and v.strip() for v in item.values()
+        ):
+            raise ValueError
+        date.fromisoformat(item["expires"])
+    result.update(blocking=0, suppressed=[])
+    active = []
+    for issue in result["regressions"]:
+        code, name = issue["code"], issue.get("file")
+        level = rules.get(code, "warn" if profile == "balanced" and code in HINTS else "error")
+        if level == "off" or any(
+            name and code == item["code"] and fnmatchcase(name, item["path"])
+            and date.fromisoformat(item["expires"]) >= date.today() for item in exceptions
+        ):
+            result["suppressed"].append(issue)
+            continue
+        meta = pages.get(name, {}).get("_meta", {})
+        if meta:
+            issue["url"] = meta["url"]
+            issue["line"] = meta.get("lines", {}).get(code, 1)
+        issue["level"] = "warning" if level == "warn" else "error"
+        result["blocking"] += int(level == "error")
+        active.append(issue)
+    result["regressions"] = active
+
+
 def sarif(result, prefix=""):
     rules = []
     findings = []
@@ -314,14 +363,14 @@ def sarif(result, prefix=""):
     for issue in result["regressions"]:
         code = issue["code"]
         name = issue.get("file")
-        message = "Review " + code.replace("_", " ")
+        message = "Review " + code.replace("_", " ") + " " + issue.get("target", issue.get("url", ""))
         item = {"ruleId": code, "message": {"text": message},
-                "level": "error" if code in ("noindex", "removed_page", "sitemap_noindex") else "warning"}
+                "level": issue.get("level", "error" if code in ("noindex", "removed_page", "sitemap_noindex") else "warning")}
         if name:
             uri = quote(prefix + name)
-            item["locations"] = [{"physicalLocation": {"artifactLocation": {"uri": uri}, "region": {"startLine": 1}}}]
+            item["locations"] = [{"physicalLocation": {"artifactLocation": {"uri": uri}, "region": {"startLine": issue.get("line", 1)}}}]
             item["partialFingerprints"] = {"primaryLocationLineHash":
-                hashlib.sha256((code + ":" + uri).encode()).hexdigest()[:32]}
+                hashlib.sha256((code + ":" + uri + issue.get("target", "")).encode()).hexdigest()[:32]}
         findings.append(item)
     return {"version": "2.1.0", "runs": [{"tool": {"driver": {"name": "SerpWeft", "rules": rules}},
                                          "results": findings}]}
@@ -330,6 +379,8 @@ def sarif(result, prefix=""):
 def analyze():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--max-risk-share", type=float, help="Maximum changed share of matched weights (0-1)")
+    parser.add_argument("--profile", choices=("strict", "balanced"), default="strict")
+    parser.add_argument("--policy", type=Path)
     parser.add_argument("--graph", type=Path, help="Check internal links and create a new local graph JSON")
     parser.add_argument("--before", type=Path, required=True)
     parser.add_argument("--after", type=Path, required=True)
@@ -399,18 +450,19 @@ def analyze():
             result["regressions"].append({"code": "risk_limit", "limit": args.max_risk_share})
         if args.sitemap:
             result["regressions"].extend(sitemap_issues(args.sitemap, new, args.base))
+        apply_policy(result, new, args.profile, json.loads(args.policy.read_text(encoding="utf-8-sig")) if args.policy else {})
         if args.graph:
             with args.graph.open("x", encoding="utf8") as stream:
                 json.dump(graphs[1], stream, sort_keys=True)
     except (OSError, ValueError, AssertionError, ET.ParseError):
-        parser.error("Check UTF-8 builds, unique routes, local urlset and weights.")
+        parser.error("Check UTF-8 builds, unique routes, local sitemap, policy and weights.")
     return result, args.format
 
 
 def main():
     result, output = analyze()
     print(json.dumps(sarif(result) if output == "sarif" else result))
-    sys.exit(int(bool(result["regressions"])))
+    sys.exit(int(bool(result["blocking"])))
 
 
 if __name__ == "__main__":
