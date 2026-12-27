@@ -1,0 +1,525 @@
+"""Pure, guarded generative AI visibility report from user-supplied aggregates."""
+
+from datetime import date
+import math
+from urllib.parse import urlsplit
+
+AI_DATA_START = "2026-05-18"
+_TYPES = {
+    "web": "web",
+    "image": "image",
+    "video": "video",
+    "news": "news",
+    "discover": "discover",
+    "googlenews": "googleNews",
+    "webmultimodal": "webMultimodal",
+}
+_AI_TYPES, _AI_DIMS = (
+    frozenset({"web", "webMultimodal", "discover"}),
+    frozenset({"page", "country", "device", "date"}),
+)
+_ALL_DIMS = _AI_DIMS | {"query", "searchAppearance", "brandedClassification", "hour"}
+_AI_FILTERS, _DEVICES = (
+    frozenset({"countries", "devices", "page"}),
+    frozenset({"DESKTOP", "MOBILE", "TABLET"}),
+)
+_SCOPES, _MAX = {"overall": "overall", "generativeai": "generativeAi", "ai": "generativeAi"}, 500
+
+
+def _norm(value):
+    return value.lower().replace("_", "").replace("-", "").replace(" ", "")
+
+
+def _is_count(value):
+    return type(value) is int and 0 <= value <= 10**12
+
+
+def _pct(curr, prev):
+    return round((curr - prev) / prev * 100, 1) if prev else None
+
+
+def _date(value):
+    if not isinstance(value, str) or date.fromisoformat(value).isoformat() != value:
+        raise ValueError("Date must be YYYY-MM-DD.")
+    return date.fromisoformat(value)
+
+
+def _text(value):
+    if not isinstance(value, str) or not value.strip() or not value.isprintable():
+        raise ValueError("Expected non-empty printable text.")
+    return value.strip()
+
+
+def _url(value):
+    raw = _text(value)
+    p = urlsplit(raw)
+    if p.scheme not in ("http", "https") or not p.hostname or p.username or p.password or p.fragment:
+        raise ValueError("Expected http/https URL without credentials or fragment.")
+    return raw
+
+
+def _opt_count(raw, key):
+    val = raw.get(key)
+    if val is not None and not _is_count(val):
+        raise ValueError(f"Invalid {key}.")
+    return val
+
+
+def _list(items, label):
+    if not isinstance(items, list) or len(items) > _MAX:
+        raise ValueError(f"{label} must be a list of up to {_MAX} items.")
+    return items
+
+
+def _filters(raw, is_ai):
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError("Filters must be an object.")
+    allowed = (
+        _AI_FILTERS if is_ai else (_AI_FILTERS | {"query", "searchAppearance", "brandedClassification"})
+    )
+    if set(raw) - allowed:
+        raise ValueError("Unsupported filter key for scope.")
+    out = {}
+    if "countries" in raw:
+        items = raw["countries"]
+        if not isinstance(items, list) or any(
+            not isinstance(c, str) or len(c.strip()) != 3 or not c.strip().isalpha() for c in items
+        ):
+            raise ValueError("Countries must be 3-letter ISO alpha-3 codes.")
+        out["countries"] = sorted({c.strip().lower() for c in items})
+    if "devices" in raw:
+        items = raw["devices"]
+        if not isinstance(items, list) or any(
+            not isinstance(d, str) or d.strip().upper() not in _DEVICES for d in items
+        ):
+            raise ValueError("Devices must be DESKTOP, MOBILE, or TABLET.")
+        out["devices"] = sorted({d.strip().upper() for d in items})
+    for key in set(raw) - {"countries", "devices"}:
+        out[key] = _text(raw[key])
+    return out
+
+
+def _ctr(clicks, imps, caveats):
+    if clicks is None or imps is None or imps == 0:
+        return None
+    if clicks > imps:
+        caveats.add("clicks_exceed_impressions")
+        return None
+    return round(clicks / imps, 4)
+
+
+def _scope(raw, expected, fallback_site, settled):
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise ValueError("Scope payload must be an object.")
+    is_ai = expected == "generativeAi"
+    if "scope" in raw and (
+        not isinstance(raw["scope"], str) or _SCOPES.get(_norm(raw["scope"])) != expected
+    ):
+        raise ValueError(f"Scope mismatch for {expected}.")
+    st_raw = raw.get("search_type", "web")
+    st = _TYPES.get(_norm(st_raw)) if isinstance(st_raw, str) else None
+    if st is None or (is_ai and st not in _AI_TYPES):
+        raise ValueError("Unsupported search_type for scope.")
+    state = raw.get("data_state")
+    if state is not None and (not isinstance(state, str) or state.lower() not in ("all", "final")):
+        raise ValueError("data_state must be all or final.")
+    state = state.lower() if state else None
+    agg = raw.get("aggregation")
+    if agg is not None and agg not in ("auto", "byProperty", "byPage"):
+        raise ValueError("aggregation must be auto, byProperty, or byPage.")
+    dims = raw.get("dimensions") or []
+    if (
+        not isinstance(dims, list)
+        or any(not isinstance(d, str) for d in dims)
+        or len(dims) != len(set(dims))
+    ):
+        raise ValueError("dimensions must be distinct strings.")
+    if set(dims) - (_AI_DIMS if is_ai else _ALL_DIMS) or ("searchAppearance" in dims and len(dims) > 1):
+        raise ValueError("Unsupported dimension for scope.")
+    start_s, end_s = raw.get("start"), raw.get("end")
+    start_d, end_d = _date(start_s), _date(end_s)
+    if start_d > end_d:
+        raise ValueError("start must be on or before end.")
+    capped = raw.get("capped", False)
+    if type(capped) is not bool:
+        raise ValueError("capped must be boolean.")
+    clicks, imps = _opt_count(raw, "clicks"), _opt_count(raw, "impressions")
+    caveats = {"ai_position_ignored"} if is_ai and raw.get("position") is not None else set()
+    return {
+        "site_url": _text(raw["site_url"]) if raw.get("site_url") is not None else fallback_site,
+        "start": start_s,
+        "end": end_s,
+        "days": (end_d - start_d).days + 1,
+        "search_type": st,
+        "data_state": state,
+        "aggregation": agg,
+        "filters": _filters(raw.get("filters"), is_ai),
+        "dimensions": sorted(dims),
+        "clicks": clicks,
+        "impressions": imps,
+        "ctr": _ctr(clicks, imps, caveats),
+        "capped": capped,
+        "unsettled": (state == "all" and end_s > settled) if settled and state else None,
+        "caveats": caveats,
+    }
+
+
+def _shared_guards(a, b, is_ai):
+    guards = [
+        f"{k}_mismatch"
+        for k in ("site_url", "search_type", "data_state", "aggregation", "filters", "dimensions")
+        if a[k] != b[k]
+    ]
+    if a["capped"] or b["capped"]:
+        guards.append("capped_scope")
+    if None in (a["clicks"], a["impressions"], b["clicks"], b["impressions"]):
+        guards.append("missing_metrics")
+    if is_ai and (a["start"] < AI_DATA_START or b["start"] < AI_DATA_START):
+        guards.append("pre_ai_data_start")
+    return guards
+
+
+def _eval_period(raw, fallback_site, settled):
+    if not isinstance(raw, dict):
+        raise ValueError("Period entry must be an object.")
+    overall, ai = (
+        _scope(raw.get("overall"), "overall", fallback_site, settled),
+        _scope(raw.get("generativeAi"), "generativeAi", fallback_site, settled),
+    )
+    guards, caveats = [], set()
+    for label, s in (("overall", overall), ("ai", ai)):
+        if s is None:
+            guards.append(f"missing_{label}")
+            continue
+        caveats.update(s["caveats"])
+        if s["unsettled"] is True:
+            caveats.add("unsettled_days")
+        if s["data_state"] is None:
+            caveats.add("data_state_unspecified")
+        if s["aggregation"] == "byPage" or "page" in s["dimensions"]:
+            caveats.add("page_aggregation_counts_per_page")
+        if s["dimensions"]:
+            caveats.add("dimensional_rows_may_omit_anonymized")
+    trad = share = None
+    if overall and ai:
+        guards.extend(_shared_guards(overall, ai, True))
+        if (overall["start"], overall["end"]) != (ai["start"], ai["end"]):
+            guards.append("period_misaligned")
+        if None not in (
+            overall["clicks"],
+            ai["clicks"],
+            overall["impressions"],
+            ai["impressions"],
+        ) and (ai["clicks"] > overall["clicks"] or ai["impressions"] > overall["impressions"]):
+            guards.append("ai_exceeds_overall")
+        if not guards:
+            tc, ti = overall["clicks"] - ai["clicks"], overall["impressions"] - ai["impressions"]
+            trad = {"clicks": tc, "impressions": ti, "ctr": _ctr(tc, ti, caveats)}
+            share = {
+                "clicks": round(ai["clicks"] / overall["clicks"], 4) if overall["clicks"] else None,
+                "impressions": round(ai["impressions"] / overall["impressions"], 4)
+                if overall["impressions"]
+                else None,
+            }
+            caveats.add("traditional_is_arithmetic_residual")
+    pub = lambda s: None if s is None else {k: v for k, v in s.items() if k != "caveats"}
+    return {
+        "compatible": not guards,
+        "guards": sorted(set(guards)),
+        "caveats": sorted(caveats),
+        "overall": pub(overall),
+        "generativeAi": pub(ai),
+        "traditional": trad,
+        "ai_share": share,
+    }
+
+
+def _trend(prev, curr, is_ai, tp=None, tc=None, _use_override=False):
+    if prev is None or curr is None:
+        return {"comparable": False, "guards": ["missing_period"], "caveats": []}
+    guards, caveats = _shared_guards(prev, curr, is_ai), []
+    if (
+        prev["unsettled"] is not None
+        and curr["unsettled"] is not None
+        and prev["unsettled"] != curr["unsettled"]
+    ):
+        guards.append("unequal_settlement")
+    elif prev["unsettled"] and curr["unsettled"]:
+        caveats.append("both_unsettled")
+    if prev["days"] != curr["days"]:
+        caveats.append("unequal_period_lengths")
+    override = _use_override or tp is not None or tc is not None
+    if override and (tp is None or tc is None):
+        guards.append("incompatible_denominators")
+    if guards:
+        return {"comparable": False, "guards": sorted(set(guards)), "caveats": caveats}
+    a, b = (tp, tc) if override else (prev, curr)
+    pd, cd = prev["days"], curr["days"]
+    return {
+        "comparable": True,
+        "guards": [],
+        "caveats": caveats,
+        "days": [pd, cd],
+        "clicks_diff": b["clicks"] - a["clicks"],
+        "clicks_pct": _pct(b["clicks"], a["clicks"]),
+        "impressions_diff": b["impressions"] - a["impressions"],
+        "impressions_pct": _pct(b["impressions"], a["impressions"]),
+        "ctr_pp": round((b["ctr"] - a["ctr"]) * 100, 2) if None not in (a["ctr"], b["ctr"]) else None,
+        "per_day_clicks": [round(a["clicks"] / pd, 2), round(b["clicks"] / cd, 2)],
+        "per_day_clicks_pct": _pct(b["clicks"] / cd, a["clicks"] / pd),
+        "per_day_impressions": [round(a["impressions"] / pd, 2), round(b["impressions"] / cd, 2)],
+        "per_day_impressions_pct": _pct(b["impressions"] / cd, a["impressions"] / pd),
+    }
+
+
+def _citations(items):
+    if items is None:
+        return {
+            "provided": False,
+            "derived_from_gsc": False,
+            "observations": [],
+            "by_source": [],
+            "note": "No independent citation observations provided. GSC generativeAi data does not report citations.",
+        }
+    obs, grouped = [], {}
+    for row in _list(items, "citations"):
+        if not isinstance(row, dict):
+            raise ValueError("Citation observation must be an object.")
+        src, day = _text(row.get("source")).lower(), _date(row.get("observed_on")).isoformat()
+        prompts, cited = _opt_count(row, "prompt_count"), _opt_count(row, "cited_count")
+        if not prompts or cited is None or cited > prompts:
+            raise ValueError("Invalid citation counts.")
+        entry = {
+            "source": src,
+            "observed_on": day,
+            "prompt_count": prompts,
+            "cited_count": cited,
+            "citation_rate": round(cited / prompts, 4),
+            **({"url": _url(row["url"])} if row.get("url") is not None else {}),
+        }
+        obs.append(entry)
+        g = grouped.setdefault(
+            src, {"source": src, "prompt_count": 0, "cited_count": 0, "observations": 0}
+        )
+        g["prompt_count"] += prompts
+        g["cited_count"] += cited
+        g["observations"] += 1
+    by_source = [
+        {**g, "citation_rate": round(g["cited_count"] / g["prompt_count"], 4)}
+        for _, g in sorted(grouped.items())
+    ]
+    return {
+        "provided": bool(obs),
+        "source_type": "user_provided_independent_observation",
+        "derived_from_gsc": False,
+        "observations": obs,
+        "by_source": by_source,
+        "note": "Sample-based user-provided observations only; not a GSC metric.",
+    }
+
+
+def _referrals(items, cur_range):
+    if items is None:
+        return {
+            "provided": False,
+            "derived_from_gsc": False,
+            "by_source": [],
+            "total_visits": None,
+            "caveats": [],
+            "note": "No AI referral visits provided. GSC omits non-Google AI referrals and dark traffic.",
+        }
+    seen, grouped, caveats, total = set(), {}, set(), 0
+    for row in _list(items, "referrals"):
+        if not isinstance(row, dict):
+            raise ValueError("Referral entry must be an object.")
+        src, start_s, end_s = _text(row.get("source")).lower(), row.get("start"), row.get("end")
+        if _date(start_s) > _date(end_s):
+            raise ValueError("Referral start must be on or before end.")
+        visits = _opt_count(row, "visits")
+        if visits is None:
+            raise ValueError("Referral requires non-negative integer visits.")
+        period = _text(row["period"]) if row.get("period") is not None else None
+        key = (src, start_s, end_s, period)
+        if key in seen:
+            raise ValueError("Duplicate referral entry.")
+        seen.add(key)
+        events = row.get("key_events")
+        if events is not None and (
+            isinstance(events, bool)
+            or type(events) not in (int, float)
+            or events < 0
+            or not math.isfinite(events)
+        ):
+            raise ValueError("Invalid key_events.")
+        if cur_range and (start_s, end_s) != cur_range:
+            caveats.add("referral_window_differs_from_gsc_current")
+        total += visits
+        g = grouped.setdefault(
+            src, {"source": src, "visits": 0, "key_events": 0.0, "has_events": True, "windows": set()}
+        )
+        g["visits"] += visits
+        g["windows"].add((start_s, end_s))
+        g["has_events"] = g["has_events"] and events is not None
+        if events is not None:
+            g["key_events"] += float(events)
+    by_source = [
+        {
+            "source": g["source"],
+            "visits": g["visits"],
+            "key_events": round(g["key_events"], 4) if g["has_events"] else None,
+            "windows": [list(w) for w in sorted(g["windows"])],
+        }
+        for _, g in sorted(grouped.items())
+    ]
+    caveats.add("excludes_dark_traffic_and_unclicked_mentions")
+    return {
+        "provided": bool(by_source),
+        "source_type": "user_provided_analytics",
+        "derived_from_gsc": False,
+        "by_source": by_source,
+        "total_visits": total if by_source else None,
+        "caveats": sorted(caveats),
+        "note": "Do not merge analytics referral visits with GSC clicks.",
+    }
+
+
+def _content_hints(items, as_of_s, stale_days):
+    if items is None:
+        return {
+            "provided": False,
+            "as_of": as_of_s,
+            "items": [],
+            "note": "Editorial hygiene hints only; not citation predictions.",
+        }
+    if type(stale_days) is not int or stale_days < 1:
+        raise ValueError("Invalid stale_after_days.")
+    as_of = _date(as_of_s) if as_of_s else None
+    flags = (
+        ("has_author", "missing_author_attribution"),
+        ("has_primary_sources", "missing_primary_sources"),
+        ("has_structured_data", "missing_structured_data"),
+        ("has_answer_summary", "missing_answer_summary"),
+    )
+    out = []
+    for row in _list(items, "content"):
+        if not isinstance(row, dict):
+            raise ValueError("Content item must be an object.")
+        url = _url(row.get("url"))
+        dates = [_date(row[k]) for k in ("last_modified", "last_reviewed") if row.get(k) is not None]
+        fresh, words, hints, age = (
+            (max(dates) if dates else None),
+            _opt_count(row, "word_count"),
+            [],
+            None,
+        )
+        if fresh is None:
+            hints.append("missing_freshness_date")
+        elif as_of is None:
+            hints.append("reference_date_missing")
+        else:
+            age = (as_of - fresh).days
+            if age < 0:
+                hints.append("future_freshness_date")
+            elif age > stale_days:
+                hints.append("stale_content")
+        if words is not None and words < 300:
+            hints.append("thin_content_hint")
+        for field, code in flags:
+            val = row.get(field)
+            if val is not None and type(val) is not bool:
+                raise ValueError(f"{field} must be boolean.")
+            if val is False:
+                hints.append(code)
+        out.append(
+            {
+                "url": url,
+                "effective_date": fresh.isoformat() if fresh else None,
+                "age_days": age,
+                "hints": hints,
+            }
+        )
+    return {
+        "provided": bool(out),
+        "as_of": as_of_s,
+        "stale_after_days": stale_days,
+        "items": out,
+        "note": "Editorial hygiene hints only; they do not predict or guarantee AI inclusion or citations.",
+    }
+
+
+def visibility(data):
+    """Build a guarded generative AI visibility report from aggregated JSON input."""
+    if not isinstance(data, dict):
+        raise ValueError("Input must be a JSON object.")
+    site = _text(data["site_url"]) if data.get("site_url") is not None else None
+    settled = (
+        _date(data["settled_through"]).isoformat() if data.get("settled_through") is not None else None
+    )
+    periods = data.get("periods")
+    if not isinstance(periods, dict) or "current" not in periods:
+        raise ValueError("periods.current is required.")
+    cur = _eval_period(periods["current"], site, settled)
+    prev = (
+        _eval_period(periods["previous"], site, settled)
+        if periods.get("previous") is not None
+        else None
+    )
+    trends = None
+    if prev is not None:
+        t_all = _trend(prev["overall"], cur["overall"], False)
+        t_ai = _trend(prev["generativeAi"], cur["generativeAi"], True)
+        t_tr = _trend(
+            prev["overall"], cur["overall"], True, prev["traditional"], cur["traditional"], True
+        )
+        share_pp = None
+        if t_all["comparable"] and t_ai["comparable"] and prev["compatible"] and cur["compatible"]:
+            pa, ca = prev["ai_share"], cur["ai_share"]
+            share_pp = {
+                f"{m}_pp": round((ca[m] - pa[m]) * 100, 2) if None not in (pa[m], ca[m]) else None
+                for m in ("clicks", "impressions")
+            }
+        trends = {
+            "overall": t_all,
+            "generativeAi": t_ai,
+            "traditional": t_tr,
+            "ai_share_delta_pp": share_pp,
+        }
+    cur_range = (cur["overall"]["start"], cur["overall"]["end"]) if cur["compatible"] else None
+    as_of = (
+        data["as_of"]
+        if data.get("as_of") is not None
+        else (settled or (cur_range[1] if cur_range else None))
+    )
+    if as_of is not None:
+        _date(as_of)
+    stale_days = 180 if data.get("stale_after_days") is None else data["stale_after_days"]
+    guarded = (
+        not cur["compatible"]
+        or (prev is not None and not prev["compatible"])
+        or (
+            trends is not None
+            and not all(trends[k]["comparable"] for k in ("overall", "generativeAi", "traditional"))
+        )
+    )
+    return {
+        "site_url": site,
+        "status": "guarded" if guarded else "reported",
+        "settled_through": settled,
+        "periods": {"current": cur, **({"previous": prev} if prev is not None else {})},
+        "trends": trends,
+        "citations": _citations(data.get("citations")),
+        "referrals": _referrals(data.get("referrals"), cur_range),
+        "content": _content_hints(data.get("content"), as_of, stale_days),
+        "limitations": {
+            "ai_data_start": AI_DATA_START,
+            "distinct_ai_surfaces": "unavailable",
+            "ai_positions": None,
+            "ai_queries": None,
+            "visibility_score": None,
+            "citations_inferred_from_gsc": False,
+        },
+    }
