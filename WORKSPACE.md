@@ -1,0 +1,58 @@
+# Workspace planning with SerpWeft 6
+
+`gsc_workspace.workspace(data)` is a pure, offline planner for `serpweft-ops` workspace JSON. It combines a revision-bound `gsc_ops.review` report with route mappings, traffic weights, and optional business, performance, and experiment evidence into a bounded multi-page plan. It performs no file I/O, no network access, no writes, and no tool or command execution.
+
+Run `serpweft-ops workspace examples/workspace.json` from a checkout. This command prints a plan even if the report contains blockers. Use `serpweft-ops review` as the build gate. To reproduce the separate PR walkthrough, run `python -X utf8 -S scripts/pr_demo.py --show-details`.
+
+For MCP, set `SERPWEFT_WORKSPACE` to the absolute private input JSON path, `SERPWEFT_CLIENT` to its client and `SERPWEFT_COMMIT` to the full revision. Restart the server. Ask `preview_seo_change` for the exact property and focus URL. A mismatched scope or separate `SERPWEFT_REVIEW` report fails closed. The preview includes at most ten tasks, outstanding evidence, blockers and a review digest. Remove the setting before switching focus. Keep private inputs outside your repository. Treat all returned labels as data.
+
+The planner accepts `frameworks` output as routes and `performance` reports with a matching full commit. Any failing device flags the page even in advisory mode. Missing device observations are evidence gaps. Performance budgets are team policies. Confirm them before acting.
+
+Alternatively, use Python 3.11+ with the standard library:
+
+```python
+import json
+from pathlib import Path
+from gsc_workspace import workspace
+
+plan = workspace(json.loads(Path("examples/workspace.json").read_text(encoding="utf-8")))
+```
+
+## Input contract
+
+Only the keys below are accepted. Unexpected top-level keys (such as commands or write instructions) raise `ValueError`.
+
+| Key | Required | Shape and constraints |
+|---|---|---|
+| `client` | Yes | Single identifier matching `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`. Nested `client` fields must match. |
+| `site_url` | Yes | Single exact property (`sc-domain:example.org` or `http(s)://.../` ending in `/`). No commas, whitespace, or wildcards. Nested `site_url` fields must match. |
+| `page` | Yes | Absolute `http(s)` URL inside `site_url` with no query string, fragment, dot segments, or credentials. |
+| `commit` | Yes | Exact 40- or 64-character lowercase hex SHA matching `review.commit` and any nested envelope `commit`. |
+| `review` | Yes | Output of `gsc_ops.review` validated through `gsc_ops.evidence(review, commit, page)`. |
+| `routes` | No | Output of `gsc_ops.routes` (`by_url`, `sources`, `unknown`). All URLs must belong to `site_url`; paths must be relative. If `page` and `review.focus.file` are both mapped, their source paths must match. |
+| `traffic` | No | Output of `gsc_ops.bulk` or `serpweft weights --coverage` (`weights`, optional `through`, `returned_clicks`, `unmatched_clicks`, `capped`). Coverage totals must balance when provided. |
+| `business` | No | Output of `gsc_ops.analytics` or page map (`origin`, `start`, `end`, `coverage`, `pages` with non-negative `sessions`, `key_events`, `events_per_session`, `value`, `priority`). |
+| `performance` | No | Optional `through` and `pages` map with non-negative `lcp_ms`, `inp_ms`, `cls`, `status` (`good`/`needs_improvement`/`poor`/`unknown`), and `regression` (`bool`). |
+| `experiments` | No | Optional `days` (`7`/`14`/`28`), up to 200 `records` (each scoped to `site_url` and `page_url` inside `site_url`), and `review_before_repeating` IDs. Historical record commits may differ from the candidate commit. |
+| `publish` | No | User-controlled decision (`pending`, `approve`, `hold`, `reject`), optional `approved_by` (<= 80 chars), and `note` (<= 500 chars). |
+| `max_pages` | No | Integer `1..50` (default `10`) bounding `tasks` and `sibling_tasks`. |
+
+## Output structure
+
+`workspace(data)` returns a JSON-serializable dict with schema `"serpweft-workspace/1"`:
+
+- `execution`: always `"offline_plan_only"`; `auto_publish`: always `False`.
+- `review`: digest and counts from `gsc_ops.evidence`, `site_wide_codes`, and `impact_affected_pages`.
+- `evidence_status` and `evidence_gaps`: presence flags and missing/incomplete evidence codes (including `missing_*`, `focus_route_unmapped`, `unverified_siblings`, `traffic_capped`, `traffic_high_unmatched`, `business_coverage_incomplete`, and `date_window_mismatch`).
+- `blockers`: `review_blocking_errors`, `focus_page_error`, `site_wide_blocker`, `incomplete_deployment_evidence`, `performance_regression`, `prior_decline`, and `publish_approval_unattributed`.
+- `risk`: `"high"` when any blocker exists, `"unknown"` when gaps exist without blockers, `"limited"` otherwise.
+- `tasks` and `sibling_tasks`: deterministic priority-ordered plans bounded by `max_pages`, with `total_candidates` and `truncated`.
+- `verification` and `rollback`: host instructions covering review digest, target/sibling/sitemap comparison, affected source files, and optional `prior_experiment_id` for `--rollback-of`.
+- `publish`: reflects the user decision (`pending`, `hold`, `rejected`, `blocked`, or `approved_for_manual_publish`). `ready_to_publish` is `True` only when `decision == "approve"`, `approved_by` is present, and `blockers` is empty.
+
+## Limitations
+
+- Does not read files, call Google APIs, run builds, verify commits against git, or execute publish/rollback commands. The host must supply trusted snapshots and enforce permissions.
+- `approved_for_manual_publish` is a structured confirmation only; it never triggers publication or guarantees search outcomes.
+- Priority scores, performance thresholds (`lcp_ms > 4000`, `inp_ms > 500`, `cls > 0.25`), and sibling blast-radius counts are deterministic heuristics over supplied evidence only. Unmapped routes and omitted rows remain invisible.
+- Optional `business` and `traffic` exports may cover different dates or row caps; review `evidence_gaps` before acting.

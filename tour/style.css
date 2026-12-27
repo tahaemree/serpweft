@@ -1,0 +1,28 @@
+*{box-sizing:border-box}
+body{margin:auto;padding:0 5vw;background:#f7f6ee;color:#0a2728;font:17px/1.55 system-ui,sans-serif;max-width:1480px}
+header,footer,nav,strong,.bar,#steps{display:flex;align-items:center;gap:22px}
+header,footer,.bar{justify-content:space-between}
+header{height:92px;border-bottom:1px solid #b7c6bb}
+strong{font-size:24px;letter-spacing:-1px;gap:10px}
+a,button{font:600 15px system-ui;color:inherit;text-underline-offset:5px;cursor:pointer}
+button{border:1px solid;border-radius:6px;background:none;padding:8px 12px}
+button:hover,a:hover{opacity:.78}
+main{display:grid;grid-template-columns:1fr 1.06fr;gap:6vw;align-items:center;padding:clamp(48px,9vh,135px) 0}
+h1{font-size:clamp(48px,5.45vw,84px);letter-spacing:-.06em;line-height:1.03;margin:22px 0;text-wrap:balance}
+.label,small,code,pre,.bar,b{font:600 14px/1.55 ui-monospace,Consolas,monospace}
+.label{color:#116c53;letter-spacing:.08em}
+section p{max-width:46ch;margin-bottom:28px;color:#425d59;font-size:19px}
+.primary{display:inline-block;color:white;background:#0a5145;border-radius:6px;padding:16px 23px;text-decoration:none;margin:0 18px 12px 0}
+article{background:#09252b;color:#ebfff7;border-radius:16px;padding:0 clamp(18px,3vw,44px);box-shadow:8px 9px #9ae4bf;min-width:0}
+.bar{padding:20px 0;color:#74f5bc}
+#screen{border-block:1px solid #39575b;padding:30px 0;min-height:365px}
+small{color:#ffd478}
+h2{font-size:clamp(26px,2.2vw,36px);line-height:1.18;margin:10px 0 22px;letter-spacing:-.03em}
+pre{color:#ffd478;white-space:pre-wrap;background:#061b20;padding:15px;overflow-wrap:anywhere;border-left:3px solid currentColor}
+#detail{color:#c0d7d5;margin-bottom:0}
+#next,button[aria-pressed=true]{background:#74f5bc;color:#09252b}
+#steps{gap:6px}
+footer{border-top:1px solid #b7c6bb;padding:26px 0;flex-wrap:wrap}
+footer b{margin-right:auto}
+@media(max-width:890px){main{grid-template-columns:1fr}section p{max-width:none}body{max-width:690px}header{height:76px}}
+@media(max-width:460px){nav{gap:10px}strong{font-size:20px}h1{font-size:44px}.bar{gap:6px}button{padding:8px}.bar,code,pre{font-size:13px}footer{gap:14px}}

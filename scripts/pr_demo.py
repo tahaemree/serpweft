@@ -223,6 +223,8 @@ def main(argv=None):
     if args.json:
         print(json.dumps(data, indent=2))
         return 0
+    if getattr(sys.stdout, "encoding", None) and sys.stdout.encoding.lower() not in ("utf-8", "utf8") and hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     key = "summary_details" if args.show_details else "summary_default"
     mode = "show-details: true" if args.show_details else "show-details: false"
     print(f"=== BEFORE FIX ({mode}) ===\n")

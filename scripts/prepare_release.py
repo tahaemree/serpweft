@@ -28,7 +28,7 @@ def main():
     docs = [Path("README.md"), Path("README.tr.md")]
     release, history = Path("RELEASE.md"), Path("CHANGELOG.md")
     files = {p: p.read_text(encoding="utf8") for p in
-             [project, lock, *plugins, *docs, release, history]}
+             [project, lock, *plugins, *docs, Path("server.json"), release, history]}
     old = tomllib.loads(files[project])["project"]["version"]
     if not re.fullmatch(r"\d+\.\d+\.\d+", old):
         parser.error("Expected a stable project version")
@@ -36,6 +36,10 @@ def main():
     for path in (project, lock):
         if files[path].count(marker) != 1:
             parser.error(f"Unexpected package version in {path}")
+    registry = json.loads(files[Path("server.json")])
+    if (registry["version"] != old or registry["packages"][0]["identifier"] !=
+            f"ghcr.io/tahaemree/serpweft:v{old}"):
+        parser.error("Unexpected registry version")
     for path in plugins:
         if json.loads(files[path])["version"] != old or files[path].count(f'"{old}"') != 1:
             parser.error(f"Unexpected plugin version in {path}")
@@ -54,7 +58,7 @@ def main():
         files[path] = files[path].replace(marker, marker.replace(old, new))
     for path in plugins:
         files[path] = files[path].replace(f'"{old}"', f'"{new}"')
-    for path in docs:
+    for path in [*docs, Path("server.json")]:
         files[path] = files[path].replace(old, new)
     files[release] = notes + "\n"
     files[history] = f"# SerpWeft {new}\n\n{notes}\n\n" + files[history]
