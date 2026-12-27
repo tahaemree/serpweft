@@ -3653,7 +3653,20 @@ async def preview_seo_change(
                                    rows=[[url.path,row.get("sessions"),row.get("key_events")]]))
             landing = dict(valid["pages"][page_url], start=ga["start"], end=ga["end"],
                            coverage=ga.get("coverage","unknown"))
-        routes = _project_data("SERPWEFT_ROUTES", {}).get("by_url", {})
+        route_data = _project_data("SERPWEFT_ROUTES", {})
+        routes = route_data.get("by_url", {})
+        route_context = route_data.get("routes", {}).get(page_url, {})
+        if route_context:
+            from gsc_frameworks import _safe_path
+            templates = route_context.get("shared_files", [])
+            if not isinstance(templates, list) or not all(_safe_path(path) for path in templates):
+                raise ValueError
+            if route_context["status"] not in {"candidate", "verified", "unknown", "ambiguous"}:
+                raise ValueError
+            observed = {u for path in templates for u in route_data["shared_templates"][path]["affected_urls"]
+                        if u != page_url and gsc_page.page_in_property(site_url, u)}
+            route_context = {"status":route_context["status"], "templates": templates[:10],
+                             "sibling_count":len(observed), "siblings":sorted(observed)[:10]}
         mapped = routes.get(page_url)
         if mapped:
             if not isinstance(mapped, str):
@@ -3711,6 +3724,10 @@ async def preview_seo_change(
                 ),
             }
     checks = list(plan["evidence_limits"])
+    if route_context and route_context["status"] != "verified":
+        checks.append("confirm_source_mapping")
+    if route_context and route_context["templates"]:
+        checks.append("test_shared_templates")
     if review and review["blocking"]:
         checks.append("resolve_build_errors")
     if review and review["incomplete"]:
@@ -3759,6 +3776,7 @@ async def preview_seo_change(
         "page": page_url,
         "kind": kind,
         "scope": {"countries": countries, "devices": devices},
+        **({"framework":route_context} if route_context else {}),
         **({"build_review": review} if review else {}),
         **({"organic_landing": landing} if landing else {}),
         **({"route_evidence": {"source": mapped, "siblings": siblings[:10], "other_routes": len(siblings)}} if mapped else {}),

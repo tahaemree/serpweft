@@ -1,3 +1,9 @@
+# SerpWeft 5.6.0
+
+## Identify shared layouts before editing a page
+
+`serpweft-ops frameworks project.json` combines tracked files, explicit manifests and optional bounded snippets across seven frameworks. [Mapping guide](FRAMEWORKS.md) describes candidate confidence and shared layouts. Load the result via `SERPWEFT_ROUTES` to surface sibling checks in preview.
+
 # SerpWeft 5.5.0
 
 ## Review portfolio trends and provider budgets
