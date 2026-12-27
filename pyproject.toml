@@ -15,7 +15,7 @@ dependencies = [
     "google-auth-httplib2>=0.4.4,<1",
     "google-auth-oauthlib>=1.6.0,<2",
     "keyring>=25.6,<27",
-    "mcp>=1.30.0,<2",
+    "mcp>=1.30.0,<3",
 ]
 
 [project.urls]
