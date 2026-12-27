@@ -3702,7 +3702,7 @@ async def preview_seo_change(
         "page": page_url,
         "kind": kind,
         "scope": {"countries": countries, "devices": devices},
-        "route_evidence": {"source": mapped, "siblings": siblings[:10], "other_routes": len(siblings)},
+        **({"route_evidence": {"source": mapped, "siblings": siblings[:10], "other_routes": len(siblings)}} if mapped else {}),
         "host_estimate": {"files": files, "affected_pages": affected_pages},
         "evidence": plan if detail == "detailed" else summary,
         "html_findings": codes,
