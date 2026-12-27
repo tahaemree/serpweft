@@ -207,7 +207,49 @@ def alerts(data):
     return dict(through=today.isoformat(), alerts=signals, baseline=baseline, clicks=clicks[0])
 
 
-COMMANDS = {"alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
+def review(data):
+    """Bind the current comparison to a host-supplied revision and one exact route."""
+    from tempfile import TemporaryDirectory
+    from gsc_verify import analyze
+    if not re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", data["commit"]) or not data["page"]:
+        raise ValueError
+    options = dict(data.get("options", {}))
+    if options.keys() - {"url-style","sitemap","headers","deployment","redirects","policy",
+                         "weights","sources","max-risk-share","max-affected","profile"}:
+        raise ValueError
+    options.setdefault("profile","balanced")
+    options.update({k:data[k] for k in ("base","before","after")})
+    with TemporaryDirectory() as tmp:
+        args = ["--"+k+"="+str(v) for k,v in options.items()]
+        args.append("--graph="+str(Path(tmp)/"graph.json"))
+        if "sitemap" in options:
+            args.append("--sitemap-coverage")
+        result, _ = analyze(args, data["page"])
+    result["commit"] = data["commit"]
+    result["profile"] = options["profile"]
+    return result
+
+
+def evidence(report, commit, page):
+    import hashlib
+    if (not commit or not re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}",commit)
+            or report["commit"] != commit or report["focus"]["url"] != page):
+        raise ValueError
+    findings = report["regressions"]
+    if (type(report["blocking"]) is not int or
+            report["blocking"] != sum(r["level"] == "error" for r in findings)):
+        raise ValueError
+    codes = sorted({r["code"] for r in findings if r.get("file") == report["focus"]["file"]})
+    if any(not re.fullmatch("[a-z0-9_]{1,100}", c) for c in codes):
+        raise ValueError
+    raw = json.dumps(report,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
+    observed = report["evidence"]
+    gaps = [k for k in ("status_observed","render_observed") if observed[k] < observed["routes"]]
+    return dict(commit=commit, review_sha256=hashlib.sha256(raw).hexdigest(),
+                blocking=report["blocking"], page_codes=codes[:20], incomplete=gaps)
+
+
+COMMANDS = {"review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
 
 
 def main():
@@ -218,5 +260,7 @@ def main():
     try:
         report = COMMANDS[args.operation](json.loads(args.input.read_text(encoding="utf-8-sig")))
         print(json.dumps(report, allow_nan=False))
-    except (ValueError, TypeError, KeyError, AttributeError, OSError, OverflowError):
+    except (ValueError, TypeError, KeyError, AttributeError, OSError, OverflowError, IndexError, RecursionError):
         parser.error("Check private input format and required fields.")
+    if args.operation == "review" and report["blocking"]:
+        raise SystemExit(1)

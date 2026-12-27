@@ -59,3 +59,35 @@ class Reports(unittest.TestCase):
         data["clicks"][data["through"]] = 56
         data["review"] = {"blocking":2}
         self.assertEqual(ops.alerts(data)["alerts"],["traffic_drop","blocking_regression"])
+
+    def test_revision_review(self):
+        from pathlib import Path
+        import tempfile
+        import os
+        from unittest.mock import patch
+        import gsc_experiments as history
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, GSC_EXPERIMENTS_DIR=temp):
+            base = "https://example.org/"
+            rev = "b"*40
+            data = dict(base=base, page=base, commit=rev)
+            for folder in ("before","after"):
+                path = Path(temp)/folder
+                path.mkdir()
+                data[folder] = str(path)
+                (path/"index.html").write_text("<title>Welcome</title><h1>Welcome</h1>")
+            target = Path(data["after"])/"index.html"
+            original = target.read_text()
+            target.write_text(original+"<meta name=robots content=noindex>")
+            report = ops.review(data)
+            result = ops.evidence(report,rev,base)
+            self.assertIn("noindex", result["page_codes"])
+            self.assertGreater(result["blocking"],0)
+            for commit, page in [("a"*40,base),(rev,base+"other")]:
+                with self.assertRaises(ValueError):
+                    ops.evidence(report,commit,page)
+            target.write_text(original)
+            fixed = ops.evidence(ops.review(data),rev,base)
+            self.assertEqual(fixed["blocking"],0)
+            self.assertNotEqual(fixed["review_sha256"], result["review_sha256"])
+            history.save("home",base,base,"2025-01-01",commit=rev,review_sha256=fixed["review_sha256"])
+            self.assertEqual(history.load("home",base)["review_sha256"], fixed["review_sha256"])

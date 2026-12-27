@@ -31,3 +31,7 @@ Repeat with 14 and 28 as those windows settle. These are explicit commands, not 
 ## Türkçe
 
 Her proje için ayrı ve özel bir `GSC_EXPERIMENTS_DIR` kullanın. Terminalde ve MCP istemcisinde aynı mutlak yolu ve izinli mülkleri belirtin. Üstteki örnek alan adını, tarihi ve commit’i gerçek yayın bilgileriyle değiştirin. Açıklamaya müşteri verisi veya parola yazmayın. Ölçümler kesinleştiğinde `snapshot` komutunu 7, 14 ve 28 gün için ayrı ayrı çalıştırın. Bu işlem kendiliğinden zamanlanmaz.
+
+## Revision evidence
+
+See the [v5 workflow](WORKFLOW.md) for trusted review digests, rollback IDs and repeated milestone collection.

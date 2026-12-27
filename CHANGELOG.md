@@ -1,3 +1,7 @@
+# SerpWeft 5.0.0
+
+Start with the [v5 workflow](WORKFLOW.md). `serpweft-ops review` binds a balanced build check to one exact route and a host-declared commit. Preview the evidence in MCP, record a report digest and link rollbacks. Incomplete redirects retain removal findings. Pair with Action v2.0.1. Existing deployment records and strict verifier commands remain supported.
+
 # SerpWeft 4.8.0
 
 Schedule `serpweft monitor --site SITE --id ID` daily on a trusted host. Run `serpweft-ops alerts daily.json` to flag traffic drops and blocking changes. See [monitoring](MONITOR.md) for thresholds and privacy.

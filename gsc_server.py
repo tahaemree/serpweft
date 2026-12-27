@@ -3150,7 +3150,7 @@ async def doctor(live: bool = False) -> dict[str, Any]:
         for site in ALLOWED_SITES
     ):
         issues.append("Use exact domain, URL prefix or platform property identifiers.")
-    for setting in ("SERPWEFT_GRAPH", "SERPWEFT_ROUTES", "SERPWEFT_PILLARS", "SERPWEFT_CACHE_DB"):
+    for setting in ("SERPWEFT_GRAPH", "SERPWEFT_REVIEW", "SERPWEFT_ANALYTICS", "SERPWEFT_ROUTES", "SERPWEFT_PILLARS", "SERPWEFT_CACHE_DB"):
         if value := os.getenv(setting):
             path = Path(value)
             if (not path.is_absolute() or path.is_symlink() or
@@ -3597,11 +3597,16 @@ async def preview_seo_change(
         return _tool_error("Check change kind and detail.")
     if history_days not in (7, 14, 28):
         return _tool_error("Use 7, 14 or 28 history days.")
+    review = None
     landing = None
     siblings = []
     mapped = None
     try:
-        from gsc_ops import analytics
+        from gsc_ops import analytics, evidence
+        if os.getenv("SERPWEFT_REVIEW"):
+            report = _project_data("SERPWEFT_REVIEW", {})
+            if report["focus"]["url"] == page_url:
+                review = evidence(report, os.getenv("SERPWEFT_COMMIT"), page_url)
         from urllib.parse import urlsplit
         ga = _project_data("SERPWEFT_ANALYTICS", {})
         row = ga.get("pages", {}).get(page_url)
@@ -3619,7 +3624,7 @@ async def preview_seo_change(
             siblings = sorted(url for url, path in routes.items() if path == mapped
                               and url != page_url and gsc_page.page_in_property(site_url, url))
     except (AttributeError, ValueError, OSError, TypeError, KeyError, OverflowError):
-        return _tool_error("Check host route or analytics configuration.")
+        return _tool_error("Check host revision, review, routes and analytics configuration.")
     files = list(dict.fromkeys((source_files or []) + ([mapped] if mapped else [])))
     if len(files) > 50 or any(
         not f
@@ -3669,6 +3674,10 @@ async def preview_seo_change(
                 ),
             }
     checks = list(plan["evidence_limits"])
+    if review and review["blocking"]:
+        checks.append("resolve_build_errors")
+    if review and review["incomplete"]:
+        checks.append("complete_deployment_evidence")
     if not files:
         checks.append("map_source")
     if affected_pages is None:
@@ -3713,6 +3722,7 @@ async def preview_seo_change(
         "page": page_url,
         "kind": kind,
         "scope": {"countries": countries, "devices": devices},
+        **({"build_review": review} if review else {}),
         **({"organic_landing": landing} if landing else {}),
         **({"route_evidence": {"source": mapped, "siblings": siblings[:10], "other_routes": len(siblings)}} if mapped else {}),
         "host_estimate": {"files": files, "affected_pages": affected_pages},
@@ -3721,7 +3731,7 @@ async def preview_seo_change(
         "history": history,
         "checks": checks,
         "risk": "high"
-        if "verify_index_intent_and_headers" in checks
+        if "resolve_build_errors" in checks or "verify_index_intent_and_headers" in checks
         or "test_sibling_routes_and_locales" in checks
         else "unknown"
         if checks
@@ -3846,6 +3856,8 @@ def main():
         record.add_argument("--" + option, required=True)
     for option in ("commit", "actor", "note", "html"):
         record.add_argument("--" + option)
+    record.add_argument("--review", type=Path)
+    record.add_argument("--rollback-of")
     record.add_argument("--kind", choices=experiments.KINDS, default="other")
     record.add_argument("--issue", choices=experiments.ISSUES, default="other")
     schedule = cmds.add_parser("monitor", help="Collect due final milestones for one deployment")
@@ -3901,13 +3913,23 @@ def main():
                 if path.is_symlink() or not path.is_file() or path.stat().st_size > 500000:
                     raise ValueError
                 summary = experiments.markup_summary(args.page, path.read_text(encoding="utf-8-sig"))
+            digest = None
+            if args.review:
+                from gsc_ops import evidence
+                report = json.loads(args.review.read_text(encoding="utf-8-sig"))
+                digest = evidence(report, args.commit, args.page)["review_sha256"]
+            if args.rollback_of:
+                previous = experiments.load(args.rollback_of, args.site)
+                if previous["page_url"] != args.page or previous["deployed_on"] > args.deployed_on:
+                    raise ValueError
             experiments.save(
                 args.id, args.site, args.page, args.deployed_on, args.kind, args.issue,
                 commit=args.commit, actor=args.actor, note=args.note, summary=summary,
+                review_sha256=digest, rollback_of=args.rollback_of,
             )
         except FileExistsError:
             parser.error("Record exists. Choose another ID.")
-        except (OSError, ValueError):
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
             parser.error(
                 "Check GSC_EXPERIMENTS_DIR, ID, deployment date and public URL without query parameters."
             )
