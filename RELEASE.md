@@ -1,3 +1,3 @@
-## Identify shared layouts before editing a page
+## Separate lab performance from field experience
 
-`serpweft-ops frameworks project.json` combines tracked files, explicit manifests and optional bounded snippets across seven frameworks. [Mapping guide](FRAMEWORKS.md) describes candidate confidence and shared layouts. Load the result via `SERPWEFT_ROUTES` to surface sibling checks in preview.
+Use `serpweft-ops performance input.json` to [compare Lighthouse and CrUX exports](PERFORMANCE.md). Apply per-template budgets and review median runs. Strict mode returns exit 1 on blockers. Advisory mode records what would block.
