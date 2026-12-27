@@ -13,3 +13,13 @@ For daily alerting feed final clicks for five matching weekdays into `serpweft-o
 ```json
 {"through":"2026-01-29","clicks":{"2026-01-01":90,"2026-01-08":90,"2026-01-15":120,"2026-01-22":100,"2026-01-29":50},"review":{"blocking":0}}
 ```
+
+### Deployment drift
+
+Set `SERPWEFT_WATCH_HOSTS=example.org` on a trusted scheduler, outside PR code. Run `serpweft-ops watch watch.json` once or schedule `python scripts/watch_release.py watch.json private-state.json` every 5 minutes on a persistent runner with SerpWeft installed. Use one writer, separate private state per release and your actual timestamp with timezone.
+
+```json
+{"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","published_at":"2026-01-01T12:00:00Z","budget":1,"pages":[{"url":"https://example.org/","canonical":null,"indexable":true,"title":"Example Domain"}]}
+```
+
+The helper supplies `previous` from the last result. On GitHub Actions use a trusted scheduled workflow and persistent private storage. Exit 1 for new incidents, indexed by page position. Repeated incidents are retained. A late first run marks the earlier checkpoint missed. No service installed. Up to 20 approved public HTTPS pages per check, no redirects, queries or JS. Use `alerts` for settled traffic anomalies and `--sitemap-coverage` for build coverage. This checks directives, not actual index membership.

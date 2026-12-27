@@ -1,3 +1,3 @@
-## Estimate changed template exposure before merging
+## Monitor published pages at two checkpoints
 
-Supply changed_files to workspace with a trusted route manifest. The private change_impact summary deduplicates affected URLs and separates historical matched clicks from unknown coverage. PR summaries give verification and rollback guidance without disclosing traffic counts.
+Run serpweft-ops watch on approved HTTPS pages at 15 minutes and 24 hours. Includes a scheduler helper, explicit request ceiling and incident deduplication. See MONITOR.md.
