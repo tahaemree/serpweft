@@ -1,3 +1,3 @@
-## Validate route identities and bound agent responses
+## Review pull requests with a working demo
 
-[Validation guide](VALIDATION.md) covers alternate URLs, Product offer changes, SARIF source paths and `--entrypoint` for builds with multiple roots. Set `data_state="final"` on `compare_search_periods` for settled comparisons. A null advanced row limit now returns at most 100 rows.
+Run `python -S scripts/pr_demo.py` for a complete offline break-and-repair example. [Action v2.1.0](https://github.com/tahaemree/serpweft-action/releases/tag/v2.1.0) groups blockers, warnings, evidence and next steps. [Setup](PR_GUIDE.md) includes optional source details. Keep private reports out of public logs.

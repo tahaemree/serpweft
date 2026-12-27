@@ -39,7 +39,7 @@ jobs:
           base: https://example.org/
           sitemap: new/sitemap.xml
           max-affected: '0'
-      - uses: tahaemree/serpweft-action@99ab1e698118362e92ff754c00f17eedb7ac44e2 # v2.0.1
+      - uses: tahaemree/serpweft-action@76d46659f7f3aeb4352bc09a312ba22206920170 # v2.1.0
         id: standalone
         with:
           before: old
@@ -50,6 +50,29 @@ jobs:
       - run: |
           cmp "${{ steps.embedded.outputs.report }}" "${{ steps.standalone.outputs.report }}"
           cmp "${{ steps.embedded.outputs.sarif }}" "${{ steps.standalone.outputs.sarif }}"
+      - run: echo '<meta name="robots" content="noindex">' >> new/index.html
+      - uses: ./
+        id: negative_embedded
+        with:
+          before: old
+          after: new
+          base: https://example.org/
+          sitemap: new/sitemap.xml
+          fail-on-regression: 'false'
+          check-links: 'true'
+      - uses: tahaemree/serpweft-action@76d46659f7f3aeb4352bc09a312ba22206920170 # v2.1.0
+        id: negative_standalone
+        with:
+          before: old
+          after: new
+          base: https://example.org/
+          sitemap: new/sitemap.xml
+          fail-on-regression: 'false'
+          check-links: 'true'
+      - run: |
+          cmp "${{ steps.negative_embedded.outputs.report }}" "${{ steps.negative_standalone.outputs.report }}"
+          cmp "${{ steps.negative_embedded.outputs.sarif }}" "${{ steps.negative_standalone.outputs.sarif }}"
+          test "${{ steps.negative_embedded.outputs.regressions }}" -gt 0
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 5
