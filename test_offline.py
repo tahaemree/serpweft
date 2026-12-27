@@ -76,3 +76,13 @@ class Offline(unittest.TestCase):
         self.assertEqual(codes.count("noindex"), 1)
         self.assertEqual(result["matched_click_share"], .30)
         self.assertEqual(result["after_fix"], [])
+
+    def test_url_identity(self):
+        from gsc_verify import normalize_url
+        self.assertEqual(normalize_url(BASE+"ürün.html"), BASE+"%C3%BCr%C3%BCn.html")
+        self.assertNotEqual(normalize_url(BASE+"a%2fb"), BASE+"a/b")
+        self.build(index='<a href="/a">a</a>')
+        old = scan(self.root, BASE, graph={})
+        self.build(index='<a href="/b">b</a>')
+        result = compare(old, scan(self.root, BASE, graph={}))
+        self.assertEqual(result["regressions"][0]["target"], BASE+"b")
