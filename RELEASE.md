@@ -1,3 +1,3 @@
-## Separate lab performance from field experience
+## Compare authorized competitor exports offline
 
-Use `serpweft-ops performance input.json` to [compare Lighthouse and CrUX exports](PERFORMANCE.md). Apply per-template budgets and review median runs. Strict mode returns exit 1 on blockers. Advisory mode records what would block.
+`serpweft-ops competition input.json` finds lost rankings, keyword, intent, content and backlink opportunities from [mapped Ahrefs, Semrush and DataForSEO exports](COMPETITION.md). Verify locale, freshness and declared spend before acting. No third-party requests run.

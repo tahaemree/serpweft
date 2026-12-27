@@ -1,6 +1,6 @@
-![SerpWeft](https://raw.githubusercontent.com/tahaemree/serpweft/v5.7.0/assets/banner.png)
+![SerpWeft](https://raw.githubusercontent.com/tahaemree/serpweft/v5.8.0/assets/banner.png)
 
-[Türkçe](README.tr.md) · [GitHub Release](https://github.com/tahaemree/serpweft/releases/tag/v5.7.0) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
+[Türkçe](README.tr.md) · [GitHub Release](https://github.com/tahaemree/serpweft/releases/tag/v5.8.0) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
 
 [Start the v5 workflow](WORKFLOW.md) · [Monitoring](MONITOR.md) · [Controlled studies](MEASURE.md)
 
@@ -22,14 +22,14 @@ Upgrading from 3.x requires no history migration. Existing records remain readab
 With [uv](https://docs.astral.sh/uv/) installed, run the released wheel directly. This checks local configuration without connecting to Google. A missing profile and property list are expected on the first run.
 
 ```sh
-uvx --from https://github.com/tahaemree/serpweft/releases/download/v5.7.0/serpweft-5.7.0-py3-none-any.whl serpweft doctor
+uvx --from https://github.com/tahaemree/serpweft/releases/download/v5.8.0/serpweft-5.8.0-py3-none-any.whl serpweft doctor
 ```
 
 [Connect Google](#start-on-windows) · [Agent setup](#use-with-a-coding-agent) · [Sample output](examples/site-report.json)
 
 > Investigate the mobile traffic drop under /guides/. Show which queries account for the change. Before touching a shared template, identify affected routes and a rollback plan. Compare both builds.
 
-![SerpWeft offline example](https://raw.githubusercontent.com/tahaemree/serpweft/v5.7.0/assets/review.png)
+![SerpWeft offline example](https://raw.githubusercontent.com/tahaemree/serpweft/v5.8.0/assets/review.png)
 
 ## Five steps from data to a verified change
 
@@ -66,7 +66,7 @@ Restart clients. Consume the MCP `structuredContent` object instead of parsing l
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git. Enable the [Search Console API](https://console.cloud.google.com/apis/library/searchconsole.googleapis.com) in your own project. Configure consent, add your test user if applicable and download a **Desktop app** OAuth client JSON from [Google Auth Platform](https://console.cloud.google.com/auth/clients). Keep it outside your checkout, in a folder accessible only to your account.
 
 ```powershell
-git clone --branch v5.7.0 https://github.com/tahaemree/serpweft.git
+git clone --branch v5.8.0 https://github.com/tahaemree/serpweft.git
 Set-Location serpweft
 uv sync --locked --no-dev --no-editable
 .\.venv\Scripts\serpweft.exe login --profile seo --client "C:\Private\client.json"
@@ -148,17 +148,17 @@ The first two checks use fixtures and an unconfigured stdio subprocess. The audi
 
 After reviewing dependency changes, use `uv lock --upgrade`, then `uv export --locked --no-dev --no-emit-project --no-header -o requirements.txt`. Repeat the checks and review both files together. CI runs on pushes, pull requests and weekly. To use Docker mount a restricted service account file read-only at runtime, set the path and allowlist and use interactive stdin without a TTY or exposed port. The optional bundle script requires a trusted local mcpb CLI and a pre-existing vault profile.
 
-## Migration and 5.7.0 options
+## Migration and 5.8.0 options
 
 - Install in a fresh directory and update the executable in your client. Keep one server enabled. Existing OS vault profiles, GSC variables and both legacy commands (`gsc-readonly`, `gsc-verify`) still work. Original upstream token files are never imported.
-- For Claude Desktop, install uv, create a vault profile, then open the .mcpb from [Releases](https://github.com/tahaemree/serpweft/releases/tag/v5.7.0). For Docker, run `docker load -i serpweft-docker.tar.gz` and use the command below.
+- For Claude Desktop, install uv, create a vault profile, then open the .mcpb from [Releases](https://github.com/tahaemree/serpweft/releases/tag/v5.8.0). For Docker, run `docker load -i serpweft-docker.tar.gz` and use the command below.
 - On advanced analytics, `row_limit` controls the fetch and `return_limit` trims the sorted result. Coverage is measured before trimming. Period comparison accepts 1–1000 results. Net matched query loss informs confidence. On plan_page_fix, `include_ai=true` compares available AI impression shares from May 18, 2026 onward. A 10-point swing prompts review and makes no causal claim. The legacy explained share is gross.
 - Preview accepts `history_days` of 7, 14 or 28. Tracking exposes `confounded_by` for concurrent edits. On measurement, `pre_trend=true` requests one extra window. A trend is descriptive.
 - Set `GSC_MAX_SESSION_CALLS` to cap API attempts per process. Zero means unlimited. Use `doctor` for counters.
 - For CI, `serpweft-verify --format sarif` emits review findings. Optional `--weights weights.json` accepts a private map such as `{"index.html":9,"blog/index.html":1}`. The changed fraction of assigned weight is `at_risk_share`. It does not predict traffic.
 
 ```sh
-docker run --rm -i --mount type=bind,src=/absolute/private/sa.json,dst=/run/sa.json,readonly -e GSC_CREDENTIALS_PATH=/run/sa.json -e GSC_ALLOWED_SITES=sc-domain:example.com ghcr.io/tahaemree/serpweft:v5.7.0
+docker run --rm -i --mount type=bind,src=/absolute/private/sa.json,dst=/run/sa.json,readonly -e GSC_CREDENTIALS_PATH=/run/sa.json -e GSC_ALLOWED_SITES=sc-domain:example.com ghcr.io/tahaemree/serpweft:v5.8.0
 ```
 
 [seo-fix](skills/seo-fix/SKILL.md) · [indexing-audit](skills/indexing-audit/SKILL.md) · [content-opportunities](skills/content-opportunities/SKILL.md) · [cannibalization-check](skills/cannibalization-check/SKILL.md) · [seo-weekly-report](skills/seo-weekly-report/SKILL.md)
@@ -185,7 +185,7 @@ The verifier checks reciprocal hreflang within the build, language tags on HTML 
 
 ## Release notes
 
-[5.7.0 · SerpWeft](RELEASE.md)
+[5.8.0 · SerpWeft](RELEASE.md)
 
 ### Earlier improvements
 
@@ -206,7 +206,7 @@ In a pull_request job after producing two public builds, use the offline action 
 [SerpWeft SEO Review](https://github.com/tahaemree/serpweft-action) also provides JSON, SARIF, a job summary and advisory mode. The original embedded Action remains available.
 
 ```yaml
-- uses: tahaemree/serpweft@v5.7.0
+- uses: tahaemree/serpweft@v5.8.0
   with:
     base: https://example.org/
     before: build-main
@@ -340,3 +340,7 @@ Use `serpweft-ops portfolio FILE` for one property or `serpweft-ops sites FILE` 
 ### Separate lab performance from field experience
 
 Use `serpweft-ops performance input.json` to [compare Lighthouse and CrUX exports](PERFORMANCE.md). Apply per-template budgets and review median runs. Strict mode returns exit 1 on blockers. Advisory mode records what would block.
+
+### Compare authorized competitor exports offline
+
+`serpweft-ops competition input.json` finds lost rankings, keyword, intent, content and backlink opportunities from [mapped Ahrefs, Semrush and DataForSEO exports](COMPETITION.md). Verify locale, freshness and declared spend before acting. No third-party requests run.

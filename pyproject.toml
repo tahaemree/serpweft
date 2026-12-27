@@ -1,6 +1,6 @@
 [project]
 name = "serpweft"
-version = "5.7.0"
+version = "5.8.0"
 description = "Local, property-scoped, read-only Google Search Console MCP server"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -37,4 +37,4 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-py-modules = ["gsc_performance", "gsc_frameworks", "gsc_portfolio", "gsc_study", "gsc_value", "gsc_capture", "gsc_ops", "gsc_deployment", "gsc_server", "gsc_auth", "gsc_page", "gsc_verify", "gsc_opportunities", "gsc_experiments"]
+py-modules = ["gsc_competition", "gsc_performance", "gsc_frameworks", "gsc_portfolio", "gsc_study", "gsc_value", "gsc_capture", "gsc_ops", "gsc_deployment", "gsc_server", "gsc_auth", "gsc_page", "gsc_verify", "gsc_opportunities", "gsc_experiments"]
