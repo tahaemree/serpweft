@@ -86,3 +86,22 @@ class Offline(unittest.TestCase):
         self.build(index='<a href="/b">b</a>')
         result = compare(old, scan(self.root, BASE, graph={}))
         self.assertEqual(result["regressions"][0]["target"], BASE+"b")
+
+    def test_balance(self):
+        from gsc_verify import apply_policy, sarif
+        old = self.build(index="<title>x</title>")
+        new = self.build(index='<body>\n<link rel=canonical href="/">\n<meta name=robots content=noindex>')
+        data = compare(old, new)
+        apply_policy(data, new, "balanced", {})
+        self.assertIn("canonical_outside_head", [i["code"] for i in data["regressions"]])
+        item = next(x for x in sarif(data)["runs"][0]["results"] if x["ruleId"] == "noindex")
+        self.assertEqual(item["locations"][0]["physicalLocation"]["region"]["startLine"], 3)
+        self.assertIn(BASE, item["message"]["text"])
+        for day, count in [("2099-01-01", 1), ("2000-01-01", 2)]:
+            data = {"regressions":[{"code":"noindex","file":p} for p in ("a.html","b.html")]+[{"code":"long_title"}]}
+            apply_policy(data, {}, "balanced", {"exceptions":[dict(code="noindex",path="a.html",owner="a",reason="draft",expires=day)]})
+            self.assertEqual(data["blocking"], count)
+
+    def test_cycle(self):
+        self.build(index="Home", a='<a href="/b.html">', b='<a href="/a.html">')
+        self.assertIn("unreachable_page", scan(self.root, BASE, graph={})["a.html"])

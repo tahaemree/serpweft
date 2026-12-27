@@ -1,1 +1,1 @@
-Normalize UTF-8 link paths without decoding reserved separators. Detect new broken targets even if counts are unchanged. Validate query combinations before Google access. Period comparison reports row coverage and accepts optional `include_totals` for click coverage (up to two extra calls).
+Use `--profile balanced` to warn on length and heading hints. The default strict profile blocks every regression. `--policy policy.json` supports rules and dated exceptions. `--graph` now checks reachability from the home page when present. See [policy examples](POLICY.md).
