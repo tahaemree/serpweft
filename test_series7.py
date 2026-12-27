@@ -155,3 +155,18 @@ class Learning(unittest.TestCase):
         self.assertEqual(report["median_click_delta"],-4)
         self.assertEqual(report["median_page_minus_rest_pp"],2)
         self.assertEqual(report["prior_declines"],["2"])
+
+class Dashboard(unittest.TestCase):
+    def test_private(self):
+        import json
+        from pathlib import Path
+        from gsc_dashboard import dashboard
+        data=json.loads((Path(__file__).parent/"examples/dashboard.json").read_text())
+        data["keywords"]["rows"][0]["query"]="<script>untrusted()</script>"
+        html=dashboard(data)
+        self.assertNotIn("<script>untrusted",html)
+        self.assertIn("default-src 'none'",html)
+        self.assertIn("&lt;script&gt;",html)
+        data["trend"]["client"]="another"
+        with self.assertRaises(ValueError):
+            dashboard(data)

@@ -5,7 +5,7 @@ LABEL io.modelcontextprotocol.server.name="io.github.tahaemree/serpweft"
 WORKDIR /app
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir --require-hashes --only-binary=:all: -r requirements.txt
-COPY gsc_server.py gsc_auth.py gsc_page.py gsc_verify.py gsc_opportunities.py gsc_deployment.py gsc_ops.py gsc_capture.py gsc_value.py gsc_study.py gsc_portfolio.py gsc_frameworks.py gsc_performance.py gsc_competition.py gsc_visibility.py gsc_live.py gsc_workspace.py gsc_experiments.py ./
+COPY gsc_server.py gsc_auth.py gsc_page.py gsc_verify.py gsc_opportunities.py gsc_deployment.py gsc_ops.py gsc_capture.py gsc_value.py gsc_study.py gsc_portfolio.py gsc_frameworks.py gsc_performance.py gsc_competition.py gsc_visibility.py gsc_live.py gsc_dashboard.py gsc_workspace.py gsc_experiments.py ./
 RUN printf '#!/bin/sh\nexec python -B -m gsc_verify "$@"\n' > /usr/local/bin/serpweft-verify && \
     printf '#!/bin/sh\nexec python -B -m gsc_server "$@"\n' > /usr/local/bin/serpweft && \
     chmod 755 /usr/local/bin/serpweft-verify /usr/local/bin/serpweft

@@ -518,16 +518,30 @@ def run_lessons(data):
     return lessons(data["site_url"],data["page"],data["kind"],data.get("days",28))
 
 
-COMMANDS = {"lessons":run_lessons, "network":network, "provider":run_provider, "watch":run_watch, "workspace": run_workspace, "visibility": run_visibility, "competition": run_competition, "performance": run_performance, "frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
+def run_dashboard(data):
+    from gsc_dashboard import dashboard
+    return dashboard(data)
+
+
+COMMANDS = {"dashboard":run_dashboard, "lessons":run_lessons, "network":network, "provider":run_provider, "watch":run_watch, "workspace": run_workspace, "visibility": run_visibility, "competition": run_competition, "performance": run_performance, "frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("operation", choices=COMMANDS)
     parser.add_argument("input", type=Path)
+    parser.add_argument("--output",type=Path,help="New private HTML path for dashboard")
     args = parser.parse_args()
+    if bool(args.output)!=(args.operation=="dashboard"):
+        parser.error("Only dashboard requires --output")
     try:
         report = COMMANDS[args.operation](json.loads(args.input.read_text(encoding="utf-8-sig")))
+        if args.output:
+            import os
+            with args.output.open("x",encoding="utf8") as stream:
+                os.chmod(args.output,0o600)
+                stream.write(report)
+            return
         print(json.dumps(report, allow_nan=False))
     except (ValueError, TypeError, KeyError, AttributeError, OSError, OverflowError, IndexError, RecursionError):
         parser.error("Check private input format and required fields.")

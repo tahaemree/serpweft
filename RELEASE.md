@@ -1,3 +1,3 @@
-## Learn from comparable deployments without hiding uncertainty
+## Inspect private reports in an offline dashboard
 
-serpweft-ops lessons and preview_seo_change summarize saved changes on the same host, first path segment and change type. Separate overlaps, rollbacks and missing outcomes before reporting the median observed click change. No causal inference.
+Run serpweft-ops dashboard examples/dashboard.json --output report.html. Search tasks, review blockers and navigation, inspect traffic, rankings, AI observations and release history. No web service or CDN. See DASHBOARD.md.
