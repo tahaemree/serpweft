@@ -1,3 +1,3 @@
-## Keep risk and evidence consistent across previews
+## Detect redirect and indexing conflicts
 
-Reject invalid severity and observation counts. Workspace reports retain unmapped findings. Set required_evidence to a list of routes, traffic, business, performance or experiments to block incomplete reviews. preview_seo_change now propagates high risk and accepts include_ai.
+Check meta refresh, expired unavailable_after dates, canonical and alternate HTTP Link fields and blocked noindex routes. Dates without zones use UTC. Delayed refresh and ambiguous expiry dates are advisory in balanced mode.

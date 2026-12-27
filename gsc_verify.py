@@ -404,7 +404,7 @@ def impact(old, new, weights=None):
     }
 
 
-HINTS = {"long_title", "long_description", "heading_level_skipped"}
+HINTS = {"meta_refresh_review", "unavailable_after_invalid", "long_title", "long_description", "heading_level_skipped"}
 
 
 def apply_policy(result, pages, profile, policy):

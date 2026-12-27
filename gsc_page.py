@@ -201,6 +201,7 @@ class _Page(HTMLParser):
         self.base = None
         self.ignored = []
         self.robots = []
+        self.refresh = []
         self.links = set()
         self.lines = {}
         self.outside_head = False
@@ -240,6 +241,10 @@ class _Page(HTMLParser):
         if tag == "meta":
             name = a.get("name", "").lower()
             content = a.get("content", "").strip()
+            if a.get("http-equiv", "").strip().lower() == "refresh":
+                code = "meta_refresh_instant" if re.match(r"^0+(?:\.0+)?\s*(?:[;,]|$)", content) else "meta_refresh_review"
+                self.refresh.append(code)
+                self.lines[code] = line
             if name == "description":
                 self.descriptions.append(content)
             if name in {"robots", "googlebot"}:
@@ -339,6 +344,26 @@ class _Page(HTMLParser):
             self.headings.append(text)
 
 
+def expiration(content):
+    from datetime import datetime, timezone
+    from email.utils import parsedate_to_datetime
+    match = re.search(r"\bunavailable_after\s*:\s*(.*)", content, re.I)
+    if not match:
+        return None
+    value = re.split(r",\s*(?=[a-z]+(?:_|,|$))",match[1],flags=re.I)[0].strip()
+    try:
+        try:
+            instant = datetime.fromisoformat(value.upper())
+        except ValueError:
+            instant = parsedate_to_datetime(value.upper())
+        if instant.tzinfo is None:
+            instant = instant.replace(tzinfo=timezone.utc)
+        if instant <= datetime.now(timezone.utc):
+            return "unavailable_after_expired"
+    except (ValueError, TypeError, OverflowError):
+        return "unavailable_after_invalid"
+
+
 def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=False):
     page = _Page()
     page.feed(html)
@@ -348,6 +373,12 @@ def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=Fals
     def add(code, action):
         findings.append({"code": code, "check": action})
 
+    for code in sorted(set(page.refresh)):
+        add(code, "Check the redirect target and prefer an HTTP redirect.")
+    for _, content in page.robots:
+        expired = expiration(content)
+        if expired:
+            add(expired, "Check the index availability deadline.")
     if page.language is not None and not re.fullmatch(r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*", page.language):
         add("html_language_review", "Check the document language tag.")
     if page.skipped_heading:
