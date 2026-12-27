@@ -1,0 +1,4 @@
+include README.tr.md SECURITY.md CHANGELOG.md uv.lock CONTRIBUTING.md ROADMAP.md RELEASE.md
+include assets/*.png assets/*.svg
+include examples/site-report.json
+recursive-include skills *.md *.yaml

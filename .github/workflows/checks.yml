@@ -23,8 +23,8 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t gsc-check .
-      - run: docker run --rm --network none gsc-check gsc-readonly --help
-      - run: docker run --rm --network none gsc-check gsc-verify --help
+      - run: docker run --rm --network none gsc-check serpweft --help
+      - run: docker run --rm --network none gsc-check serpweft-verify --help
       - run: docker run --rm -i --network none gsc-check python -B - < scripts/e2e_check.py
       - run: bash -n scripts/build_mcpb.sh
       - run: |
@@ -75,8 +75,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: uv sync --locked --no-dev --no-editable
       - run: uv run --no-sync python -m unittest -q
-      - run: uv run --no-sync gsc-readonly --help
-      - run: uv run --no-sync gsc-verify --help
+      - run: uv run --no-sync serpweft --help
+      - run: uv run --no-sync serpweft-verify --help
       - run: uv run --no-sync python scripts/e2e_check.py
       - run: uv run --no-sync python scripts/demo.py
       - name: Verify offline example

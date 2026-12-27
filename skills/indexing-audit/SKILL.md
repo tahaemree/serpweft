@@ -11,7 +11,7 @@ Audit the indexing status of the top pages on a site and produce a prioritized a
 ## Steps
 
 1. Call `list_properties` to confirm the exact `site_url`.
-2. For website properties call `get_advanced_search_analytics` with `dimensions=page`, `sort_by=impressions`, `data_state=final`, `row_limit=25000`. Select the first 20 within the returned sample. Skip platform properties.
+2. For website properties call `get_advanced_search_analytics` with `dimensions=page`, `sort_by=impressions`, `data_state=final`, `row_limit=25000`, `return_limit=20`. Select the first 20 within the returned sample. Skip platform properties.
 3. Extract the list of page URLs from the results.
 4. Call `batch_url_inspection` with up to 10 URLs at a time (API limit). Run twice if needed to cover all 20 pages.
 5. Categorize each URL by verdict:

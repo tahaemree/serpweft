@@ -1,13 +1,29 @@
-# GSC Read Only 3.0.0
+![SerpWeft](https://raw.githubusercontent.com/tahaemree/serpweft/v3.1.0/assets/banner.png)
 
-Google Search Console verilerini Claude veya Codex ile incelemek için yerel MCP sunucusu. [Orijinal projenin](https://github.com/AminForou/mcp-gsc) bağımsız bir fork’udur. Google tarafından yayımlanmamıştır.
+[English](README.md) · [GitHub Release](https://github.com/tahaemree/serpweft/releases/tag/v3.1.0) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
+
+**SerpWeft**, Codex ve Claude Code’un Google Search Console verilerinden yola çıkarak SEO sorunlarını araştırmasını ve değişiklikleri doğrulamasını sağlar. Sunucu yalnızca izin verdiğiniz mülkleri okur. Kaynak kodu düzenleme yetkisi ajanın çalıştığı projede kalır.
+
+## Hızlı başlangıç
+
+[uv](https://docs.astral.sh/uv/) kuruluysa aşağıdaki komut sürüm paketini indirip yerel yapılandırmayı denetler. Google hesabına bağlanmaz. İlk çalıştırmada profil ve mülk eksikliği beklenir.
+
+```sh
+uvx --from https://github.com/tahaemree/serpweft/releases/download/v3.1.0/serpweft-3.1.0-py3-none-any.whl serpweft doctor
+```
+
+[Kurulum ve yetkilendirme](#windows-kurulumu) · [Claude](#claude) · [Codex](#codex) · [Örnek çıktı](examples/site-report.json)
+
+> /tr/ altındaki mobil trafik düşüşünü araştır. Eksik satırları kayıp sayma. Ortak şablonu değiştirmeden önce etkilenen rotaları ve geri alma planını göster. Sonra iki derlemeyi karşılaştır.
+
+![SerpWeft offline example](https://raw.githubusercontent.com/tahaemree/serpweft/v3.1.0/assets/review.png)
 
 ## Beş adımda SEO çalışması
 
 1. `list_properties` ile müşteri ve mülkü doğrula. Erişim sorunu varsa `doctor(live=true)` kullan.
 2. `seo_health_report(site_url="sc-domain:example.com", limit=5)` ile iki kesinleşmiş dönemin site toplamlarını ve sayfalara göre görevleri al. Yedi analiz isteğine ek olarak güncellik kontrolü yapılır. İstersen `inspect_top` ile en çok üç indeks kontrolü ekle. Hedef sayfa belliyse doğrudan üçüncü adıma geç.
 3. Seçilen görevin `next_call` alanında `plan_page_fix` için URL ve mülk hazırdır. Cihazlar için `include_devices=true`, indeks durumu için `include_inspection=true` ekle. Düşük güven veya eksik veri varsa kaynağı değiştirmeden önce nedeni araştır.
-4. `audit_page_html` ile önceki ve sonraki herkese açık HTML’yi kontrol et. Kod değişikliğini ajan kendi proje yetkileriyle yapar. İki statik derlemeyi `gsc-verify` ile karşılaştır.
+4. `audit_page_html` ile önceki ve sonraki herkese açık HTML’yi kontrol et. Kod değişikliğini ajan kendi proje yetkileriyle yapar. İki statik derlemeyi `serpweft-verify` ile karşılaştır.
 5. Yayından sonra `track_seo_experiment` ile kaydedilmiş deneyi ölç. Kayıt yoksa `measure_page_change` aracına gerçek yayın tarihini ver. Otomatik yayımlama veya zamanlanmış ölçüm yapılmaz.
 
 `freshness_unknown` güncelliğin doğrulanamadığını, `missing_totals` eksik dönem toplamını, `no_baseline` karşılaştırılacak önceki dönemin olmadığını, `partial` boş, sınırlı veya farklı toplama düzeyindeki sonuçları belirtir. `reported` tüm sayfaların Google tarafından döndürüldüğü anlamına gelmez.
@@ -32,18 +48,18 @@ MCP istemcilerini yeniden başlatın. Eski metin ayrıştırıcılarında yapıl
 }
 ```
 
-## Windows’ta kurulum
+## Windows kurulumu
 
 1. [Google Cloud](https://console.cloud.google.com/apis/library/searchconsole.googleapis.com) üzerinden kendi projende Search Console API’yi etkinleştir.
 2. Google Auth Platform’da izin ekranını yapılandır. Uygulama test modundaysa hesabını test kullanıcısı olarak ekle. [İstemciler](https://console.cloud.google.com/auth/clients) sayfasında **Masaüstü uygulaması** türünü seç. JSON dosyasını yalnızca kendi hesabının eriştiği bir klasöre indir. Dosyayı sohbete veya Git’e yükleme.
 3. Git ve [uv](https://docs.astral.sh/uv/getting-started/installation/) kuruluysa PowerShell’de aşağıdaki komutları çalıştır. Örnekteki dosya yolunu değiştir.
 
 ```powershell
-git clone --branch v3.0.0 https://github.com/tahaemree/mcp-gsc.git
-Set-Location mcp-gsc
+git clone --branch v3.1.0 https://github.com/tahaemree/serpweft.git
+Set-Location serpweft
 uv sync --locked --no-dev --no-editable
-.\.venv\Scripts\gsc-readonly.exe login --profile seo --client "C:\Ozel\client.json"
-(Resolve-Path .\.venv\Scripts\gsc-readonly.exe).Path
+.\.venv\Scripts\serpweft.exe login --profile seo --client "C:\Ozel\client.json"
+(Resolve-Path .\.venv\Scripts\serpweft.exe).Path
 ```
 
 4. Açılan Google sayfasında doğru hesabı ve yalnızca Search Console okuma izni istendiğini kontrol et. Giriş terminalden başlatılır. Anahtarlar Windows Kimlik Bilgisi Yöneticisi’nde tutulur. Kasa kullanılamıyorsa giriş başarısız olur. İzin ekranı test modundayken [giriş yedi gün geçerlidir](https://developers.google.com/identity/protocols/oauth2#expiration). Süre dolunca aynı `login` komutunu yeniden çalıştır.
@@ -56,8 +72,8 @@ Mevcut yapılandırmandaki diğer sunucuları koruyarak `mcpServers` altına ekl
 ```json
 {
   "mcpServers": {
-    "gsc-readonly": {
-      "command": "C:/Tools/mcp-gsc/.venv/Scripts/gsc-readonly.exe",
+    "serpweft": {
+      "command": "C:/Tools/serpweft/.venv/Scripts/serpweft.exe",
       "env": {
         "GSC_PROFILE": "seo",
         "GSC_ALLOWED_SITES": "sc-domain:example.com,https://example.org/blog/",
@@ -71,10 +87,10 @@ Mevcut yapılandırmandaki diğer sunucuları koruyarak `mcpServers` altına ekl
 ### Codex
 
 ```toml
-[mcp_servers.gsc-readonly]
-command = "C:/Tools/mcp-gsc/.venv/Scripts/gsc-readonly.exe"
+[mcp_servers.serpweft]
+command = "C:/Tools/serpweft/.venv/Scripts/serpweft.exe"
 
-[mcp_servers.gsc-readonly.env]
+[mcp_servers.serpweft.env]
 GSC_PROFILE = "seo"
 GSC_ALLOWED_SITES = "sc-domain:example.com"
 GSC_DATA_STATE = "final"
@@ -97,7 +113,7 @@ Google’ın döndürmediği sayfalar kayıp sıralamasına girmez. Rapordaki `p
 MCP veriyi sağlar. Kaynak dosyalarını, projeyi açtığın Codex veya Claude Code kendi düzenleme yetkisiyle değiştirir. Search Console’a yazma yetkisi gerekmez. Ajanın proje erişimi yoksa görev analizle sınırlı kalır.
 
 1. MCP’yi yapılandırdıktan sonra hedef web projesini aç. İstemci MCP istemlerini destekliyorsa `seo_fix` istemini çağır.
-2. İstersen bu fork’taki [seo-fix klasörünü](skills/seo-fix) hedef projenin [Codex](https://developers.openai.com/codex/skills/) için `.agents/skills/seo-fix/`, [Claude Code](https://code.claude.com/docs/en/skills) için `.claude/skills/seo-fix/` konumuna kopyala. Mevcut beceri dosyalarının üzerine yazma. Yeniden başlattıktan sonra sırasıyla `$seo-fix` veya `/seo-fix` kullan.
+2. İstersen bu depodaki [seo-fix klasörünü](skills/seo-fix) hedef projenin [Codex](https://developers.openai.com/codex/skills/) için `.agents/skills/seo-fix/`, [Claude Code](https://code.claude.com/docs/en/skills) için `.claude/skills/seo-fix/` konumuna kopyala. Mevcut beceri dosyalarının üzerine yazma. Yeniden başlattıktan sonra sırasıyla `$seo-fix` veya `/seo-fix` kullan.
 3. Her iki istemcide de aşağıdaki görevi doğrudan verebilirsin. Örnek alan adını değiştir.
 
 > sc-domain:example.com için en fazla kayıp yaşayan sayfaları incele. Bu projeye ait ilk doğrulanabilir sorunu bul. Kaynak dosyasını düzelt, önceki ve sonraki HTML’yi karşılaştır, ortak şablondan etkilenen diğer sayfaları ve proje testlerini kontrol et. Değişiklikleri ve gerekçelerini göster. Yayına alma.
@@ -119,14 +135,14 @@ HTML kontrolü sayfa açmaz. `include_metadata=true` ile JSON-LD türleri, başl
 İki farklı klasörde eski ve yeni statik derlemeyi sakla. Program yerel çalışır, Google’a veya modele sayfa göndermez.
 
 ```powershell
-.\.venv\Scripts\gsc-verify.exe --base https://example.com/ --before C:\Builds\old --after C:\Builds\new
+.\.venv\Scripts\serpweft-verify.exe --base https://example.com/ --before C:\Builds\old --after C:\Builds\new
 ```
 
 `blog/index.html` dosyası `/blog/`, `haber.html` dosyası `/haber.html` olarak yorumlanır. Klasörler yalnızca herkese açık UTF-8 HTML içermelidir. Yinelenen başlık, açıklama ve H1’ler `duplicates` alanında ayrıca gösterilir. Çıktıda yeni sorunlar, giderilen uyarılar ve kaldırılan sayfalar listelenir. Çıkış kodu 0 yeni uyarı yok, 1 inceleme gerekli, 2 girdi geçersiz anlamına gelir. Yönlendirmeleri ve kasıtlı değişiklikleri ayrıca değerlendir.
 
 ### 1.x sürümünden geçiş
 
-Fork klasöründe kaydedilmemiş değişiklik olmadığını kontrol et. `git fetch origin --tags`, `git switch --detach v3.0.0`, ardından `uv sync --locked --no-dev --no-editable --reinstall-package gsc-readonly-mcp` çalıştır. Aynı profil ve program yolunu koruyarak MCP istemcisini yeniden başlat.
+Proje klasöründe kaydedilmemiş değişiklik olmadığını kontrol et. `git fetch origin --tags`, `git switch --detach v3.1.0`, ardından `uv sync --locked --no-dev --no-editable --reinstall-package serpweft` çalıştır. Aynı profil ve program yolunu koruyarak MCP istemcisini yeniden başlat.
 
 ## Yetkiler ve sorun giderme
 
@@ -134,16 +150,32 @@ Fork klasöründe kaydedilmemiş değişiklik olmadığını kontrol et. `git fe
 - Her müşteri için ayrı profil ve ayrı MCP süreci kullan. Google tarafında da mümkünse [kısıtlı kullanıcı](https://support.google.com/webmasters/answer/7687615?hl=tr) tanımla. MCP izin listesi Google token’ının asıl erişimini daraltmaz.
 - Servis hesabı kullanacaksan `GSC_PROFILE` satırını kaldır, `GSC_CREDENTIALS_PATH` ile güvenilir JSON anahtarının tam yolunu ver. İki yöntem aynı anda kullanılamaz.
 - Önceki sürümün `token.json` dosyası aktarılmaz. Eski geniş izinleri Google hesabından kaldır. Orijinal `uvx mcp-search-console` komutu eski projeyi kurar.
-- Yerel kaydı silmek için `.\.venv\Scripts\gsc-readonly.exe logout --profile seo` çalıştır. İstemcileri yeniden başlat ve [Google erişimini ayrıca iptal et](https://myaccount.google.com/connections).
+- Yerel kaydı silmek için `.\.venv\Scripts\serpweft.exe logout --profile seo` çalıştır. İstemcileri yeniden başlat ve [Google erişimini ayrıca iptal et](https://myaccount.google.com/connections).
 - MCP sonuçları kullandığın yapay zekâ hizmetine iletilebilir. Müşteri verilerini paylaşmadan önce hizmet ayarlarını kontrol et.
 
 [Tüm araçlar ve doğrulama komutları](README.md) · [Güvenlik modeli](SECURITY.md)
 
+## 3.1.0 geçişi
+
+- Eski sürümden geçerken yeni depoyu ayrı klasöre kurun. İstemcide eski sunucunun komut yolunu değiştirin. Aynı sunucuyu iki kez başlatmayın. Önceki kasa profili, GSC değişkenleri ve `gsc-readonly` ile `gsc-verify` komutları çalışmaya devam eder.
+- Claude Desktop için uv ve yerel kasa profili gerekir. [Sürüm dosyalarından](https://github.com/tahaemree/serpweft/releases/tag/v3.1.0) .mcpb paketini seçin. Docker için indirilen arşivi `docker load -i serpweft-docker.tar.gz` ile yükleyin. Servis hesabını salt okunur bağlayın.
+- `return_limit=20` sıralamadan sonra ajan çıktısını sınırlar. `row_limit` API sorgusunu sınırlar. Güven hesabı eşleşen sorguların **net** kaybını dikkate alır. plan_page_fix için `include_ai=true` 18 Mayıs 2026 sonrasındaki AI gösterim payını karşılaştırır. 10 puanlık fark inceleme gerektirir. `history_days` 7, 14 veya 28 olabilir. `confounded_by` çakışan yayınları gösterir. `pre_trend=true` bir ek dönem sorgular.
+- `GSC_MAX_SESSION_CALLS` bir süreçteki API denemelerini sınırlar. Varsayılan 0 sınırsızdır. `doctor` ile kullanımı kontrol edin.
+- `serpweft-verify` için `--format sarif` veya `--weights weights.json` kullanabilirsiniz. Ağırlıklar göreli HTML dosyalarına atanır. Örneğin `{"index.html":9,"blog/index.html":1}`. `at_risk_share` değişen dosyaların toplam ağırlık içindeki payıdır. Trafik tahmini değildir.
+
+```sh
+docker run --rm -i --mount type=bind,src=/absolute/private/sa.json,dst=/run/sa.json,readonly -e GSC_CREDENTIALS_PATH=/run/sa.json -e GSC_ALLOWED_SITES=sc-domain:example.com ghcr.io/tahaemree/serpweft:v3.1.0
+```
+
+[seo-fix](skills/seo-fix/SKILL.md) · [indexing-audit](skills/indexing-audit/SKILL.md) · [content-opportunities](skills/content-opportunities/SKILL.md) · [cannibalization-check](skills/cannibalization-check/SKILL.md) · [seo-weekly-report](skills/seo-weekly-report/SKILL.md)
+
 ## Sürüm notları
+
+[3.1.0 · SerpWeft](RELEASE.md)
 
 ### Yayımlanmamış
 
-Önceki dönemi olmayan sitelerde seo_health_report `no_baseline` döner ve görevleri yine listeler; karşılaştırma alanları boş kalır. 10 ile 20 arasındaki sıralarda en az 10 gösterim alan sorgular near_first_page adayı olur (100 gösterimin altında güven düşüktür). Son günlerde gösterimi olmayan sitelerde, son 90 gün içinde verisi olan son kesinleşmiş gün kullanılır. gsc-verify yeni yinelenen açıklama ve H1 başlıklarını da işaretler; `duplicates` alanı mevcut olanları kontrolü başarısız saymadan listeler. Giriş hataları nedeni açıkça söyler, süresi dolan giriş hangi komutun çalıştırılacağını belirtir, doctor eksik girişi çevrimdışı bildirir.
+Önceki dönemi olmayan sitelerde seo_health_report `no_baseline` döner ve görevleri yine listeler; karşılaştırma alanları boş kalır. 10 ile 20 arasındaki sıralarda en az 10 gösterim alan sorgular near_first_page adayı olur (100 gösterimin altında güven düşüktür). Son günlerde gösterimi olmayan sitelerde, son 90 gün içinde verisi olan son kesinleşmiş gün kullanılır. serpweft-verify yeni yinelenen açıklama ve H1 başlıklarını da işaretler; `duplicates` alanı mevcut olanları kontrolü başarısız saymadan listeler. Giriş hataları nedeni açıkça söyler, süresi dolan giriş hangi komutun çalıştırılacağını belirtir, doctor eksik girişi çevrimdışı bildirir.
 
 ### 3.0.0
 
@@ -151,14 +183,14 @@ Değişiklikten önce preview_seo_change kullanın. Araç plan_page_fix ile ciha
 
 ### 2.5.0
 
-Özel GSC_EXPERIMENTS_DIR klasörü kullanın. record komutuna `--kind title --issue ctr` ekleyin. Veriler kesinleşince `gsc-readonly snapshot --id seo-01 --site sc-domain:example.com --days 28` ile tıklama farkını ve CTR belirsizliğini kaydedin. seo_history ile sayfa ve işlem türüne göre geçmişi inceleyin. Kayıtları silmek için JSON ve ilgili .result dosyalarını kaldırın.
+Özel GSC_EXPERIMENTS_DIR klasörü kullanın. record komutuna `--kind title --issue ctr` ekleyin. Veriler kesinleşince `serpweft snapshot --id seo-01 --site sc-domain:example.com --days 28` ile tıklama farkını ve CTR belirsizliğini kaydedin. seo_history ile sayfa ve işlem türüne göre geçmişi inceleyin. Kayıtları silmek için JSON ve ilgili .result dosyalarını kaldırın.
 
 ### 2.4.0
 
 PR işinde iki statik derleme oluşturduktan sonra aşağıdaki adımı Python 3.11+ ve Bash ile çalıştırın. Üretimde incelenen commit kimliğini sabitleyin. CLI seçenekleri --sitemap ve --max-affected isteğe bağlıdır. Tek yerel UTF-8 urlset kullanılır. Etki sayısı SEO bulgularındaki ve üst veri özetlerindeki değişiklikleri kapsar. 1 inceleme, 2 girdi hatasıdır.
 
 ```yaml
-- uses: tahaemree/mcp-gsc@v3.0.0
+- uses: tahaemree/serpweft@v3.1.0
   with:
     base: https://example.org/
     before: build-main
@@ -182,7 +214,7 @@ Sonuçları kesinleşen en fazla 12 rapor penceresi 10 dakika bellekte tutulur. 
 
 ### 2.0.1
 
-gsc-verify artık noindex kaldırılmasını ve kaybolan şema türlerini incelemeye sunar. Eksik ve yinelenen etiketler ayrılır. Başarısız denetimler belirsiz kalır. Ölçülen kayıplar önceliklidir. Üç beceri güncellendi.
+serpweft-verify artık noindex kaldırılmasını ve kaybolan şema türlerini incelemeye sunar. Eksik ve yinelenen etiketler ayrılır. Başarısız denetimler belirsiz kalır. Ölçülen kayıplar önceliklidir. Üç beceri güncellendi.
 
 ### 2.0.0
 
@@ -190,7 +222,7 @@ seo_health_report ile kesinleşen site metriklerini ve sıralı görevleri al. i
 
 ### 1.5.0
 
-generate_seo_backlog tek sayfa için yinelenen işleri birleştirir. Öncelik sırasıyla gerçek tıklama düşüşü, kaybolma şüphesi, sorgu çakışması ve tıklama oranı farkıdır. Terminalde ve MCP ayarında GSC_EXPERIMENTS_DIR için projeye özel, erişimi kısıtlı bir klasörün tam yolunu kullan. Terminalde GSC_ALLOWED_SITES tanımla. Gerçek yayından sonra örnek komutu kendi değerlerinle çalıştır. `gsc-readonly record --id seo-01 --site sc-domain:example.com --page https://example.com/a/ --deployed-on 2026-06-01`. Ardından track_seo_experiment ile site_url, experiment_id ve 7, 14 veya 28 günlük dönem seç. Kayıtlar yerel JSON dosyalarıdır. Üzerine yazılmaz.
+generate_seo_backlog tek sayfa için yinelenen işleri birleştirir. Öncelik sırasıyla gerçek tıklama düşüşü, kaybolma şüphesi, sorgu çakışması ve tıklama oranı farkıdır. Terminalde ve MCP ayarında GSC_EXPERIMENTS_DIR için projeye özel, erişimi kısıtlı bir klasörün tam yolunu kullan. Terminalde GSC_ALLOWED_SITES tanımla. Gerçek yayından sonra örnek komutu kendi değerlerinle çalıştır. `serpweft record --id seo-01 --site sc-domain:example.com --page https://example.com/a/ --deployed-on 2026-06-01`. Ardından track_seo_experiment ile site_url, experiment_id ve 7, 14 veya 28 günlük dönem seç. Kayıtlar yerel JSON dosyalarıdır. Üzerine yazılmaz.
 
 ### 1.4.0
 
@@ -198,8 +230,13 @@ find_keyword_cannibalization aynı sorgudaki lider sayfa değişimini, find_quic
 
 ### 1.3.0
 
-Bağlantıyı `gsc-readonly doctor --live` ile denetle. Kaybolan sayfalar doğrulanacak adaylardır. `plan_page_fix` için deep=true en çok 25.000 sorgu ister, include_inspection=true indeks bilgisini ekler. Kapsam %50 altındaysa güven düşer. Google verisi tek başına düzenleme izni değildir. Site trendine göre fark yüzde puandır. Sorgu farkları için query_deltas=true kullan. HTML özetini include_metadata=true ile iste. Statik çıktıda --url-style strip-html veya directory ve --exclude glob kalıplarını kullanabilirsin.
+Bağlantıyı `serpweft doctor --live` ile denetle. Kaybolan sayfalar doğrulanacak adaylardır. `plan_page_fix` için deep=true en çok 25.000 sorgu ister, include_inspection=true indeks bilgisini ekler. Kapsam %50 altındaysa güven düşer. Google verisi tek başına düzenleme izni değildir. Site trendine göre fark yüzde puandır. Sorgu farkları için query_deltas=true kullan. HTML özetini include_metadata=true ile iste. Statik çıktıda --url-style strip-html veya directory ve --exclude glob kalıplarını kullanabilirsin.
 
 ### 1.2.0
 
 Tek dönemlik satırlar kayıp sıralamasına girmez. Kesilen tarih aralıkları ve iki dönemin kapsama oranları gösterilir. Aynı mülkün güncellik sorguları birleştirilir. Geçici hatalarda en çok iki tekrar yapılır. URL tekrarları kotayı yeniden tüketmez.
+
+
+## Teşekkür
+
+SerpWeft bağımsız bir topluluk projesidir. Amin Foroutan’ın [mcp-gsc 0.6.0](https://github.com/AminForou/mcp-gsc/tree/c14acf58e8e6cf7b825995ede92f95533864e50c) çalışmasından türetilmiştir. [MIT lisansı ve özgün telif bildirimi](LICENSE) korunmuştur. Google tarafından yayımlanmamıştır.

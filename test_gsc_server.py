@@ -1178,8 +1178,10 @@ class TestDiagnoseTrafficDrop(unittest.IsolatedAsyncioTestCase):
             ["https://example.com/a"],
         )
         self.assertEqual(data["top_losing_pages"][0]["click_diff"], -70)
-        self.assertEqual(inspected, ["https://example.com/a"])
-        self.assertEqual(len(data["index_check"]), 1)
+        self.assertEqual(inspected, ["https://example.com/a","https://example.com/c"])
+        self.assertEqual(data["dropped_candidates"][0]["page"], "https://example.com/c")
+        self.assertIsNone(data["dropped_candidates"][0]["current_clicks"])
+        self.assertEqual(len(data["index_check"]), 2)
         self.assertEqual(data["coverage"]["pages"]["total_clicks"], 100)
 
     async def test_failure_is_an_error(self):

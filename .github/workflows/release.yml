@@ -1,0 +1,69 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'tahaemree/serpweft'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: "0.13.14"
+          python-version: "3.13"
+      - name: Check version and run tests
+        run: |
+          python -c 'import tomllib,os; assert "v"+tomllib.load(open("pyproject.toml","rb"))["project"]["version"]==os.environ["GITHUB_REF_NAME"]'
+          uv sync --locked --no-dev --no-editable
+          uv run --no-sync python -m unittest -q
+          uv run --no-sync python scripts/e2e_check.py
+          uv run --no-sync python scripts/audit_lock.py
+      - name: Build distributions and smoke-test the installed wheel
+        run: |
+          uv build
+          uv venv "$RUNNER_TEMP/clean"
+          uv pip install --python "$RUNNER_TEMP/clean/bin/python" dist/*.whl
+          "$RUNNER_TEMP/clean/bin/python" scripts/e2e_check.py
+          "$RUNNER_TEMP/clean/bin/serpweft" --help
+          "$RUNNER_TEMP/clean/bin/serpweft-verify" --help
+          npm install --prefix "$RUNNER_TEMP/tools" --ignore-scripts --no-audit --no-fund @anthropic-ai/mcpb@2.1.2
+          PATH="$RUNNER_TEMP/tools/node_modules/.bin:$PATH" bash scripts/build_mcpb.sh
+          unzip -t dist/*.mcpb
+          unzip -q dist/*.mcpb -d "$RUNNER_TEMP/bundle"
+          uv run --directory "$RUNNER_TEMP/bundle" --locked --no-editable gsc_server.py doctor | python -c 'import json,sys; assert json.load(sys.stdin)["verifier"]'
+          git archive --format=zip --output=dist/serpweft-skills.zip HEAD:skills
+          git archive --format=zip --prefix=seo-fix/ --output=dist/seo-fix.zip HEAD:skills/seo-fix
+      - name: Build and verify container
+        run: |
+          docker build -t "ghcr.io/tahaemree/serpweft:$GITHUB_REF_NAME" .
+          docker run --rm -i --network none "ghcr.io/tahaemree/serpweft:$GITHUB_REF_NAME" python -B - < scripts/e2e_check.py
+          docker save "ghcr.io/tahaemree/serpweft:$GITHUB_REF_NAME" | gzip > dist/serpweft-docker.tar.gz
+          (cd dist && sha256sum *.whl *.gz *.zip *.mcpb > SHA256SUMS)
+      - name: Stage release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "SerpWeft $GITHUB_REF_NAME" --notes-file RELEASE.md dist/*
+      - name: Push container
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "ghcr.io/tahaemree/serpweft:$GITHUB_REF_NAME"
+          docker logout ghcr.io
+      - name: Publish verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest

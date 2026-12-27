@@ -1,14 +1,14 @@
 {
-  "name": "gsc-readonly",
-  "displayName": "Search Console Read Only",
-  "version": "3.0.0",
-  "description": "Read-only Search Console reporting for explicitly permitted properties. Requires gsc-readonly on PATH.",
+  "name": "serpweft",
+  "displayName": "SerpWeft",
+  "version": "3.1.0",
+  "description": "Read-only Search Console reporting for explicitly permitted properties. Requires serpweft on PATH.",
   "author": {
     "name": "tahaemree"
   },
   "license": "MIT",
-  "homepage": "https://github.com/tahaemree/mcp-gsc",
-  "repository": "https://github.com/tahaemree/mcp-gsc",
+  "homepage": "https://github.com/tahaemree/serpweft",
+  "repository": "https://github.com/tahaemree/serpweft",
   "keywords": [
     "seo",
     "google-search-console",

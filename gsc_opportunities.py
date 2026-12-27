@@ -92,7 +92,7 @@ def quick_wins(rows, limit):
         positions = peers(lambda r: r["position"])
         for r, other_ctr, position in zip(group, rates, positions, strict=True):
             gap = other_ctr * r["impressions"] - r["clicks"]
-            if gap >= 1:
+            if gap >= 1 and abs(r["position"] - position) <= 1.5:
                 query, page = r["keys"]
                 found.append(
                     {
@@ -248,7 +248,20 @@ def backlog(pages, queries, limit, capped):
             "Review content age and seasonality.",
             item,
         )
-    for item in overlaps(*queries, limit):
+
+    # Rank pages before applying the task limit. A query-heavy page must not occupy every slot.
+    def distinct(items, key):
+        seen = set()
+        for item in items:
+            url = key(item)
+            if url not in seen:
+                yield item
+                seen.add(url)
+                if len(seen) >= limit:
+                    break
+
+    count = len(queries[-1])
+    for item in distinct(overlaps(*queries, count), lambda x: x["pages"][0]):
         if item["leader_changed"]:
             add(
                 item["pages"][0],
@@ -258,7 +271,7 @@ def backlog(pages, queries, limit, capped):
                 "Compare intents and canonical targets on both pages.",
                 item,
             )
-    for item in quick_wins(queries[-1], limit):
+    for item in distinct(quick_wins(queries[-1], count), lambda x: x["page"]):
         add(
             item["page"],
             "ctr_gap",
@@ -267,7 +280,7 @@ def backlog(pages, queries, limit, capped):
             "Review snippet and device mix before changing titles.",
             item,
         )
-    for item in near_first_page(queries[-1], limit):
+    for item in distinct(near_first_page(queries[-1], count), lambda x: x["page"]):
         add(
             item["page"],
             "near_first_page",

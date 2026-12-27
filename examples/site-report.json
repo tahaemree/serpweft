@@ -30,7 +30,8 @@
         "end": "2026-05-03",
         "rows": 1,
         "visible_clicks": 190,
-        "capped": false
+        "capped": false,
+        "low_click_rows_may_be_missing": false
       },
       {
         "start": "2026-05-04",
@@ -38,6 +39,7 @@
         "rows": 1,
         "visible_clicks": 150,
         "capped": false,
+        "low_click_rows_may_be_missing": false,
         "clicks_share": 0.1
       },
       {
@@ -46,6 +48,7 @@
         "rows": 1,
         "visible_clicks": 95,
         "capped": false,
+        "low_click_rows_may_be_missing": false,
         "clicks_share": 0.0679
       }
     ],
@@ -56,6 +59,7 @@
         "rows": 1,
         "visible_clicks": 100,
         "capped": false,
+        "low_click_rows_may_be_missing": false,
         "clicks_share": 0.0667
       },
       {
@@ -64,6 +68,7 @@
         "rows": 1,
         "visible_clicks": 70,
         "capped": false,
+        "low_click_rows_may_be_missing": false,
         "clicks_share": 0.05
       }
     ],
@@ -150,7 +155,7 @@
       "plan_page_fix",
       "audit_page_html",
       "host editor and build",
-      "gsc-verify",
+      "serpweft-verify",
       "track_seo_experiment"
     ]
   },
@@ -172,6 +177,10 @@
       "confidence": "medium",
       "matched_queries": 1,
       "explained_loss_share": 1.0,
+      "net_matched_loss_share": 1.0,
+      "inspection": null,
+      "device_mix_pp": 0.0,
+      "within_device_ctr_pp": -2.75,
       "evidence_limits": [],
       "previous": {
         "start": "2026-05-04",
@@ -198,11 +207,12 @@
     ],
     "history": {
       "status": "checked",
+      "days": 28,
       "matched": 1,
-      "prior_declines": [
+      "same_page": [
         "coffee"
       ],
-      "same_page": [
+      "prior_declines": [
         "coffee"
       ]
     },
@@ -216,7 +226,7 @@
     "ready_for_edit": false,
     "next": "Confirm intent, reproduce the defect, preserve a baseline and review the proposed source diff with the host.",
     "verify": {
-      "tool": "gsc-verify",
+      "tool": "serpweft-verify",
       "max_affected": 12,
       "compare": [
         "target",

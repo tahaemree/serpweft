@@ -1,17 +1,29 @@
-# GSC Read Only
+![SerpWeft](https://raw.githubusercontent.com/tahaemree/serpweft/v3.1.0/assets/banner.png)
 
-[Kurulum ve kullanım rehberi Türkçe](README.tr.md) · [Security model](SECURITY.md) · [Changes](CHANGELOG.md)
+[Türkçe](README.tr.md) · [GitHub Release](https://github.com/tahaemree/serpweft/releases/tag/v3.1.0) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
 
-A local Google Search Console MCP server for prioritizing SEO work across selected properties. Independent fork of [AminForou/mcp-gsc](https://github.com/AminForou/mcp-gsc/tree/c14acf58e8e6cf7b825995ede92f95533864e50c), based on 0.6.0. This is a community project. The original MIT license is preserved.
+**SerpWeft** helps Codex and Claude Code investigate search traffic changes, trace them to the right source files and verify a build before release. It reads only the Search Console properties you allow. Your editor controls code changes.
 
-**Migrating from upstream 0.6.0** Stdio only, exact property allowlist, read-only Google scope. No site or sitemap mutations, HTTP server, tool-triggered login, raw credentials in environment variables or automatic token migration. Original PyPI commands install upstream.
+## Quick start
+
+With [uv](https://docs.astral.sh/uv/) installed, run the released wheel directly. This checks local configuration without connecting to Google. A missing profile and property list are expected on the first run.
+
+```sh
+uvx --from https://github.com/tahaemree/serpweft/releases/download/v3.1.0/serpweft-3.1.0-py3-none-any.whl serpweft doctor
+```
+
+[Connect Google](#start-on-windows) · [Agent setup](#use-with-a-coding-agent) · [Sample output](examples/site-report.json)
+
+> Investigate the mobile traffic drop under /guides/. Show which queries account for the change. Before touching a shared template, identify affected routes and a rollback plan. Compare both builds.
+
+![SerpWeft offline example](https://raw.githubusercontent.com/tahaemree/serpweft/v3.1.0/assets/review.png)
 
 ## Five steps from data to a verified change
 
 1. `list_properties()` confirms the exact project ID. For setup trouble call `doctor(live=true)`.
 2. `seo_health_report(site_url="sc-domain:example.com", limit=5)` compares two complete 28-day totals and uses three page windows and two query/page windows to prepare tasks. This is seven analytics reads plus the freshness lookup. Optional `inspect_top` checks up to three URLs. Skip this broad report when the target page is already known.
 3. Select a task only after reviewing its evidence. Use its `next_call` for `plan_page_fix`. Optional `include_devices`, `include_inspection` and `deep` add detail at extra quota cost. Low coverage, missing totals and unmatched rows require further checks.
-4. Run `audit_page_html` on sanitized rendered public markup. The host agent maps routes to source, makes authorized edits and rebuilds. Compare with `gsc-verify` and rerun project tests before publishing.
+4. Run `audit_page_html` on sanitized rendered public markup. The host agent maps routes to source, makes authorized edits and rebuilds. Compare with `serpweft-verify` and rerun project tests before publishing.
 5. After real deployment, call `track_seo_experiment` for a registered record, or `measure_page_change` with the publication date. Neither tool publishes or schedules a follow-up.
 
 The server provides 30 read-only tools. HTML checks flag untyped JSON-LD nodes for review. Set `include_metadata=true` to see declared types. This is not rich-result validation. Reports distinguish `missing_totals`, `no_baseline` (no earlier period to compare), `freshness_unknown`, `partial` and `reported`. The last status means the requested signals were returned, not that all pages were observed. An inspection result is independent of the data status. No aggregate score predicts rankings.
@@ -41,22 +53,22 @@ Restart clients. Consume the MCP `structuredContent` object instead of parsing l
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git. Enable the [Search Console API](https://console.cloud.google.com/apis/library/searchconsole.googleapis.com) in your own project. Configure consent, add your test user if applicable and download a **Desktop app** OAuth client JSON from [Google Auth Platform](https://console.cloud.google.com/auth/clients). Keep it outside your checkout, in a folder accessible only to your account.
 
 ```powershell
-git clone --branch v3.0.0 https://github.com/tahaemree/mcp-gsc.git
-Set-Location mcp-gsc
+git clone --branch v3.1.0 https://github.com/tahaemree/serpweft.git
+Set-Location serpweft
 uv sync --locked --no-dev --no-editable
-.\.venv\Scripts\gsc-readonly.exe login --profile seo --client "C:\Private\client.json"
-(Resolve-Path .\.venv\Scripts\gsc-readonly.exe).Path
+.\.venv\Scripts\serpweft.exe login --profile seo --client "C:\Private\client.json"
+(Resolve-Path .\.venv\Scripts\serpweft.exe).Path
 ```
 
-On Linux or macOS use `./.venv/bin/gsc-readonly` and an absolute client path. Login opens a browser from your terminal and waits on 127.0.0.1 for up to three minutes. Check the account and grant only Search Console read access. While the Google consent screen is in Testing, [a login lasts seven days](https://developers.google.com/identity/protocols/oauth2#expiration). Run `login` again when the tools report an expired sign-in. The OS vault stores the client credentials and refresh token. Remove the downloaded JSON from shared or synced folders.
+On Linux or macOS use `./.venv/bin/serpweft` and an absolute client path. Login opens a browser from your terminal and waits on 127.0.0.1 for up to three minutes. Check the account and grant only Search Console read access. While the Google consent screen is in Testing, [a login lasts seven days](https://developers.google.com/identity/protocols/oauth2#expiration). Run `login` again when the tools report an expired sign-in. The OS vault stores the client credentials and refresh token. Remove the downloaded JSON from shared or synced folders.
 
 Replace the example executable and properties in the MCP client configuration. Windows accepts forward slashes in JSON. Restart the client.
 
 ```json
 {
   "mcpServers": {
-    "gsc-readonly": {
-      "command": "C:/Tools/mcp-gsc/.venv/Scripts/gsc-readonly.exe",
+    "serpweft": {
+      "command": "C:/Tools/serpweft/.venv/Scripts/serpweft.exe",
       "env": {
         "GSC_PROFILE": "seo",
         "GSC_ALLOWED_SITES": "sc-domain:example.com,https://example.org/blog/",
@@ -77,7 +89,7 @@ Use a separate profile and MCP process per client. Only one credential source pe
 | `GSC_CREDENTIALS_PATH` | Alternative to a profile. Absolute path to a trusted Google service account key. Give the account restricted access only to approved properties. |
 | `GSC_DATA_STATE` | `all` (default) includes recent partial data. `final` requests settled results on tools that support it. |
 
-Call `get_capabilities` offline, then `list_properties` to verify Google access. Missing sites usually indicate an exact-name mismatch or missing Google permissions. For profile replacement, run login again and restart. To remove a local grant, run `gsc-readonly logout --profile seo`, restart all clients and [revoke Google access](https://myaccount.google.com/connections). Old upstream grants and token files require separate cleanup.
+Call `get_capabilities` offline, then `list_properties` to verify Google access. Missing sites usually indicate an exact-name mismatch or missing Google permissions. For profile replacement, run login again and restart. To remove a local grant, run `serpweft logout --profile seo`, restart all clients and [revoke Google access](https://myaccount.google.com/connections). Old upstream grants and token files require separate cleanup.
 
 ## Find the pages worth investigating
 
@@ -106,9 +118,9 @@ Open the target project with a host that can edit its source. The `seo_fix` MCP 
 - `audit_page_html(site_url, page_url, html)` checks up to 500,000 characters of sanitized public HTML offline. It returns issue codes and checks, never the submitted markup. Look at the rendered page and HTTP headers separately. Review [title guidance](https://developers.google.com/search/docs/appearance/title-link), [canonical intent](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls) and [index directives](https://developers.google.com/search/docs/crawling-indexing/block-indexing) before changing shared templates.
 - `measure_page_change(site_url, page_url, deployed_on, days=28)` compares equal 7, 14 or 28 day windows around an actual deployment date (YYYY-MM-DD). The deployment day is excluded. Incomplete dates return `pending`. Absent dates return `missing_before`, `missing_after` or `missing_data`. CTR change uses percentage points and lower position is better. No causal inference.
 
-For static builds use `.venv/bin/gsc-verify --base https://example.com/ --before old --after new` (Windows uses `.venv\Scripts\gsc-verify.exe`). This offline command checks UTF-8 HTML in both public build directories, including new title, description and H1 collisions and removed files. `duplicates` lists every collision in the new build. It maps `blog/index.html` to `/blog/` and preserves other file extensions. Use rendered snapshots for dynamic routes. Exit 0 means no new warnings, 1 means review differences, 2 means invalid input. Review deliberate removals and redirects manually.
+For static builds use `.venv/bin/serpweft-verify --base https://example.com/ --before old --after new` (Windows uses `.venv\Scripts\serpweft-verify.exe`). This offline command checks UTF-8 HTML in both public build directories, including new title, description and H1 collisions and removed files. `duplicates` lists every collision in the new build. It maps `blog/index.html` to `/blog/` and preserves other file extensions. Use rendered snapshots for dynamic routes. Exit 0 means no new warnings, 1 means review differences, 2 means invalid input. Review deliberate removals and redirects manually.
 
-When upgrading from 1.x, check out the new tag and run `uv sync --locked --no-dev --no-editable --reinstall-package gsc-readonly-mcp` before restarting the client.
+When upgrading from 1.x, check out the new tag and run `uv sync --locked --no-dev --no-editable --reinstall-package serpweft` before restarting the client.
 
 ## Verify and update
 
@@ -123,11 +135,28 @@ The first two checks use fixtures and an unconfigured stdio subprocess. The audi
 
 After reviewing dependency changes, use `uv lock --upgrade`, then `uv export --locked --no-dev --no-emit-project --no-header -o requirements.txt`. Repeat the checks and review both files together. CI runs on pushes, pull requests and weekly. To use Docker mount a restricted service account file read-only at runtime, set the path and allowlist and use interactive stdin without a TTY or exposed port. The optional bundle script requires a trusted local mcpb CLI and a pre-existing vault profile.
 
+## Migration and 3.1.0 options
+
+- Install in a fresh directory and update the executable in your client. Keep one server enabled. Existing OS vault profiles, GSC variables and both legacy commands (`gsc-readonly`, `gsc-verify`) still work. Original upstream token files are never imported.
+- For Claude Desktop, install uv, create a vault profile, then open the .mcpb from [Releases](https://github.com/tahaemree/serpweft/releases/tag/v3.1.0). For Docker, run `docker load -i serpweft-docker.tar.gz` and use the command below.
+- On advanced analytics, `row_limit` controls the fetch and `return_limit` trims the sorted result. Coverage is measured before trimming. Period comparison accepts 1–1000 results. Net matched query loss informs confidence. On plan_page_fix, `include_ai=true` compares available AI impression shares from May 18, 2026 onward. A 10-point swing prompts review and makes no causal claim. The legacy explained share is gross.
+- Preview accepts `history_days` of 7, 14 or 28. Tracking exposes `confounded_by` for concurrent edits. On measurement, `pre_trend=true` requests one extra window. A trend is descriptive.
+- Set `GSC_MAX_SESSION_CALLS` to cap API attempts per process. Zero means unlimited. Use `doctor` for counters.
+- For CI, `serpweft-verify --format sarif` emits review findings. Optional `--weights weights.json` accepts a private map such as `{"index.html":9,"blog/index.html":1}`. The changed fraction of assigned weight is `at_risk_share`. It does not predict traffic.
+
+```sh
+docker run --rm -i --mount type=bind,src=/absolute/private/sa.json,dst=/run/sa.json,readonly -e GSC_CREDENTIALS_PATH=/run/sa.json -e GSC_ALLOWED_SITES=sc-domain:example.com ghcr.io/tahaemree/serpweft:v3.1.0
+```
+
+[seo-fix](skills/seo-fix/SKILL.md) · [indexing-audit](skills/indexing-audit/SKILL.md) · [content-opportunities](skills/content-opportunities/SKILL.md) · [cannibalization-check](skills/cannibalization-check/SKILL.md) · [seo-weekly-report](skills/seo-weekly-report/SKILL.md)
+
 ## Release notes
+
+[3.1.0 · SerpWeft](RELEASE.md)
 
 ### Unreleased
 
-seo_health_report returns no_baseline for a property without an earlier period and still lists tasks. Comparisons stay null. Queries at positions >10 to 20 with 10 or more impressions become near_first_page candidates (low confidence under 100), so small sites get a starting point. Sites without recent impressions use the last settled day with data from the past 90 days. gsc-verify also flags new duplicate descriptions and H1 headings. Its duplicates field lists existing ones without failing the check. login names the exact file or consent problem, an expired login says which command to run, and doctor reports a missing login offline.
+seo_health_report returns no_baseline for a property without an earlier period and still lists tasks. Comparisons stay null. Queries at positions >10 to 20 with 10 or more impressions become near_first_page candidates (low confidence under 100), so small sites get a starting point. Sites without recent impressions use the last settled day with data from the past 90 days. serpweft-verify also flags new duplicate descriptions and H1 headings. Its duplicates field lists existing ones without failing the check. login names the exact file or consent problem, an expired login says which command to run, and doctor reports a missing login offline.
 
 ### 3.0.0
 
@@ -135,14 +164,14 @@ Use preview_seo_change for a pre-edit review. It runs plan_page_fix with device 
 
 ### 2.5.0
 
-Use a private GSC_EXPERIMENTS_DIR. Append `--kind title --issue ctr` to record. After settlement run `gsc-readonly snapshot --id seo-01 --site sc-domain:example.com --days 28` to store click delta and CTR uncertainty once per window. seo_history filters by page_url and kind offline. Review previous declines before repeating a change. No automatic learning or attribution.
+Use a private GSC_EXPERIMENTS_DIR. Append `--kind title --issue ctr` to record. After settlement run `serpweft snapshot --id seo-01 --site sc-domain:example.com --days 28` to store click delta and CTR uncertainty once per window. seo_history filters by page_url and kind offline. Review previous declines before repeating a change. No automatic learning or attribution.
 
 ### 2.4.0
 
 In a pull_request job after producing two public builds, use the offline action below with Python 3.11+ and Bash. Pin a reviewed commit for production. CLI equivalents --sitemap and --max-affected are optional. Supply one matching UTF-8 urlset, no indexes or remote fetch. Impact counts changed SEO findings and metadata summaries, not every HTML change. Exit 1 requires review, 2 means invalid input.
 
 ```yaml
-- uses: tahaemree/mcp-gsc@v3.0.0
+- uses: tahaemree/serpweft@v3.1.0
   with:
     base: https://example.org/
     before: build-main
@@ -166,7 +195,7 @@ The server reuses up to 12 settled report windows for 10 minutes in memory. Rest
 
 ### 2.0.1
 
-Review noindex removal and lost schema types in gsc-verify. Missing tags and duplicate tags are distinct. Inspection failures are unknown. Confirmed click losses rank first. Updated indexing, weekly and content skills.
+Review noindex removal and lost schema types in serpweft-verify. Missing tags and duplicate tags are distinct. Inspection failures are unknown. Confirmed click losses rank first. Updated indexing, weekly and content skills.
 
 ### 2.0.0
 
@@ -174,7 +203,7 @@ Start with seo_health_report for settled site metrics and prioritized tasks with
 
 ### 1.5.0
 
-generate_seo_backlog groups five settled queries into a single list per property. Priorities are observed losses, unconfirmed disappearances, query overlap, then illustrative CTR gaps. Use a separate private absolute GSC_EXPERIMENTS_DIR per project in both terminal and host. Set GSC_ALLOWED_SITES in the terminal, then run `gsc-readonly record --id seo-01 --site sc-domain:example.com --page https://example.com/a/ --deployed-on 2026-06-01` only after publication. Call track_seo_experiment with site_url and experiment_id. Records contain the ID, property, public URL, date and category labels. Delete the JSON and corresponding .result files to forget a deployment.
+generate_seo_backlog groups five settled queries into a single list per property. Priorities are observed losses, unconfirmed disappearances, query overlap, then illustrative CTR gaps. Use a separate private absolute GSC_EXPERIMENTS_DIR per project in both terminal and host. Set GSC_ALLOWED_SITES in the terminal, then run `serpweft record --id seo-01 --site sc-domain:example.com --page https://example.com/a/ --deployed-on 2026-06-01` only after publication. Call track_seo_experiment with site_url and experiment_id. Records contain the ID, property, public URL, date and category labels. Delete the JSON and corresponding .result files to forget a deployment.
 
 ### 1.4.0
 
@@ -182,8 +211,13 @@ Use find_keyword_cannibalization for overlap and leader changes (20 impressions 
 
 ### 1.3.0
 
-Run `gsc-readonly doctor` or `doctor(live=true)` for a redacted diagnostic. Review dropped_candidates separately. plan_page_fix supports deep=true (25,000 vs 500 queries) and include_inspection. Low confidence means missing, thin (<50% click coverage), capped, non-declining or unverified index evidence. Higher confidence still requires source verification. measure_page_change compares site growth by default, with optional query_deltas. HTML metadata is opt-in. gsc-verify accepts --url-style strip-html or directory and repeatable --exclude globs.
+Run `serpweft doctor` or `doctor(live=true)` for a redacted diagnostic. Review dropped_candidates separately. plan_page_fix supports deep=true (25,000 vs 500 queries) and include_inspection. Low confidence means missing, thin (<50% click coverage), capped, non-declining or unverified index evidence. Higher confidence still requires source verification. measure_page_change compares site growth by default, with optional query_deltas. HTML metadata is opt-in. serpweft-verify accepts --url-style strip-html or directory and repeatable --exclude globs.
 
 ### 1.2.0
 
 Matched-only loss ranking, both periods of coverage, calendar gap checks and final-date truncation. Concurrent freshness calls share one request. Failed lookups cool down for 30 seconds. Reads use six slots and at most two transient retries. Batches preserve order and inspect each unique URL once.
+
+
+## Credits
+
+SerpWeft is an independent community project derived from [Amin Foroutan’s mcp-gsc 0.6.0](https://github.com/AminForou/mcp-gsc/tree/c14acf58e8e6cf7b825995ede92f95533864e50c). Thanks to the original author and contributors. The [original MIT notice](LICENSE) is preserved. This project is unaffiliated with Google.

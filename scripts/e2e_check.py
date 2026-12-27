@@ -26,6 +26,7 @@ async def check():
             assert "plan_page_fix" in prompt.messages[0].content.text
             tools = (await client.list_tools()).tools
             assert all(t.annotations.readOnlyHint and t.outputSchema for t in tools)
+            assert sum(bool(t.outputSchema.get("properties")) for t in tools) >= 5
             caps = await client.call_tool("get_capabilities", {})
             assert caps.structuredContent["allowed_property_count"] == 0
             assert json.loads(caps.content[0].text)["allowed_property_count"] == 0

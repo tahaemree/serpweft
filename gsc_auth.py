@@ -43,6 +43,7 @@ def _service(profile):
         raise AuthError(
             "Use a profile name with 1-64 letters, digits, underscores or dashes."
         )
+    # Keep the original OS vault namespace so existing grants survive upgrades.
     return f"gsc-readonly/{profile}"
 
 
@@ -161,7 +162,7 @@ def _credentials(profile, path):
         name = _service(profile)
         raw = _vault().get_password(name, "oauth")
         if not raw:
-            raise AuthError("No saved login. Run gsc-readonly login in a terminal.")
+            raise AuthError("No saved login. Run serpweft login in a terminal.")
         saved = json.loads(raw)
         return Credentials(
             token=None,

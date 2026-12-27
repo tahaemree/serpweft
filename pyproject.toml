@@ -1,12 +1,13 @@
 [project]
-name = "gsc-readonly-mcp"
-version = "3.0.0"
+name = "serpweft"
+version = "3.1.0"
 description = "Local, property-scoped, read-only Google Search Console MCP server"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{name = "Amin Foroutan"}]
+authors = [{name = "tahaemree"}, {name = "Amin Foroutan"}]
+keywords = ["seo", "mcp", "google-search-console", "serpweft"]
 maintainers = [{name = "tahaemree"}]
 dependencies = [
     "google-api-python-client>=2.204.1,<3",
@@ -18,9 +19,12 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/tahaemree/mcp-gsc"
+Homepage = "https://github.com/tahaemree/serpweft"
 
 [project.scripts]
+serpweft = "gsc_server:main"
+serpweft-verify = "gsc_verify:main"
+
 gsc-readonly = "gsc_server:main"
 gsc-verify = "gsc_verify:main"
 

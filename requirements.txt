@@ -337,7 +337,7 @@ google-api-core==2.46.2 \
 google-api-python-client==2.204.1 \
     --hash=sha256:26012074fbe9191b93f910d57083be17dfa9ba9a7da6382466058a3e175873a1 \
     --hash=sha256:3ceead4353da46a8f9ee8b72e8685a548e9def14ccb4bb98b53d5f869c2f2391
-    # via gsc-readonly-mcp
+    # via serpweft
 google-auth==2.63.7 \
     --hash=sha256:98b2b03bdd951e643512e34d3da528c1a7af85d4d2fead61512c3f5a89a3b944 \
     --hash=sha256:f16b9bebc3ce358cbc1196d2ce052c8aad0742a0ab869ec07f85de586abb6058
@@ -346,17 +346,17 @@ google-auth==2.63.7 \
     #   google-api-python-client
     #   google-auth-httplib2
     #   google-auth-oauthlib
-    #   gsc-readonly-mcp
+    #   serpweft
 google-auth-httplib2==0.4.4 \
     --hash=sha256:b931de392c20cfaa351cd789274922bd8cdc001e0e9e96de31b39d71347f8e16 \
     --hash=sha256:bbe5d7b2401bb3a4017f4720e1e91bd273ab9a2bb60b84e65edbc0de127852da
     # via
     #   google-api-python-client
-    #   gsc-readonly-mcp
+    #   serpweft
 google-auth-oauthlib==1.6.0 \
     --hash=sha256:654fa95d015fd3968167fcb10251759b2becf07afde10f4c5fd33f09661e66b3 \
     --hash=sha256:e7057df843732e031bbe0f3666172166b4080bccf05df1f6d84bc9993aea6c9b
-    # via gsc-readonly-mcp
+    # via serpweft
 googleapis-common-protos==1.76.0 \
     --hash=sha256:59e13344a9f3651aa201a03e2bee815a3bf43a4baf1f9ff8a9b62a840ce25fac \
     --hash=sha256:71db0e44a1d4c2dd024ebad44ca67129cc1e2892e4861df466764749d5ef8642
@@ -425,7 +425,7 @@ jsonschema-specifications==2025.9.1 \
 keyring==25.7.0 \
     --hash=sha256:be4a0b195f149690c166e850609a477c532ddbfbaed96a404d4e43f8d5e2689f \
     --hash=sha256:fe01bd85eb3f8fb3dd0405defdeac9a5b4f6f0439edbb3149577f244a2e8245b
-    # via gsc-readonly-mcp
+    # via serpweft
 lazy-importer==0.1.0 ; python_full_version < '3.12' \
     --hash=sha256:b2e296716ce015c0cd80e57b940e52727c5b934b34b8656d5ce06bdd0ee5fbdd \
     --hash=sha256:bd93fab7bef18e842eea02b839410954d37889140dc64ca4d9680aec6880c739
@@ -433,7 +433,7 @@ lazy-importer==0.1.0 ; python_full_version < '3.12' \
 mcp==1.30.0 \
     --hash=sha256:445414625fce5c295faa505bb11bacece661ab6f4028d57c935db57820b7a3e4 \
     --hash=sha256:666edb5009503e1047c9d60346a756f94b261f05cc2625f23d41c728ffc484d0
-    # via gsc-readonly-mcp
+    # via serpweft
 more-itertools==11.2.1 \
     --hash=sha256:35a7377edd1dd6608dcb2cdf534ded55ea32d49448875ad042cd3f879fb1ded0 \
     --hash=sha256:cbf08fd0af284dc69718b9b76a8e6203df624d70209ea511e4219d350c856f63

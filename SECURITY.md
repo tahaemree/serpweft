@@ -12,6 +12,10 @@ Review dependency updates before merging. CI checks lock consistency, hashed req
 
 ## Coding agents and local builds
 
-The MCP prompt and skill describe a workflow. They do not give a client file access. The host editor's permissions and user instructions apply. Never pass private HTML, cookies, unpublished drafts or repository secrets to a model. The offline HTML tool still receives its inputs through the MCP client. For private builds run gsc-verify locally on explicit trusted output directories. File names are included in its JSON report. No audit executes JavaScript or follows links.
+The MCP prompt and skill describe a workflow. They do not give a client file access. The host editor's permissions and user instructions apply. Never pass private HTML, cookies, unpublished drafts or repository secrets to a model. The offline HTML tool still receives its inputs through the MCP client. For private builds run serpweft-verify locally on explicit trusted output directories. File names are included in its JSON report. No audit executes JavaScript or follows links.
 
 Deployment history is opt-in. Give each project its own trusted, private GSC_EXPERIMENTS_DIR outside the repository. The CLI records public URLs without query parameters and dates. Treat this project history as confidential. The MCP can list validated records for matching allowed properties. Snapshots store aggregate click deltas and CTR uncertainty flags. Delete both the record and its .result files to remove history. Never share this directory across projects.
+
+## Reporting
+
+Use [private vulnerability reporting](https://github.com/tahaemree/serpweft/security/advisories/new). Include the version, platform, expected behavior and a minimal synthetic example. The current 3.x line receives fixes. Keep weight maps, history snapshots and SARIF containing private paths out of public logs. Snapshots may also contain aggregate impression, CTR and relative click changes.

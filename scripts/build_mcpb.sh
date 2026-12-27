@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build dist/gsc-readonly-<version>.mcpb for one-click Claude Desktop install.
+# Build dist/serpweft-<version>.mcpb for one-click Claude Desktop install.
 #
 # Files are copied into a staging dir from an explicit list, so nothing else in the
 # checkout (.env, tokens, client secrets, tests, local notes) can end up in the bundle.
@@ -19,9 +19,10 @@ trap 'rm -rf "$stage"' EXIT
 
 cp manifest.json pyproject.toml uv.lock gsc_server.py gsc_auth.py gsc_page.py gsc_verify.py gsc_opportunities.py gsc_experiments.py README.md LICENSE "$stage/"
 cp assets/logo.png "$stage/icon.png"
+cp README.tr.md SECURITY.md "$stage/"
 
 mkdir -p dist
-out="dist/gsc-readonly-$version.mcpb"
+out="dist/serpweft-$version.mcpb"
 mcpb validate "$stage/manifest.json"
 mcpb pack "$stage" "$out"
 echo "built $out"

@@ -1,8 +1,8 @@
 {
   "manifest_version": "0.4",
-  "name": "gsc-readonly",
-  "display_name": "Search Console Read Only",
-  "version": "3.0.0",
+  "name": "serpweft",
+  "display_name": "SerpWeft",
+  "version": "3.1.0",
   "description": "Query Google Search Console from Claude: search analytics, AI Overviews and AI Mode performance, creator profiles, URL inspection, indexing checks, and sitemaps.",
   "long_description": "Local reports for selected properties. Complete login in a terminal before use. Access requires an explicit property list.",
   "author": {
@@ -10,11 +10,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/tahaemree/mcp-gsc.git"
+    "url": "https://github.com/tahaemree/serpweft.git"
   },
-  "homepage": "https://github.com/tahaemree/mcp-gsc",
-  "documentation": "https://github.com/tahaemree/mcp-gsc#readme",
-  "support": "https://github.com/tahaemree/mcp-gsc/issues",
+  "homepage": "https://github.com/tahaemree/serpweft",
+  "documentation": "https://github.com/tahaemree/serpweft#readme",
+  "support": "https://github.com/tahaemree/serpweft/issues",
   "icon": "icon.png",
   "server": {
     "type": "uv",
@@ -26,7 +26,7 @@
         "--locked",
         "--directory",
         "${__dirname}",
-        "--no-install-project",
+        "--no-editable",
         "gsc_server.py"
       ],
       "env": {
@@ -40,7 +40,7 @@
     "profile": {
       "type": "string",
       "title": "Vault profile",
-      "description": "Profile created by gsc-readonly login",
+      "description": "Profile created by serpweft login",
       "required": true
     },
     "sites": {

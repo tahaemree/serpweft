@@ -1,6 +1,8 @@
 """Compare two directories of public static HTML without sending page data to an agent."""
 
 import argparse
+import hashlib
+import re
 from collections import Counter
 from xml.etree import ElementTree as ET
 import json
@@ -13,7 +15,8 @@ from urllib.parse import quote, urlsplit
 from gsc_page import inspect_markup
 
 
-def scan(folder, base, style="file", exclude=()):
+def scan(folder, base, style="file", exclude=(), cache=None):
+    routes = set()
     issues = {}
     shared = defaultdict(list)
     root = folder.resolve(strict=True)
@@ -31,8 +34,17 @@ def scan(folder, base, style="file", exclude=()):
         if style != "file" and route.endswith(".html"):
             route = route[:-5] + ("/" if style == "directory" else "")
         url = base + quote(route)
-        text = path.read_text(encoding="utf-8-sig")
-        report, texts = inspect_markup(url, text, True)
+        if url in routes:
+            raise ValueError("duplicate route")
+        routes.add(url)
+        raw = path.read_bytes()
+        key = (url, hashlib.sha256(raw).digest())
+        if cache is not None and key in cache:
+            report, texts = cache[key]
+        else:
+            report, texts = inspect_markup(url, raw.decode("utf-8-sig"), True)
+            if cache is not None:
+                cache[key] = (report, texts)
         codes = {item["code"]: 1 for item in report["findings"]}
         counts = report["counts"]
         if "missing_alt" in codes:
@@ -148,10 +160,20 @@ def sitemap_issues(path, pages, base):
     entries = root.findall("{*}url")
     if not entries or len(entries) > 50000:
         raise ValueError
+    seen = set()
     for i, node in enumerate(entries, 1):
         url = (node.findtext("{*}loc") or "").strip()
         if not url or not url.startswith(base):
             raise ValueError
+        url = re.sub(
+            r"%[0-9a-fA-F]{2}",
+            lambda m: m.group().upper(),
+            quote(url, safe=":/%?&=+#@"),
+        )
+        if url in seen:
+            yield {"entry": i, "code": "sitemap_duplicate_loc"}
+            continue
+        seen.add(url)
         if url not in routes:
             yield {"entry": i, "code": "sitemap_missing_file"}
             continue
@@ -172,7 +194,7 @@ def _comparable(pages):
     }
 
 
-def impact(old, new):
+def impact(old, new, weights=None):
     old, new = _comparable(old), _comparable(new)
     changed = sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))
     fields = Counter()
@@ -181,7 +203,29 @@ def impact(old, new):
         fields.update(
             f for f in a.keys() | b.keys() if f != "url" and a.get(f) != b.get(f)
         )
+    extra = {}
+    if weights is not None:
+        if (
+            not isinstance(weights, dict)
+            or not weights
+            or any(
+                k not in old
+                and k not in new
+                or type(v) not in (int, float)
+                or not 0 <= v < 1e16
+                for k, v in weights.items()
+            )
+            or not sum(weights.values())
+        ):
+            raise ValueError
+        extra = {
+            "at_risk_share": round(
+                sum(weights.get(k, 0) for k in changed) / sum(weights.values()), 6
+            ),
+            "unweighted_changes": len(set(changed) - weights.keys()),
+        }
     return {
+        **extra,
         "affected_pages": len(changed),
         "sample": changed[:20],
         "metadata_changes": dict(sorted(fields.items())),
@@ -209,6 +253,12 @@ def main():
         type=int,
         help="Fail review beyond this many changed SEO pages",
     )
+    parser.add_argument(
+        "--weights",
+        type=Path,
+        help="Local JSON mapping relative HTML paths to nonnegative weights",
+    )
+    parser.add_argument("--format", choices=("json", "sarif"), default="json")
     args = parser.parse_args()
     if args.max_affected is not None and args.max_affected < 0:
         parser.error("Use a non-negative page count.")
@@ -225,12 +275,19 @@ def main():
             parser.error("Use a public HTTP(S) base URL ending in /.")
         if args.before.samefile(args.after):
             parser.error("Provide two different build directories.")
+        cache = {}
         old, new = [
-            scan(p, args.base, args.url_style, args.exclude)
+            scan(p, args.base, args.url_style, args.exclude, cache)
             for p in (args.before, args.after)
         ]
         result = compare(old, new)
-        result["impact"] = impact(old, new)
+        result["impact"] = impact(
+            old,
+            new,
+            json.loads(args.weights.read_text(encoding="utf-8-sig"))
+            if args.weights
+            else None,
+        )
         if (
             args.max_affected is not None
             and result["impact"]["affected_pages"] > args.max_affected
@@ -241,10 +298,36 @@ def main():
         if args.sitemap:
             result["regressions"].extend(sitemap_issues(args.sitemap, new, args.base))
     except (OSError, ValueError, AssertionError, ET.ParseError):
-        parser.error(
-            "Check UTF-8 build directories, unique routes and the optional local urlset."
+        parser.error("Check UTF-8 builds, unique routes, local urlset and weights.")
+    if args.format == "sarif":
+        findings = []
+        for issue in result["regressions"]:
+            item = {
+                "ruleId": issue["code"],
+                "level": "warning",
+                "message": {"text": "Review " + issue["code"].replace("_", " ")},
+            }
+            if "file" in issue:
+                item["locations"] = [
+                    {
+                        "physicalLocation": {
+                            "artifactLocation": {"uri": quote(issue["file"])}
+                        }
+                    }
+                ]
+            findings.append(item)
+        print(
+            json.dumps(
+                {
+                    "version": "2.1.0",
+                    "runs": [
+                        {"tool": {"driver": {"name": "SerpWeft"}}, "results": findings}
+                    ],
+                }
+            )
         )
-    print(json.dumps(result))
+    else:
+        print(json.dumps(result))
     sys.exit(int(bool(result["regressions"])))
 
 

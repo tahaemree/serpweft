@@ -16,9 +16,9 @@ Work within the user's requested scope. For analysis-only tasks stop after the d
 
 ## Implement and verify
 
-- Reproduce a concrete issue before editing. Capture baseline output outside the source tree when practical. Use `audit_page_html` with sanitized public HTML or `gsc-verify` locally for static builds. Keep secrets, private drafts, authentication state and customer data out of tools.
+- Reproduce a concrete issue before editing. Capture baseline output outside the source tree when practical. Use `audit_page_html` with sanitized public HTML or `serpweft-verify` locally for static builds. Keep secrets, private drafts, authentication state and customer data out of tools.
 - Edit the source of truth. Preserve language, brand, factual claims and deliberate index policies. For noindex or alternate canonicals check page intent, redirects, HTTP headers and localized variants. Do not remove intentional exclusions to clear a warning. Keep URLs stable unless a migration is explicitly in scope.
-- Run the project's appropriate checks and rebuild. Verify the rendered output of the target and an unaffected sibling route for shared template changes. With two public static builds run `gsc-verify --base https://example.org/ --before OLD_DIR --after NEW_DIR` using the actual deployment base. Exit 1 means review changes, 2 means an input problem. Inspect removed pages, new duplicate titles and unexpected indexability changes. Do not edit generated output.
+- Run the project's appropriate checks and rebuild. Verify the rendered output of the target and an unaffected sibling route for shared template changes. With two public static builds run `serpweft-verify --base https://example.org/ --before OLD_DIR --after NEW_DIR` using the actual deployment base. Exit 1 means review changes, 2 means an input problem. Inspect removed pages, new duplicate titles and unexpected indexability changes. Do not edit generated output.
 - Return evidence, edited files, tests, outstanding risks and a rollback pointer. Keep publication separate unless authorized. After actual deployment, use `track_seo_experiment` with an existing record, or `measure_page_change` with the Search Console deployment date. Never infer a deployment date from a commit. Report pending or incomplete data honestly and distinguish observations from attribution.
 
 

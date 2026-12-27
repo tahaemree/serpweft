@@ -105,6 +105,9 @@ def snapshot(record, days, measurement):
     result = {
         "deployment": record,
         "click_delta": change,
+        "ctr_pp": measurement["after_minus_before"].get("ctr_percentage_points"),
+        "impressions_delta": measurement["after_minus_before"].get("impressions"),
+        "page_minus_rest_pp": measurement.get("page_minus_rest_pp"),
         "ctr_uncertain": not noise or noise["low_sample"] or noise["weak_signal"],
     }
     path = _snapshot_path(record, days)
@@ -129,7 +132,16 @@ def outcome(record, days):
         or type(data.get("ctr_uncertain")) is not bool
     ):
         raise ValueError
+    metrics = {
+        k: data.get(k) for k in ("ctr_pp", "impressions_delta", "page_minus_rest_pp")
+    }
+    if any(
+        x is not None and (type(x) not in (float, int) or not abs(x) < 1e16)
+        for x in metrics.values()
+    ):
+        raise ValueError
     return {
+        **metrics,
         "status": "up" if delta > 0 else "down" if delta < 0 else "flat",
         "click_delta": delta,
         "ctr_uncertain": data["ctr_uncertain"],
@@ -170,3 +182,31 @@ def history(site, page, kind, days, limit):
         ],
         "note": "Observed click direction only. Check overlapping releases and seasonality before repeating changes.",
     }
+
+
+def overlaps(record, days):
+    """Identify other deployments within either measurement window."""
+    events = []
+    for path in _file("probe").parent.glob("seo-*.json"):
+        try:
+            other = load(path.stem[4:], record["site_url"])
+        except (OSError, ValueError, RecursionError):
+            continue
+        if other["id"] == record["id"]:
+            continue
+        if other["page_url"] != record["page_url"] and "template" not in (
+            other["kind"],
+            record["kind"],
+        ):
+            continue
+        if (
+            abs(
+                (
+                    date.fromisoformat(other["deployed_on"])
+                    - date.fromisoformat(record["deployed_on"])
+                ).days
+            )
+            <= days
+        ):
+            events.append(other["id"])
+    return sorted(events)

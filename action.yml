@@ -13,6 +13,9 @@ inputs:
   sitemap:
     description: Optional candidate urlset
     default: ''
+  weights:
+    description: Optional private JSON mapping HTML file names to weights
+    default: ''
   max-affected:
     description: Optional review threshold
     default: ''
@@ -28,10 +31,12 @@ runs:
         AFTER: ${{ inputs.after }}
         BASE: ${{ inputs.base }}
         MAP: ${{ inputs.sitemap }}
+        WEIGHTS: ${{ inputs.weights }}
         MAX: ${{ inputs.max-affected }}
         STYLE: ${{ inputs.url-style }}
       run: |
         args=(--before "$BEFORE" --after "$AFTER" --base "$BASE" --url-style "$STYLE")
         if [[ -n "$MAP" ]]; then args+=(--sitemap "$MAP"); fi
+        if [[ -n "$WEIGHTS" ]]; then args+=(--weights "$WEIGHTS"); fi
         if [[ -n "$MAX" ]]; then args+=(--max-affected "$MAX"); fi
         python -B "$GITHUB_ACTION_PATH/gsc_verify.py" "${args[@]}"
