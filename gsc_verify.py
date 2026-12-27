@@ -126,6 +126,7 @@ def scan(
             codes["json_ld_type_review"] = counts["untyped_json_ld"]
         codes["_meta"] = dict(report["metadata"], url=url)
         links = codes["_meta"].pop("links", ())
+        codes["_meta"]["internal"] = sorted(link for link in links if link.startswith(base))
         if graph is not None:
             graph[url] = {"sources": [], "targets": [], "broken": []}
             for link in sorted({normalize_url(link) for link in links}):
@@ -360,7 +361,7 @@ def _comparable(pages):
     return {
         name: {
             **codes,
-            "_meta": {k: v for k, v in codes.get("_meta", {}).items() if k not in ("shared", "lines")},
+            "_meta": {k: v for k, v in codes.get("_meta", {}).items() if k not in ("shared", "lines", "internal")},
         }
         for name, codes in pages.items()
     }
@@ -404,7 +405,7 @@ def impact(old, new, weights=None):
     }
 
 
-HINTS = {"meta_refresh_review", "unavailable_after_invalid", "long_title", "long_description", "heading_level_skipped"}
+HINTS = {"render_link_loss", "render_h1_loss", "meta_refresh_review", "unavailable_after_invalid", "long_title", "long_description", "heading_level_skipped"}
 
 
 def apply_policy(result, pages, profile, policy):
@@ -499,6 +500,7 @@ def exposure(result, data, sources):
 def analyze(argv=None, focus=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--max-risk-share", type=float, help="Maximum changed share of matched weights (0-1)")
+    parser.add_argument("--device", choices=("desktop", "mobile"))
     for field in ("deployment", "redirects", "headers"):
         parser.add_argument("--" + field, type=Path)
     parser.add_argument("--sitemap-coverage", action="store_true")

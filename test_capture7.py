@@ -27,3 +27,16 @@ class Capture(unittest.TestCase):
         self.assertIn("header_canonical_conflict",check_page(page,page,'/\n Link: </else>; rel="canonical"'))
         self.assertNotIn("header_canonical_conflict",check_page(page,page,'/\n Link: </>; rel=canonical'))
         self.assertIn("robots_blocks_noindex",check_page(page,page,'/\n X-Robots-Tag: noindex','User-agent: *\nDisallow: /'))
+
+class Render(unittest.TestCase):
+    def test_losses(self):
+        raw = """<head><title>Sale</title><link rel="alternate" hreflang="fr" href="/fr"></head>
+        <h1>Sale</h1><a href="/buy">Buy</a>
+        <script type="application/ld+json">{"@type":"Product","offers":{"price":12}}</script>"""
+        self.assertFalse(check_page(raw,raw))
+        found=check_page(raw,'<p>Loading</p>')
+        for key in ('product','offer','title','h1','link','hreflang'):
+            self.assertIn("render_"+key+"_loss",found)
+
+    def test_double(self):
+        self.assertIn("render_multiple_canonicals",check_page('<p>Hello</p>', '<link rel=canonical href="/"><link rel=canonical href="/">'))

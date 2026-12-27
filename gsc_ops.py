@@ -386,7 +386,7 @@ def review(data):
     if not re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", data["commit"]) or not data["page"]:
         raise ValueError
     options = dict(data.get("options", {}))
-    if options.keys() - {"url-style","sitemap","headers","deployment","redirects","policy",
+    if options.keys() - {"url-style","sitemap","headers","deployment","device","redirects","policy",
                          "weights","sources","max-risk-share","max-affected","profile"}:
         raise ValueError
     options.setdefault("profile","balanced")

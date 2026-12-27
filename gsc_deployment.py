@@ -159,7 +159,7 @@ def _parse_render(url, html):
     if html is None or not _has_render_content(html):
         return None
     try:
-        return inspect_markup(url, html, True)[0]
+        return inspect_markup(url, html, True, full_metadata=True)[0]
     except (ValueError, TypeError, AssertionError, RecursionError):
         return None
 
@@ -271,11 +271,24 @@ def check(args, result, old, new):
                 issue("render_incomplete")
             else:
                 page = new[routes[path]]
+                source, final = page["_meta"], report["metadata"]
+                def loss(code, before, after):
+                    if before > after:
+                        issue("render_" + code + "_loss")
+                        findings[-1].update(before=before, after=after, device=getattr(args,"device",None))
+                for key, label in (("titles","title"),("headings","h1")):
+                    loss(label,len(source[key]),len(final[key]))
+                links = set(source.get("internal",()))
+                loss("link",len(links),len(links.intersection(final["links"])))
+                originals = set(source["alternates"].items())
+                loss("hreflang",len(originals),len(originals.intersection(final["alternates"].items())))
+                for key, label in (("total","product"),("merchant","offer")):
+                    loss(label,source["products"][key],final["products"][key])
                 for key in ("resolved_canonical", "robots"):
                     if report["metadata"][key] != page["_meta"][key]:
                         issue("render_" + key + "_mismatch")
                 for finding in report["findings"]:
-                    if finding["code"] in ("noindex","invalid_json_ld","canonical_differs") and finding["code"] not in page:
+                    if finding["code"] in ("noindex","invalid_json_ld","canonical_differs","multiple_canonicals","canonical_outside_head","meta_refresh_instant","unavailable_after_expired") and finding["code"] not in page:
                         issue("render_" + finding["code"])
         if status not in (301,302,307,308):
             continue
