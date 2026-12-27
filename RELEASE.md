@@ -1,3 +1,3 @@
-## Compare authorized competitor exports offline
+## Compare generative search visibility without inferring citations
 
-`serpweft-ops competition input.json` finds lost rankings, keyword, intent, content and backlink opportunities from [mapped Ahrefs, Semrush and DataForSEO exports](COMPETITION.md). Verify locale, freshness and declared spend before acting. No third-party requests run.
+`serpweft-ops visibility input.json` checks scope alignment before comparing Search Console aggregates. [Visibility guide](VISIBILITY.md) separates observed citations, AI referrals, search impressions and editorial freshness. No composite score or inferred split between surfaces.
