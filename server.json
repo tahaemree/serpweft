@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.tahaemree/serpweft",
+  "title": "SerpWeft",
+  "description": "Read Search Console evidence and plan verified SEO changes for a codebase.",
+  "repository": {
+    "url": "https://github.com/tahaemree/serpweft",
+    "source": "github"
+  },
+  "version": "6.0.0",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/tahaemree/serpweft:v6.0.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

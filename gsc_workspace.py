@@ -1,0 +1,694 @@
+"""Pure offline multi-page workspace planner for serpweft-ops JSON."""
+
+from datetime import date
+import math
+import re
+from urllib.parse import urlsplit
+from gsc_ops import evidence
+from gsc_page import page_in_property
+
+TOP_KEYS = {
+    "client",
+    "site_url",
+    "page",
+    "commit",
+    "review",
+    "routes",
+    "traffic",
+    "business",
+    "performance",
+    "experiments",
+    "publish",
+    "max_pages",
+}
+KINDS = {
+    "title",
+    "description",
+    "content",
+    "canonical",
+    "indexing",
+    "links",
+    "schema",
+    "template",
+    "other",
+}
+ISSUES = {"ctr", "traffic", "coverage", "overlap", "technical", "other"}
+SITE_BLOCKERS = {"robots_global_block", "impact_limit", "risk_limit"}
+CLIENT_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+ID_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
+COMMIT_RE = re.compile(r"[a-f0-9]{40}|[a-f0-9]{64}")
+SHORT_HEX_RE = re.compile(r"[0-9a-f]{7,64}")
+HOST_RE = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+")
+
+
+def _str(v, limit=300):
+    return isinstance(v, str) and bool(v) and len(v) <= limit and v.isprintable()
+
+
+def _num(v, upper=1e16):
+    return type(v) in (int, float) and math.isfinite(v) and 0 <= v < upper
+
+
+def _check_site(site):
+    if not _str(site, 200) or "," in site or "*" in site or any(ch.isspace() for ch in site):
+        raise ValueError("site_url must be a single exact property")
+    if site.startswith("sc-domain:"):
+        if not HOST_RE.fullmatch(site.removeprefix("sc-domain:")):
+            raise ValueError("Invalid domain property")
+        return
+    p = urlsplit(site)
+    if (
+        p.scheme not in ("http", "https")
+        or not p.hostname
+        or p.username is not None
+        or p.query
+        or p.fragment
+        or not site.endswith("/")
+    ):
+        raise ValueError("Invalid URL-prefix property")
+
+
+def _check_page(site, url, allow_query=False):
+    if (
+        not _str(url, 2000)
+        or "#" in url
+        or (not allow_query and "?" in url)
+        or not page_in_property(site, url)
+    ):
+        raise ValueError("Invalid or out-of-property page URL")
+
+
+def _check_path(path):
+    if (
+        not _str(path)
+        or path.startswith("/")
+        or "\\" in path
+        or ":" in path
+        or any(part in ("", ".", "..") for part in path.split("/"))
+    ):
+        raise ValueError("Invalid relative path")
+
+
+def _check_date(value):
+    if not isinstance(value, str) or date.fromisoformat(value).isoformat() != value:
+        raise ValueError("Invalid ISO date")
+    return value
+
+
+def _check_scope(obj, client, site, commit=None, allow_commit=False):
+    if not isinstance(obj, dict):
+        raise ValueError("Section must be an object")
+    if "client" in obj and obj["client"] != client:
+        raise ValueError("Client mismatch")
+    if "site_url" in obj and obj["site_url"] != site:
+        raise ValueError("Property mismatch")
+    if commit is not None and "commit" in obj:
+        if not allow_commit or obj["commit"] != commit:
+            raise ValueError("Commit mismatch")
+
+
+def _check_keys(obj, allowed):
+    if obj.keys() - allowed:
+        raise ValueError("Unexpected keys")
+
+
+def _check_label(value, limit):
+    if value is None:
+        return None
+    if not _str(value, limit) or not value.strip() or "<" in value or ">" in value:
+        raise ValueError("Invalid text label")
+    return value
+
+
+def _parse_routes(raw, client, site, commit, focus_page, focus_file):
+    if not raw:
+        return {"by_url": {}, "sources": {}, "unknown": []}
+    _check_scope(raw, client, site, commit, allow_commit=True)
+    if "framework" in raw and "routes" in raw:
+        raw = {key: raw[key] for key in ("by_url", "sources", "unknown")}
+    _check_keys(raw, {"by_url", "sources", "unknown", "client", "site_url", "commit"})
+    by_url, sources, unknown = raw.get("by_url", {}), raw.get("sources", {}), raw.get("unknown", [])
+    if not isinstance(by_url, dict) or not isinstance(sources, dict) or not isinstance(unknown, list):
+        raise ValueError("Invalid routes structure")
+    for url, src in by_url.items():
+        _check_page(site, url)
+        _check_path(src)
+    for build, src in sources.items():
+        _check_path(build)
+        _check_path(src)
+    for url in unknown:
+        _check_page(site, url)
+    if focus_page in by_url and focus_file in sources and by_url[focus_page] != sources[focus_file]:
+        raise ValueError("Route map disagrees with review focus file")
+    return {"by_url": dict(by_url), "sources": dict(sources), "unknown": sorted(set(unknown))}
+
+
+def _parse_traffic(raw, client, site, commit):
+    if not raw:
+        return None
+    _check_scope(raw, client, site, commit, allow_commit=True)
+    _check_keys(
+        raw,
+        {
+            "weights",
+            "through",
+            "returned_clicks",
+            "unmatched_clicks",
+            "rows",
+            "capped",
+            "source",
+            "from",
+            "matched_files",
+            "unmatched_rows",
+            "requests",
+            "request_budget",
+            "client",
+            "site_url",
+            "commit",
+        },
+    )
+    weights = raw.get("weights", {})
+    if not isinstance(weights, dict):
+        raise ValueError("Invalid traffic weights")
+    for path, clicks in weights.items():
+        _check_path(path)
+        if not _num(clicks):
+            raise ValueError("Invalid traffic weight")
+    through = _check_date(raw["through"]) if "through" in raw and raw["through"] is not None else None
+    matched = sum(weights.values())
+    missed = raw.get("unmatched_clicks")
+    returned = raw.get("returned_clicks")
+    if missed is not None or returned is not None:
+        if (
+            type(missed) is not int
+            or missed < 0
+            or type(returned) is not int
+            or returned != matched + missed
+        ):
+            raise ValueError("Inconsistent traffic coverage")
+    return {
+        "weights": weights,
+        "through": through,
+        "matched": matched,
+        "unmatched": missed,
+        "returned": returned,
+        "capped": raw.get("capped") is True,
+    }
+
+
+def _parse_business(raw, client, site, commit):
+    if not raw:
+        return None
+    _check_scope(raw, client, site, commit, allow_commit=True)
+    _check_keys(
+        raw,
+        {
+            "origin",
+            "start",
+            "end",
+            "pages",
+            "skipped",
+            "coverage",
+            "channel",
+            "client",
+            "site_url",
+            "commit",
+        },
+    )
+    if "origin" in raw and raw["origin"] is not None:
+        origin = raw["origin"]
+        p = urlsplit(origin) if isinstance(origin, str) else None
+        if not p or p.scheme != "https" or not p.hostname or origin != "https://" + p.hostname:
+            raise ValueError("Invalid business origin")
+        _check_page(site, origin + "/")
+    start = _check_date(raw["start"]) if "start" in raw and raw["start"] is not None else None
+    end = _check_date(raw["end"]) if "end" in raw and raw["end"] is not None else None
+    if start and end and start > end:
+        raise ValueError("Invalid business date range")
+    pages = raw.get("pages", {})
+    if not isinstance(pages, dict):
+        raise ValueError("Invalid business pages")
+    out = {}
+    for url, row in pages.items():
+        _check_page(site, url)
+        if not isinstance(row, dict):
+            raise ValueError("Invalid business row")
+        _check_keys(
+            row, {"sessions", "key_events", "events_per_session", "revenue", "value", "priority"}
+        )
+        for key in ("sessions", "key_events", "events_per_session", "revenue", "value"):
+            if key in row and row[key] is not None and not _num(row[key]):
+                raise ValueError("Invalid business metric")
+        if "priority" in row and row["priority"] not in ("high", "medium", "low"):
+            raise ValueError("Invalid business priority")
+        out[url] = {
+            k: row[k]
+            for k in ("sessions", "key_events", "events_per_session", "value", "priority")
+            if k in row and row[k] is not None
+        }
+    cov = raw.get("coverage")
+    incomplete = not isinstance(cov, dict) or any(
+        cov.get(k) is not False for k in ("capped", "thresholded", "other")
+    )
+    return {"pages": out, "start": start, "end": end, "incomplete": incomplete}
+
+
+def _parse_performance(raw, client, site, commit):
+    if not raw:
+        return None
+    _check_scope(raw, client, site, commit, allow_commit=True)
+    if "entries" in raw:
+        if raw.get("commit") != commit or "pages" in raw or not isinstance(raw["entries"], list):
+            raise ValueError("Bind performance to a single revision")
+        pages = {}
+        for item in raw["entries"]:
+            url = item["url"]
+            _check_page(site, url)
+            if item["status"] not in ("fail", "pass", "incomplete"):
+                raise ValueError("Invalid performance entry")
+            row = pages.setdefault(url, {"regression": False})
+            row["regression"] |= item["status"] == "fail"
+        raw = {"pages": pages}
+    _check_keys(raw, {"source", "through", "pages", "client", "site_url", "commit"})
+    through = _check_date(raw["through"]) if "through" in raw and raw["through"] is not None else None
+    pages = raw.get("pages", {})
+    if not isinstance(pages, dict):
+        raise ValueError("Invalid performance pages")
+    out, regressed = {}, set()
+    for url, row in pages.items():
+        _check_page(site, url)
+        if not isinstance(row, dict):
+            raise ValueError("Invalid performance row")
+        _check_keys(row, {"lcp_ms", "inp_ms", "cls", "status", "regression"})
+        for key, upper in (("lcp_ms", 600000), ("inp_ms", 60000), ("cls", 100)):
+            if key in row and row[key] is not None and not _num(row[key], upper):
+                raise ValueError("Invalid performance metric")
+        status = row.get("status")
+        if status is not None and status not in ("good", "needs_improvement", "poor", "unknown"):
+            raise ValueError("Invalid performance status")
+        if "regression" in row and type(row["regression"]) is not bool:
+            raise ValueError("Invalid performance regression flag")
+        bad = (
+            status == "poor"
+            or row.get("regression") is True
+            or (row.get("lcp_ms") or 0) > 4000
+            or (row.get("inp_ms") or 0) > 500
+            or (row.get("cls") or 0) > 0.25
+        )
+        if bad:
+            regressed.add(url)
+        out[url] = {
+            **{
+                k: row[k]
+                for k in ("lcp_ms", "inp_ms", "cls", "status")
+                if k in row and row[k] is not None
+            },
+            "regressed": bad,
+        }
+    return {"pages": out, "through": through, "regressed": sorted(regressed)}
+
+
+def _parse_experiments(raw, client, site, commit):
+    if not raw:
+        return None
+    _check_scope(raw, client, site, commit, allow_commit=True)
+    _check_keys(
+        raw,
+        {
+            "days",
+            "matched",
+            "records",
+            "review_before_repeating",
+            "note",
+            "client",
+            "site_url",
+            "commit",
+        },
+    )
+    if "days" in raw and raw["days"] not in (7, 14, 28):
+        raise ValueError("Invalid experiment window")
+    records = raw.get("records", [])
+    if not isinstance(records, list) or len(records) > 200:
+        raise ValueError("Invalid experiment records")
+    by_page, declines, ids = {}, set(), set()
+    for rec in records:
+        if (
+            not isinstance(rec, dict)
+            or not isinstance(rec.get("id"), str)
+            or not ID_RE.fullmatch(rec["id"])
+        ):
+            raise ValueError("Invalid experiment record")
+        if rec.get("site_url") != site:
+            raise ValueError("Experiment property mismatch")
+        _check_page(site, rec.get("page_url"))
+        _check_date(rec.get("deployed_on"))
+        if rec.get("kind", "other") not in KINDS or rec.get("issue", "other") not in ISSUES:
+            raise ValueError("Invalid experiment category")
+        if rec.get("commit") is not None and (
+            not isinstance(rec["commit"], str) or not SHORT_HEX_RE.fullmatch(rec["commit"])
+        ):
+            raise ValueError("Invalid experiment commit")
+        ids.add(rec["id"])
+        by_page.setdefault(rec["page_url"], []).append(rec)
+        out = rec.get("outcome")
+        if isinstance(out, dict):
+            if out.get("status") not in ("up", "down", "flat", "unmeasured", "invalid"):
+                raise ValueError("Invalid experiment outcome")
+            delta = out.get("click_delta")
+            if delta is not None and (type(delta) not in (int, float) or not math.isfinite(delta)):
+                raise ValueError("Invalid experiment click_delta")
+            if out["status"] == "down" and (
+                (delta is not None and delta < -1) or out.get("ctr_uncertain") is False
+            ):
+                declines.add(rec["id"])
+    flagged = raw.get("review_before_repeating", [])
+    if not isinstance(flagged, list) or any(
+        not isinstance(x, str) or not ID_RE.fullmatch(x) for x in flagged
+    ):
+        raise ValueError("Invalid review_before_repeating")
+    declines.update(flagged)
+    for recs in by_page.values():
+        recs.sort(key=lambda r: (r["deployed_on"], r["id"]), reverse=True)
+    return {"records": records, "by_page": by_page, "declines": sorted(declines), "ids": ids}
+
+
+def _parse_publish(raw, client, site, commit):
+    if not raw:
+        return {"decision": "pending", "approved_by": None, "note": None}
+    _check_scope(raw, client, site, commit, allow_commit=True)
+    _check_keys(raw, {"decision", "approved_by", "note", "client", "site_url", "commit"})
+    decision = raw.get("decision", "pending")
+    if decision not in ("pending", "approve", "hold", "reject"):
+        raise ValueError("Invalid publish decision")
+    return {
+        "decision": decision,
+        "approved_by": _check_label(raw.get("approved_by"), 80),
+        "note": _check_label(raw.get("note"), 500),
+    }
+
+
+def workspace(data):
+    """Build a bounded, read-only multi-page release plan from trusted offline JSON."""
+    if not isinstance(data, dict):
+        raise ValueError("Workspace must be an object")
+    _check_keys(data, TOP_KEYS)
+    client, site, page, commit = (data.get(k) for k in ("client", "site_url", "page", "commit"))
+    if not isinstance(client, str) or not CLIENT_RE.fullmatch(client):
+        raise ValueError("Invalid client")
+    _check_site(site)
+    _check_page(site, page)
+    if not isinstance(commit, str) or not COMMIT_RE.fullmatch(commit):
+        raise ValueError("Commit must be a 40 or 64 character lowercase hex SHA")
+    limit = data.get("max_pages", 10)
+    if type(limit) is not int or not 1 <= limit <= 50:
+        raise ValueError("max_pages must be an integer in 1..50")
+    review = data.get("review")
+    _check_scope(review, client, site, commit, allow_commit=True)
+    try:
+        ev = evidence(review, commit, page)
+    except (KeyError, TypeError, AttributeError, OverflowError) as exc:
+        raise ValueError("Invalid review evidence") from exc
+    focus_file = review["focus"]["file"]
+    _check_path(focus_file)
+    findings = review["regressions"]
+    for item in findings:
+        if "url" in item:
+            _check_page(site, item["url"], allow_query=True)
+    routes = _parse_routes(data.get("routes"), client, site, commit, page, focus_file)
+    traffic = _parse_traffic(data.get("traffic"), client, site, commit)
+    business = _parse_business(data.get("business"), client, site, commit)
+    perf = _parse_performance(data.get("performance"), client, site, commit)
+    exps = _parse_experiments(data.get("experiments"), client, site, commit)
+    publish = _parse_publish(data.get("publish"), client, site, commit)
+
+    by_url, sources = routes["by_url"], routes["sources"]
+    src_urls, src_files = {}, {}
+    for url, src in by_url.items():
+        src_urls.setdefault(src, []).append(url)
+    for bld, src in sources.items():
+        src_files.setdefault(src, []).append(bld)
+    file_to_url = {focus_file: page}
+    for item in findings:
+        if item.get("file") and item.get("url"):
+            file_to_url.setdefault(item["file"], item["url"])
+    for src, urls in src_urls.items():
+        files = src_files.get(src, ())
+        if len(urls) == 1 and len(files) == 1:
+            file_to_url.setdefault(files[0], urls[0])
+    url_to_file = {}
+    for f, u in file_to_url.items():
+        url_to_file.setdefault(u, f)
+    focus_source = by_url.get(page) or sources.get(focus_file)
+    siblings = sorted(u for u, s in by_url.items() if focus_source and s == focus_source and u != page)
+    errors, warnings, site_codes = {}, {}, set()
+    for item in findings:
+        code = item.get("code")
+        if not _str(code, 100):
+            raise ValueError("Invalid regression code")
+        if code in SITE_BLOCKERS or not item.get("file"):
+            site_codes.add(code)
+        target_url = item.get("url") or file_to_url.get(item.get("file"))
+        if target_url:
+            bucket = errors if item["level"] == "error" else warnings
+            bucket.setdefault(target_url, set()).add(code)
+
+    gaps = []
+    if not by_url:
+        gaps.append("missing_routes")
+    elif not focus_source:
+        gaps.append("focus_route_unmapped")
+    if siblings:
+        gaps.append("unverified_siblings")
+    if not traffic or not traffic["weights"]:
+        gaps.append("missing_traffic")
+    else:
+        if traffic["capped"]:
+            gaps.append("traffic_capped")
+        if traffic["unmatched"] and traffic["unmatched"] >= traffic["matched"]:
+            gaps.append("traffic_high_unmatched")
+    if not business or not business["pages"]:
+        gaps.append("missing_business")
+    elif business["incomplete"]:
+        gaps.append("business_coverage_incomplete")
+    if (
+        traffic
+        and business
+        and traffic["through"]
+        and business["end"]
+        and traffic["through"] != business["end"]
+    ):
+        gaps.append("date_window_mismatch")
+    if not perf or not perf["pages"]:
+        gaps.append("missing_performance")
+    if perf and any(item["status"] == "incomplete" for item in data["performance"].get("entries", [])):
+        gaps.append("performance_incomplete")
+    if not exps or not exps["records"]:
+        gaps.append("missing_experiments")
+
+    blockers = []
+
+    def add_blocker(code, scope, detail, target=None):
+        blockers.append({"code": code, "scope": scope, "page": target, "detail": detail})
+
+    if ev["blocking"]:
+        add_blocker("review_blocking_errors", "site", f"{ev['blocking']} blocking review error(s)")
+    if page in errors:
+        add_blocker("focus_page_error", "page", "Focus page has error-level review regressions", page)
+    for code in sorted(site_codes):
+        add_blocker("site_wide_blocker", "site", code)
+    if ev["incomplete"]:
+        add_blocker("incomplete_deployment_evidence", "site", ",".join(ev["incomplete"]))
+    for url in perf["regressed"] if perf else ():
+        add_blocker("performance_regression", "page", "Poor or regressed performance metrics", url)
+    decline_set = set(exps["declines"]) if exps else set()
+    page_declines = {}
+    if exps:
+        for url, recs in exps["by_page"].items():
+            hits = [r["id"] for r in recs if r["id"] in decline_set]
+            if hits:
+                page_declines[url] = hits
+                add_blocker("prior_decline", "page", "Review prior decline: " + ",".join(hits[:5]), url)
+    if publish["decision"] == "approve" and not publish["approved_by"]:
+        add_blocker("publish_approval_unattributed", "publish", "Approval requires approved_by")
+
+    candidates = {page} | set(siblings) | set(errors) | set(warnings) | set(page_declines)
+    if perf:
+        candidates.update(perf["regressed"])
+    if traffic:
+        for bld in traffic["weights"]:
+            if bld in file_to_url:
+                candidates.add(file_to_url[bld])
+    if business:
+        candidates.update(business["pages"])
+    tasks = []
+    for url in candidates:
+        bld = url_to_file.get(url)
+        src = by_url.get(url) or (sources.get(bld) if bld else None)
+        errs, warns = sorted(errors.get(url, ())), sorted(warnings.get(url, ()))
+        clicks = traffic["weights"].get(bld) if traffic and bld in traffic["weights"] else None
+        biz = business["pages"].get(url) if business else None
+        pf = perf["pages"].get(url) if perf else None
+        dec = page_declines.get(url, [])
+        sib_n = sum(1 for u, s in by_url.items() if src and s == src and u != url)
+        role = (
+            "focus"
+            if url == page
+            else "regressed"
+            if errs
+            else "performance"
+            if pf and pf["regressed"]
+            else "history"
+            if dec
+            else "sibling"
+            if url in siblings
+            else "monitored"
+        )
+        score = (
+            (100 if errs else 0) + (50 if url == page else 0) + (35 if pf and pf["regressed"] else 0)
+        )
+        score += (30 if dec else 0) + (20 if url in siblings else 0) + (15 if warns else 0)
+        score += min(20, (clicks or 0) / 50) + min(15, (biz or {}).get("key_events") or 0)
+        tier = (
+            "p0"
+            if errs or (pf and pf["regressed"])
+            else "p1"
+            if url == page or dec or (url in siblings and warns)
+            else "p2"
+            if url in siblings or warns
+            else "p3"
+        )
+        action = (
+            "resolve_regressions"
+            if errs
+            else "review_performance"
+            if pf and pf["regressed"]
+            else "review_prior_decline"
+            if dec
+            else "check_sibling_blast_radius"
+            if url in siblings
+            else "verify_source"
+            if warns or url == page
+            else "monitor"
+        )
+        checks = [
+            c
+            for c, on in [
+                ("Fix error regressions", bool(errs)),
+                ("Check HTTP/render parity", bool(ev["incomplete"])),
+                ("Check Core Web Vitals", bool(pf and pf["regressed"])),
+                ("Review prior decline", bool(dec)),
+                ("Verify shared template siblings", bool(sib_n)),
+                ("Inspect warning codes", bool(warns)),
+                ("Map URL to source", not src),
+            ]
+            if on
+        ] or ["Confirm metrics after build"]
+        tasks.append(
+            {
+                "page": url,
+                "role": role,
+                "priority": tier,
+                "priority_score": round(score, 2),
+                "file": bld,
+                "source": src,
+                "sibling_count": sib_n,
+                "error_codes": errs[:10],
+                "warning_codes": warns[:10],
+                "traffic_clicks": clicks,
+                "business": biz,
+                "performance": pf,
+                "prior_declines": dec[:5],
+                "action": action,
+                "checks": checks,
+            }
+        )
+    tasks.sort(key=lambda t: (-t["priority_score"], t["role"] != "focus", t["page"]))
+    bounded = tasks[:limit]
+    sibling_tasks = [t for t in tasks if t["page"] in siblings][:limit]
+    affected_sources = sorted(
+        {
+            t["source"]
+            for t in bounded
+            if t["source"] and (t["role"] in ("focus", "regressed", "performance") or t["error_codes"])
+        }
+    )
+    prior_id = exps["by_page"][page][0]["id"] if exps and page in exps["by_page"] else None
+    ready = publish["decision"] == "approve" and bool(publish["approved_by"]) and not blockers
+    effective = (
+        "rejected"
+        if publish["decision"] == "reject"
+        else "hold"
+        if publish["decision"] == "hold"
+        else "blocked"
+        if publish["decision"] == "approve" and blockers
+        else "approved_for_manual_publish"
+        if ready
+        else "pending"
+    )
+    risk = "high" if blockers else "unknown" if gaps else "limited"
+    impact = review.get("impact") if isinstance(review.get("impact"), dict) else {}
+    return {
+        "schema": "serpweft-workspace/1",
+        "client": client,
+        "site_url": site,
+        "page": page,
+        "commit": commit,
+        "execution": "offline_plan_only",
+        "auto_publish": False,
+        "review": {
+            **ev,
+            "site_wide_codes": sorted(site_codes),
+            "impact_affected_pages": impact.get("affected_pages"),
+        },
+        "evidence_status": {
+            "routes": bool(by_url),
+            "traffic": bool(traffic and traffic["weights"]),
+            "business": bool(business and business["pages"]),
+            "performance": bool(perf and perf["pages"]),
+            "experiments": bool(exps and exps["records"]),
+        },
+        "evidence_gaps": sorted(set(gaps)),
+        "risk": risk,
+        "blockers": blockers,
+        "tasks": bounded,
+        "total_candidates": len(tasks),
+        "truncated": len(tasks) > len(bounded),
+        "sibling_tasks": sibling_tasks,
+        "verification": {
+            "commit": commit,
+            "review_sha256": ev["review_sha256"],
+            "focus_page": page,
+            "compare": ["target", "sibling", "sitemap"] + (["performance"] if perf else []),
+            "max_affected": impact.get("affected_pages")
+            if type(impact.get("affected_pages")) is int
+            else limit,
+            "checks": [
+                "Rebuild clean snapshot at exact commit",
+                "Re-run serpweft-ops review and confirm 0 blocking errors",
+                "Verify HTTP status and rendered DOM for focus and sibling routes",
+            ]
+            + (["Confirm LCP/INP/CLS recovery on regressed URLs"] if perf and perf["regressed"] else [])
+            + (["Review prior decline records before repeating edit"] if page_declines else []),
+        },
+        "rollback": {
+            "strategy": "revert_scoped_change",
+            "commit": commit,
+            "affected_sources": affected_sources,
+            "prior_experiment_id": prior_id,
+            "steps": [
+                "Revert only scoped source changes for affected_sources",
+                "Rebuild and re-run serpweft-ops review against baseline",
+                "If already deployed, record rollback with a new ID and --rollback-of prior_experiment_id",
+                "Re-measure settled 7, 14 and 28 day windows",
+            ],
+        },
+        "publish": {
+            "requested": publish["decision"],
+            "effective": effective,
+            "approved_by": publish["approved_by"],
+            "note": publish["note"],
+            "ready_to_publish": ready,
+            "auto_publish": False,
+            "blockers": [b["code"] for b in blockers],
+        },
+    }

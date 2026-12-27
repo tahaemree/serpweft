@@ -3156,7 +3156,7 @@ async def doctor(live: bool = False) -> dict[str, Any]:
         for site in ALLOWED_SITES
     ):
         issues.append("Use exact domain, URL prefix or platform property identifiers.")
-    for setting in ("SERPWEFT_GRAPH", "SERPWEFT_VALUE", "SERPWEFT_REVIEW", "SERPWEFT_ANALYTICS", "SERPWEFT_ROUTES", "SERPWEFT_PILLARS", "SERPWEFT_CACHE_DB"):
+    for setting in ("SERPWEFT_GRAPH", "SERPWEFT_VALUE", "SERPWEFT_REVIEW", "SERPWEFT_ANALYTICS", "SERPWEFT_ROUTES", "SERPWEFT_WORKSPACE", "SERPWEFT_PILLARS", "SERPWEFT_CACHE_DB"):
         if value := os.getenv(setting):
             path = Path(value)
             if (not path.is_absolute() or path.is_symlink() or
@@ -3285,6 +3285,28 @@ async def find_content_decay(site_url: str, limit: int = 10) -> dict[str, Any]:
         )
     except Exception as exc:
         return _tool_error(_safe_error(exc))
+
+
+def _workspace_preview(site, page, report):
+    if not os.getenv("SERPWEFT_WORKSPACE"):
+        return None
+    from gsc_workspace import workspace
+
+    data = _project_data("SERPWEFT_WORKSPACE", {})
+    if (data["site_url"], data["page"], data["client"], data["commit"]) != (
+        site, page, os.getenv("SERPWEFT_CLIENT"), os.getenv("SERPWEFT_COMMIT")
+    ) or (report is not None and data["review"] != report):
+        raise ValueError("Workspace scope mismatch")
+    result = workspace(data)
+    return {
+        "review_sha256": result["verification"]["review_sha256"],
+        "risk": result["risk"],
+        "tasks": result["tasks"][:10],
+        "remaining": result["total_candidates"] - min(10, len(result["tasks"])),
+        "blockers": sorted(set(result["publish"]["blockers"])),
+        "gaps": result["evidence_gaps"],
+        "auto_publish": False,
+    }
 
 
 def _project_data(setting, default):
@@ -3653,6 +3675,7 @@ async def preview_seo_change(
                                    rows=[[url.path,row.get("sessions"),row.get("key_events")]]))
             landing = dict(valid["pages"][page_url], start=ga["start"], end=ga["end"],
                            coverage=ga.get("coverage","unknown"))
+        workspace_plan = _workspace_preview(site_url, page_url, report if os.getenv("SERPWEFT_REVIEW") else None)
         route_data = _project_data("SERPWEFT_ROUTES", {})
         routes = route_data.get("by_url", {})
         route_context = route_data.get("routes", {}).get(page_url, {})
@@ -3674,7 +3697,7 @@ async def preview_seo_change(
             siblings = sorted(url for url, path in routes.items() if path == mapped
                               and url != page_url and gsc_page.page_in_property(site_url, url))
     except (AttributeError, ValueError, OSError, TypeError, KeyError, OverflowError):
-        return _tool_error("Check host revision, review, routes and analytics configuration.")
+        return _tool_error("Check host revision, workspace, review, routes and analytics configuration.")
     files = list(dict.fromkeys((source_files or []) + ([mapped] if mapped else [])))
     if len(files) > 50 or any(
         not f
@@ -3728,6 +3751,8 @@ async def preview_seo_change(
         checks.append("confirm_source_mapping")
     if route_context and route_context["templates"]:
         checks.append("test_shared_templates")
+    if workspace_plan and workspace_plan["blockers"]:
+        checks.append("resolve_workspace_blockers")
     if review and review["blocking"]:
         checks.append("resolve_build_errors")
     if review and review["incomplete"]:
@@ -3772,6 +3797,7 @@ async def preview_seo_change(
             k: plan[key][k] for k in ("start", "end", "totals", "visible_click_share")
         }
     return {
+        **({"workspace": workspace_plan} if workspace_plan else {}),
         "site_url": site_url,
         "page": page_url,
         "kind": kind,
@@ -3900,6 +3926,10 @@ def main():
     login.add_argument("--profile", required=True)
     logout = cmds.add_parser("logout", help="Forget a local login")
     logout.add_argument("--profile", required=True)
+    setup = cmds.add_parser("setup", help="Print a client configuration without writing files")
+    setup.add_argument("--client", choices=("codex", "claude", "cursor"), required=True)
+    setup.add_argument("--site", required=True)
+    setup.add_argument("--profile", required=True)
     doctor_cmd = cmds.add_parser(
         "doctor", help="Check local settings and optionally check Google access"
     )
@@ -3989,6 +4019,21 @@ def main():
                 "Check GSC_EXPERIMENTS_DIR, ID, deployment date and public URL without query parameters."
             )
         print("Deployment recorded locally.")
+        return
+    if args.command == "setup":
+        from gsc_workspace import _check_site
+        try:
+            _check_site(args.site)
+            gsc_auth._service(args.profile)
+        except (ValueError, gsc_auth.AuthError) as exc:
+            parser.error(str(exc))
+        env = {"GSC_PROFILE": args.profile, "GSC_ALLOWED_SITES": args.site}
+        if args.client == "codex":
+            print('[mcp_servers.serpweft]\ncommand = "serpweft"\n[mcp_servers.serpweft.env]')
+            for key, value in env.items():
+                print(f"{key} = {json.dumps(value, ensure_ascii=False)}")
+        else:
+            print(json.dumps({"mcpServers": {"serpweft": {"command": "serpweft", "env": env}}}, indent=2))
         return
     if args.command == "doctor":
         print(json.dumps(asyncio.run(doctor(args.live)), indent=2))

@@ -15,10 +15,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           tag="$GITHUB_REF_NAME"
           [[ "$tag" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]
           gh release download "$tag" -R "$GITHUB_REPOSITORY" -p '*.whl' -p "serpweft-${tag#v}.tar.gz" -p SHA256SUMS
-          sha256sum -c --ignore-missing SHA256SUMS
+          for file in "serpweft-${tag#v}-py3-none-any.whl" "serpweft-${tag#v}.tar.gz"; do
+            awk -v file="$file" '$2 == file && NF == 2 {print $1 "  " file; n++} END {exit n != 1}' SHA256SUMS | sha256sum -c -
+          done
           mkdir dist
           mv "serpweft-${tag#v}-py3-none-any.whl" "serpweft-${tag#v}.tar.gz" dist/
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086

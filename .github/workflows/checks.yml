@@ -25,6 +25,9 @@ jobs:
       - run: docker build -t gsc-check .
       - run: docker run --rm --network none gsc-check serpweft --help
       - run: docker run --rm --network none gsc-check serpweft-verify --help
+      - run: docker run --rm --network none gsc-check serpweft-ops --help
+      - run: docker run --rm --network none gsc-check serpweft-study --help
+      - run: docker run --rm --network none gsc-check serpweft-capture --help
       - run: docker run --rm -i --network none gsc-check python -B - < scripts/e2e_check.py
       - run: bash -n scripts/build_mcpb.sh
       - run: |
