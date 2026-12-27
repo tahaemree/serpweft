@@ -1,3 +1,3 @@
-## Monitor published pages at two checkpoints
+## Preview costs and approve one provider request
 
-Run serpweft-ops watch on approved HTTPS pages at 15 minutes and 24 hours. Includes a scheduler helper, explicit request ceiling and incident deduplication. See MONITOR.md.
+serpweft-ops provider prepares a dry-run digest for six fixed provider endpoints. A matching host approval, credentials and an explicit cost ceiling are required before one request. No automatic billing or retries. See PROVIDERS.md.

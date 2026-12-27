@@ -475,7 +475,12 @@ def run_watch(data):
     return watch(data)
 
 
-COMMANDS = {"watch":run_watch, "workspace": run_workspace, "visibility": run_visibility, "competition": run_competition, "performance": run_performance, "frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
+def run_provider(data):
+    from gsc_live import provider
+    return provider(data)
+
+
+COMMANDS = {"provider":run_provider, "watch":run_watch, "workspace": run_workspace, "visibility": run_visibility, "competition": run_competition, "performance": run_performance, "frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
 
 
 def main():

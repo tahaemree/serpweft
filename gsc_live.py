@@ -144,3 +144,133 @@ def watch(data, now=None):
         new_alerts=sorted(set(incidents) - prior),
         resolved=sorted(prior - set(incidents)),
     )
+
+
+ENDPOINTS = {
+    "ahrefs": "https://api.ahrefs.com/v3/site-explorer/domain-rating",
+    "semrush": "https://api.semrush.com/",
+    "seranking": "https://api.seranking.com/v1/backlinks/summary",
+    "dataforseo": "https://api.dataforseo.com/v3/dataforseo_labs/google/domain_rank_overview/live",
+    "pagespeed": "https://www.googleapis.com/pagespeedonline/v5/runPagespeed",
+    "crux": "https://chromeuxreport.googleapis.com/v1/records:queryRecord",
+}
+
+
+def provider(data):
+    from datetime import date
+    from urllib.parse import urlencode
+    import csv
+    import io
+
+    name = data["provider"]
+    endpoint = ENDPOINTS[name]
+    target = data["target"]
+    cost, limit = data["estimated_cents"], data["budget_cents"]
+    if type(cost) != int or type(limit) != int or not 0 <= cost <= limit:
+        raise ValueError("Check estimated cost and budget")
+    if name not in ("pagespeed", "crux") and cost == 0:
+        raise ValueError("Positive cost estimate required")
+    u = urlsplit(target)
+    host = u.hostname
+    if (
+        not host
+        or u.scheme != "https"
+        or u.netloc != host
+        or not re.fullmatch(r"[a-z0-9.-]+", host)
+        or not u.path
+        or u.query
+        or u.fragment
+        or "\\" in target
+        or not target.isprintable()
+    ):
+        raise ValueError("Clean HTTPS URL required")
+    if name not in ("pagespeed", "crux") and u.path != "/":
+        raise ValueError("Supply site root for domain reports")
+    day = date.fromisoformat(data["as_of"]).isoformat() if name == "ahrefs" else None
+    device = data.get("device", "mobile")
+    market = data.get("database", "us")
+    location = data.get("location_code", 2840)
+    language = data.get("language", "en")
+    if (
+        device not in ("mobile", "desktop")
+        or type(location) != int
+        or location <= 0
+        or not re.fullmatch("[a-z]{2}", market)
+        or not re.fullmatch("[a-z]{2}", language)
+    ):
+        raise ValueError("Invalid market or device")
+    plan = dict(
+        provider=name,
+        target=target,
+        endpoint=endpoint,
+        estimated_cents=cost,
+        budget_cents=limit,
+        as_of=day,
+        device=device if name in ("crux", "pagespeed") else None,
+        database=market if name == "semrush" else None,
+        location_code=location if name == "dataforseo" else None,
+        language=language if name == "dataforseo" else None,
+    )
+    digest = hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
+    if data.get("execute") is not True:
+        return dict(plan, approval=digest, requests=0)
+    if os.getenv("SERPWEFT_APPROVE") != digest:
+        raise ValueError("Approve this exact request")
+    key = os.environ["SERPWEFT_" + name.upper() + "_KEY"]
+    if not key or not key.isascii() or not key.isprintable():
+        raise ValueError("Invalid credential")
+    params, headers, body = {}, {}, None
+    if name == "ahrefs":
+        params = dict(target=host, date=day, output="json")
+        headers["Authorization"] = "Bearer " + key
+    elif name == "seranking":
+        params = dict(target=host, mode="host", output="json")
+        headers["Authorization"] = "Token " + key
+    elif name == "dataforseo":
+        headers["Authorization"] = "Basic " + key
+        body = [dict(target=host, location_code=location, language_code=language)]
+    elif name == "semrush":
+        params = dict(
+            type="domain_organic",
+            key=key,
+            domain=host,
+            database=market,
+            display_limit=10,
+            export_columns="Ph,Po,Ur",
+        )
+    elif name == "pagespeed":
+        params = dict(url=target, strategy=device, key=key)
+    else:
+        params = dict(key=key)
+        body = dict(url=target, formFactor="PHONE" if device == "mobile" else "DESKTOP")
+    try:
+        status, _, text = request(
+            endpoint + ("?" + urlencode(params) if params else ""), body, headers
+        )
+        if status != 200 or key in text or text.startswith("ERROR"):
+            raise ValueError
+        if name == "semrush":
+            rows = csv.reader(io.StringIO(text), delimiter=";")
+            if len(next(rows, [])) != 3:
+                raise ValueError
+            result = [dict(keyword=q, position=int(p), url=url) for q, p, url in rows][
+                :10
+            ]
+        else:
+            result = json.loads(text)
+            if not isinstance(result, dict) or "error" in result:
+                raise ValueError
+            if name == "dataforseo" and (
+                result.get("status_code") != 20000 or result.get("tasks_error", 0)
+            ):
+                raise ValueError
+            if name == "pagespeed":
+                result = result["lighthouseResult"]
+        return dict(
+            plan,
+            requests=1,
+            fetched_at=datetime.now(timezone.utc).isoformat(),
+            result=result,
+        )
+    except (http.client.HTTPException, OSError, ValueError, csv.Error, KeyError):
+        raise ValueError("Provider request failed") from None
