@@ -30,3 +30,17 @@ class Indexing(unittest.TestCase):
         self.assertEqual(expiration('unavailable_after: 1 Jan 2020 00:00:00 GMT'),'unavailable_after_expired')
         self.assertIsNone(expiration('unavailable_after: 2099-01-01'))
         self.assertEqual(expiration('unavailable_after: invalid'),'unavailable_after_invalid')
+
+class Impact(unittest.TestCase):
+    def test_change(self):
+        from test_v600 import FIXTURE
+        import json
+        data=json.loads(FIXTURE.read_text())
+        data["changed_files"]=["src/guides/template.tsx"]*2+["other.tsx"]
+        summary=workspace(data)["change_impact"]
+        self.assertEqual(summary["unmapped_files"],["other.tsx"])
+        self.assertGreaterEqual(summary["matched_clicks"],120)
+        self.assertEqual(summary["affected_pages"],len(set(summary["sample"])))
+        data["changed_files"]=["../outside"]
+        with self.assertRaises(ValueError):
+            workspace(data)

@@ -58,3 +58,7 @@ Only the keys below are accepted. Unexpected top-level keys (such as commands or
 - Optional `business` and `traffic` exports may cover different dates or row caps; review `evidence_gaps` before acting.
 
 Optional `required_evidence` is an array of source names. For example `["routes","performance"]` turns missing or incomplete mapping and performance evidence into blockers. The `unmapped` list retains findings without a route. Review the list even if your policy is advisory. Unknown severities fail validation.
+
+### Before editing a shared layout
+
+Pass `"changed_files":["src/guides/template.tsx"]` with the example workspace, or use trusted relative paths from your diff and the `frameworks` route report for your revision. Check `change_impact.sample` (up to 12 routes by historical clicks), `unmapped_files`, unweighted pages and key-event coverage. Affected counts describe the supplied map, not every route in production. Historical clicks and events are not predicted losses. Keep this JSON private. Rebuild, run the same baseline comparison and use the scoped rollback instructions if deployment diverges.

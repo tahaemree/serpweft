@@ -1,3 +1,3 @@
-## Compare source and rendered SEO signals
+## Estimate changed template exposure before merging
 
-Run serpweft-verify with --deployment and --device mobile or desktop. Count losses in titles, H1, internal destinations, language alternates and product markup. Review link and heading losses as warnings in balanced mode.
+Supply changed_files to workspace with a trusted route manifest. The private change_impact summary deduplicates affected URLs and separates historical matched clicks from unknown coverage. PR summaries give verification and rollback guidance without disclosing traffic counts.
