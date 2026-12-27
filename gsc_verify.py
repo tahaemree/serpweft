@@ -61,6 +61,56 @@ def _validate_source_path(path):
     return path
 
 
+class ParseCache(dict):
+    """Trusted local, single-writer cache. Never load an untrusted PR artifact."""
+    def __init__(self,path):
+        super().__init__()
+        self.path=path
+        self.used=set()
+        self.dirty=False
+        self.version=hashlib.sha256(Path(__file__).read_bytes()+Path(__file__).with_name("gsc_page.py").read_bytes()).hexdigest()
+        if path.is_symlink():
+            raise ValueError("Symlink cache")
+        if path.exists():
+            stored=json.loads(path.read_text(encoding="utf8"))
+            if stored.get("format")!="serpweft-parse-1":
+                raise ValueError("Not a parse cache")
+            if stored["version"]==self.version:
+                for url,digest,report,texts in stored["rows"]:
+                    meta=report["metadata"]
+                    meta["robots"]=[tuple(row) for row in meta["robots"]]
+                    meta["links"]=set(meta["links"])
+                    super().__setitem__((url,bytes.fromhex(digest)),(report,texts))
+
+    def __getitem__(self,key):
+        self.used.add(key)
+        return super().__getitem__(key)
+
+    def __setitem__(self,key,value):
+        self.used.add(key)
+        self.dirty=True
+        super().__setitem__(key,value)
+
+    def save(self):
+        import tempfile
+        if not self.dirty and len(self)==len(self.used) and self.path.exists():
+            return
+        rows=[[url,digest.hex(),report,texts] for (url,digest),(report,texts) in self.items()
+              if (url,digest) in self.used]
+        with tempfile.NamedTemporaryFile(mode="w",dir=self.path.parent,encoding="utf8",delete=False) as stream:
+            tmp=Path(stream.name)
+            try:
+                json.dump(dict(format="serpweft-parse-1",version=self.version,rows=rows),stream,default=sorted)
+            except Exception:
+                stream.close()
+                tmp.unlink(missing_ok=True)
+                raise
+        try:
+            tmp.replace(self.path)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
 def scan(
     folder,
     base,
@@ -98,11 +148,12 @@ def scan(
         routes.add(url)
         raw = path.read_bytes()
         key = (url, hashlib.sha256(raw).digest())
-        if cache is not None and key in cache:
+        reusable = cache is not None and b"unavailable_after" not in raw.lower() and b"&#" not in raw
+        if reusable and key in cache:
             report, texts = cache[key]
         else:
             report, texts = inspect_markup(url, raw.decode("utf-8-sig"), True, full_metadata=True)
-            if cache is not None:
+            if reusable:
                 cache[key] = (report, texts)
         codes = {item["code"]: 1 for item in report["findings"]}
         counts = report["counts"]
@@ -500,6 +551,7 @@ def exposure(result, data, sources):
 def analyze(argv=None, focus=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--max-risk-share", type=float, help="Maximum changed share of matched weights (0-1)")
+    parser.add_argument("--parse-cache",type=Path,help="Trusted private parse cache outside builds")
     parser.add_argument("--device", choices=("desktop", "mobile"))
     for field in ("deployment", "redirects", "headers"):
         parser.add_argument("--" + field, type=Path)
@@ -560,7 +612,9 @@ def analyze(argv=None, focus=None):
         if args.before.samefile(args.after):
             parser.error("Provide two different build directories.")
         norm_base = normalize_url(args.base)
-        cache = {}
+        if args.parse_cache and any(args.parse_cache.resolve().is_relative_to(p.resolve()) for p in (args.before,args.after)):
+            raise ValueError("Use a private cache outside builds")
+        cache = ParseCache(args.parse_cache) if args.parse_cache else {}
         graphs = [{}, {}] if args.graph else [None, None]
         reachabilities = [{}, {}] if args.graph else [None, None]
         old, new = [
@@ -613,10 +667,12 @@ def analyze(argv=None, focus=None):
             result["regressions"].extend(sitemap_issues(args.sitemap, new, args.base, args.sitemap_coverage))
         apply_policy(result, new, args.profile, json.loads(args.policy.read_text(encoding="utf-8-sig")) if args.policy else {})
         exposure(result, data, json.loads(args.sources.read_text(encoding="utf-8-sig")) if args.sources else {})
+        if args.parse_cache:
+            cache.save()
         if args.graph:
             with args.graph.open("x", encoding="utf8") as stream:
                 json.dump(graphs[1], stream, sort_keys=True)
-    except (OSError, ValueError, TypeError, AttributeError, RecursionError, AssertionError, ET.ParseError):
+    except (KeyError, OSError, ValueError, TypeError, AttributeError, RecursionError, AssertionError, ET.ParseError):
         parser.error("Check UTF-8 builds, unique routes, local sitemap, policy and weights.")
     return result, args.format
 

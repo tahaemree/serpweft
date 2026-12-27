@@ -1,3 +1,3 @@
-## Preview costs and approve one provider request
+## Reuse verified page parses between builds
 
-serpweft-ops provider prepares a dry-run digest for six fixed provider endpoints. A matching host approval, credentials and an explicit cost ceiling are required before one request. No automatic billing or retries. See PROVIDERS.md.
+Use --parse-cache /private/site.json outside both snapshots. Reuse is keyed by parser revision, normalized URL and content digest. Site-wide checks still run. See VALIDATION.md for cold and warm parity measurements.
