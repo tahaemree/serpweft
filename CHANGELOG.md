@@ -1,3 +1,9 @@
+# SerpWeft 6.2.0
+
+## Estimate changed template exposure before merging
+
+Supply changed_files to workspace with a trusted route manifest. The private change_impact summary deduplicates affected URLs and separates historical matched clicks from unknown coverage. PR summaries give verification and rollback guidance without disclosing traffic counts.
+
 # SerpWeft 6.1.0
 
 ## Compare source and rendered SEO signals

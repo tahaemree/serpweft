@@ -21,6 +21,7 @@ TOP_KEYS = {
     "publish",
     "max_pages",
     "required_evidence",
+    "changed_files",
 }
 KINDS = {
     "title",
@@ -458,7 +459,43 @@ def workspace(data):
             _check_path(item["file"])
             unmapped.append({k: item[k] for k in ("file", "level", "code")})
 
+    changed = data.get("changed_files", [])
+    if not isinstance(changed,list) or len(changed)>500:
+        raise ValueError("Use up to 500 changed files")
+    for filename in changed:
+        _check_path(filename)
+    selected = set(changed)
+    mapped_sources = set()
+    affected = set()
+    for url, src in by_url.items():
+        if src in selected:
+            mapped_sources.add(src)
+            affected.add(url)
+    for src, group in (data.get("routes") or {}).get("shared_templates",{}).items():
+        if src in selected:
+            for url in group["affected_urls"]:
+                _check_page(site,url)
+                affected.add(url)
+                mapped_sources.add(src)
+    weights = traffic["weights"] if traffic else {}
+    measured = {url_to_file[u] for u in affected if url_to_file.get(u) in weights}
+    clicks_at_risk = sum(weights[k] for k in measured)
+    events = [business["pages"][u]["key_events"] for u in affected
+              if business and u in business["pages"] and "key_events" in business["pages"][u]]
+    change_impact = {
+        "affected_pages":len(affected), "unmapped_files": sorted(selected-mapped_sources),
+        "unweighted_pages":len(affected)-len(measured),
+        "matched_clicks":clicks_at_risk if measured else None,
+        "share":clicks_at_risk/traffic["matched"] if measured and traffic["matched"] else None,
+        "unmatched_clicks":traffic["unmatched"] if traffic else None,
+        "key_events":sum(events) if events else None,"pages_with_events_data":len(events),
+        "sample":sorted(affected,key=lambda u:(-weights.get(url_to_file.get(u),0),u))[:12],
+    }
     gaps = ["unmapped_findings"] if unmapped else []
+    if selected - mapped_sources:
+        gaps.append("routes_unmapped_changes")
+    if affected and len(measured)<len(affected):
+        gaps.append("traffic_partial_changes")
     if not by_url:
         gaps.append("missing_routes")
     elif not focus_source:
@@ -525,7 +562,7 @@ def workspace(data):
     if publish["decision"] == "approve" and not publish["approved_by"]:
         add_blocker("publish_approval_unattributed", "publish", "Approval requires approved_by")
 
-    candidates = {page} | set(siblings) | set(errors) | set(warnings) | set(page_declines)
+    candidates = affected | {page} | set(siblings) | set(errors) | set(warnings) | set(page_declines)
     if perf:
         candidates.update(perf["regressed"])
     if traffic:
@@ -560,6 +597,7 @@ def workspace(data):
         score = (
             (100 if errs else 0) + (50 if url == page else 0) + (35 if pf and pf["regressed"] else 0)
         )
+        score += 25 if url in affected else 0
         score += (30 if dec else 0) + (20 if url in siblings else 0) + (15 if warns else 0)
         score += min(20, (clicks or 0) / 50) + min(15, (biz or {}).get("key_events") or 0)
         tier = (
@@ -662,6 +700,7 @@ def workspace(data):
             "experiments": bool(exps and exps["records"]),
         },
         "evidence_gaps": sorted(set(gaps)),
+        "change_impact": change_impact,
         "unmapped": unmapped,
         "risk": risk,
         "blockers": blockers,
