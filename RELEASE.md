@@ -1,1 +1,1 @@
-Run `serpweft-ops bulk bulk.json` against a [BigQuery CSV export](BULK.md) or set `weights --coverage --requests 4` to budget page reads. Both paths feed the same verifier.
+Schedule `serpweft monitor --site SITE --id ID` daily on a trusted host. Run `serpweft-ops alerts daily.json` to flag traffic drops and blocking changes. See [monitoring](MONITOR.md) for thresholds and privacy.
