@@ -1,3 +1,3 @@
-## Inspect private reports in an offline dashboard
+## Measure pilot accuracy and replay public pull requests
 
-Run serpweft-ops dashboard examples/dashboard.json --output report.html. Search tasks, review blockers and navigation, inspect traffic, rankings, AI observations and release history. No web service or CDN. See DASHBOARD.md.
+Replay 36 archived HTML pairs across three public repositories. The verifier caught 72 controlled mutations. Natural pairs produced no regression signals, so real-world precision remains unknown. Use serpweft-ops pilot for separately labelled deployments. See PILOT.md.

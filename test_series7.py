@@ -170,3 +170,26 @@ class Dashboard(unittest.TestCase):
         data["trend"]["client"]="another"
         with self.assertRaises(ValueError):
             dashboard(data)
+
+class Pilot(unittest.TestCase):
+    def test_labels(self):
+        from gsc_ops import pilot
+        row=dict(project="docs",pr="42",seconds=2,labels=[dict(id=str(i),verdict=v) for i,v in enumerate(["confirmed","intentional","missed"])])
+        result=pilot(dict(reviews=[row]))
+        self.assertEqual(result["precision"],0.5)
+        self.assertEqual(result["recall"],0.5)
+        self.assertIsNone(result["followup_share"])
+        with self.assertRaises(ValueError):
+            pilot(dict(reviews=[row,row]))
+
+    def test_replay(self):
+        from scripts.pilot_replay import replay
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        import hashlib
+        with TemporaryDirectory() as temp:
+            body=b"<title>A</title>"
+            key=hashlib.sha256(body).hexdigest()
+            (Path(temp)/key).write_bytes(body)
+            result=replay(Path(temp),[dict(repo="test",pr=1,old_sha=key,new_sha=key)])
+            self.assertEqual(result["counts"]["detected"],2)

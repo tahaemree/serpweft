@@ -523,7 +523,46 @@ def run_dashboard(data):
     return dashboard(data)
 
 
-COMMANDS = {"dashboard":run_dashboard, "lessons":run_lessons, "network":network, "provider":run_provider, "watch":run_watch, "workspace": run_workspace, "visibility": run_visibility, "competition": run_competition, "performance": run_performance, "frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
+def pilot(data):
+    """Score adjudicated evidence without mixing in pending or synthetic cases."""
+    sites,prs,ids=set(),set(),set()
+    real=wrong=missed=settled=tracked=0
+    durations=[]
+    for row in data["reviews"]:
+        key=(row["project"],row["pr"])
+        if (not all(isinstance(k,str) and k.strip() for k in key)
+            or key in prs or type(row["seconds"]) not in (float,int)
+            or not 0<=row["seconds"]<1e7):
+            raise ValueError("Invalid or duplicate PR")
+        prs.add(key)
+        sites.add(key[0])
+        durations.append(row["seconds"])
+        status=row.get("followup","pending")
+        if status not in ("pending","due","measured","not_deployed"):
+            raise ValueError("Invalid milestone")
+        settled+=status in ("due","measured")
+        tracked+=status=="measured"
+        for label in row["labels"]:
+            uid=(*key,label["id"])
+            verdict=label["verdict"]
+            if (uid in ids or not isinstance(uid[-1],str) or not uid[-1].strip()
+                or verdict not in ("confirmed","false_alarm","intentional","missed")):
+                raise ValueError("Invalid label")
+            ids.add(uid)
+            real+=verdict=="confirmed"
+            wrong+=verdict in ("false_alarm","intentional")
+            missed+=verdict=="missed"
+    precision=real/(real+wrong) if real+wrong else None
+    return dict(projects=len(sites),reviews=len(prs),labels=len(ids),confirmed=real,
+                unnecessary_blocks=wrong,missed=missed,precision=precision,
+                recall=real/(real+missed) if real+missed else None,
+                measured_28d=tracked,due_28d=settled,followup_share=tracked/settled if settled else None,
+                p95_seconds=sorted(durations)[math.ceil(len(durations)*.95)-1] if durations else None,
+                sample_target_met=len(sites)>=3 and len(prs)>=30 and len(ids)>=50 and tracked>0,
+                precision_target_met=precision is not None and precision>=.95)
+
+
+COMMANDS = {"pilot":pilot, "dashboard":run_dashboard, "lessons":run_lessons, "network":network, "provider":run_provider, "watch":run_watch, "workspace": run_workspace, "visibility": run_visibility, "competition": run_competition, "performance": run_performance, "frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
 
 
 def main():

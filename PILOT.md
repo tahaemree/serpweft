@@ -1,0 +1,19 @@
+# Validation before enforcement
+
+## Archived pull requests
+
+[Manifest](examples/pilot-manifest.json) and [per-PR results](examples/pilot-results.json) cover 8 [Chrome samples](https://github.com/GoogleChrome/samples), 14 [MDN DOM examples](https://github.com/mdn/dom-examples) and 14 [MDN Learning Area](https://github.com/mdn/learning-area) merged PRs. We selected the first modified HTML path per PR in a recent merged sample, using baseRefOid and merge commit. Merges can include unrelated changes. Static input only. We did not run third-party scripts, builds or pages.
+
+For each pair, compare the single HTML file as index.html under a synthetic origin. The 36 unchanged controls emitted no regressions. All 36 natural pairs also had no regression signals. There were no independent adjudications, so this does not establish precision. On the after HTML, independently prepend a noindex meta element or an instant meta refresh. 72 of 72 targeted signals were observed. This narrow sensitivity check does not measure browser behavior, other rules or actual rankings.
+
+For reproduction, retrieve the public file at the manifest repository, path and old/new commit. Store unmodified bytes in a private directory under their respective old_sha or new_sha SHA-256 filenames. Run `python -B -S scripts/pilot_replay.py /private/input examples/pilot-manifest.json`. The runner verifies digests. No site content is distributed.
+
+## Consented production study
+
+Start in advisory mode on documentation, JS and multilingual store projects. Record every PR including quiet ones. Have a reviewer label every proposed block and known missed critical issue. Keep a separate file for controlled mutations. Use `serpweft-ops pilot input.json`.
+
+```json
+{"reviews":[{"project":"docs","pr":"42","seconds":39,"followup":"pending","labels":[{"id":"a","verdict":"confirmed"}]}]}
+```
+
+Allowed labels are confirmed, false_alarm, intentional and missed. Intentional blocks count against precision. Recall requires an independent inventory of missed defects. Use pending, not_deployed, due or measured for the 28-day checkpoint. Only due and measured enter follow-up coverage. Review the raw numbers alongside targets of 3 projects, 30 PRs, 50 human labels, at least one mature follow-up and 95% block precision. A sample-size flag never authorizes enforcement. No private production data was used for the archived replay.
