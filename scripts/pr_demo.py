@@ -78,6 +78,9 @@ def _write_site(folder, *, broken=False):
 
 
 def _run_review(before, after, *, graph_path, policy_path, weights_path, sources_path, deployment_path):
+    captured = json.loads(deployment_path.read_text(encoding="utf8"))
+    captured["/"]["html"] = (after / "index.html").read_text(encoding="utf8")
+    deployment_path.write_text(json.dumps(captured), encoding="utf8")
     result, _ = analyze(
         [
             f"--before={before}",
@@ -158,12 +161,6 @@ def run():
                 {
                     "/": {
                         "status": 200,
-                        "html": (
-                            '<!doctype html><html lang="en"><head>'
-                            "<title>Catalog</title>"
-                            f'<link rel="canonical" href="{BASE}">'
-                            "</head><body><h1>Catalog</h1></body></html>"
-                        ),
                     },
                     "/products/1.html": {"status": 200},
                     "/products/2.html": {"status": 200},
