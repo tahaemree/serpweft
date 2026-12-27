@@ -1,1 +1,1 @@
-Use `serpweft-ops routes routes.json` with the [route guide](ROUTES.md). Configure `SERPWEFT_ROUTES` with its output for preview evidence. The bundled and standalone Action v2 share the review implementation. CI compares their JSON and SARIF output.
+Use `serpweft-ops analytics ga.json` for local GA4 aggregates or `analytics-live` with a separate read-only service account. See [analytics setup](ANALYTICS.md). Set `SERPWEFT_ANALYTICS` to the saved report to add landing page context in preview. No GSC credentials or query-level attribution are used.

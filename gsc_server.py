@@ -3597,9 +3597,20 @@ async def preview_seo_change(
         return _tool_error("Check change kind and detail.")
     if history_days not in (7, 14, 28):
         return _tool_error("Use 7, 14 or 28 history days.")
+    landing = None
     siblings = []
     mapped = None
     try:
+        from gsc_ops import analytics
+        from urllib.parse import urlsplit
+        ga = _project_data("SERPWEFT_ANALYTICS", {})
+        row = ga.get("pages", {}).get(page_url)
+        if row is not None:
+            url = urlsplit(page_url)
+            valid = analytics(dict(start=ga["start"], end=ga["end"], origin="https://"+url.netloc,
+                                   rows=[[url.path,row.get("sessions"),row.get("key_events")]]))
+            landing = dict(valid["pages"][page_url], start=ga["start"], end=ga["end"],
+                           coverage=ga.get("coverage","unknown"))
         routes = _project_data("SERPWEFT_ROUTES", {}).get("by_url", {})
         mapped = routes.get(page_url)
         if mapped:
@@ -3607,8 +3618,8 @@ async def preview_seo_change(
                 raise ValueError
             siblings = sorted(url for url, path in routes.items() if path == mapped
                               and url != page_url and gsc_page.page_in_property(site_url, url))
-    except (AttributeError, ValueError, OSError):
-        return _tool_error("Check host route configuration.")
+    except (AttributeError, ValueError, OSError, TypeError, KeyError, OverflowError):
+        return _tool_error("Check host route or analytics configuration.")
     files = list(dict.fromkeys((source_files or []) + ([mapped] if mapped else [])))
     if len(files) > 50 or any(
         not f
@@ -3702,6 +3713,7 @@ async def preview_seo_change(
         "page": page_url,
         "kind": kind,
         "scope": {"countries": countries, "devices": devices},
+        **({"organic_landing": landing} if landing else {}),
         **({"route_evidence": {"source": mapped, "siblings": siblings[:10], "other_routes": len(siblings)}} if mapped else {}),
         "host_estimate": {"files": files, "affected_pages": affected_pages},
         "evidence": plan if detail == "detailed" else summary,
