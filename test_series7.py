@@ -126,3 +126,16 @@ class Providers(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         provider(data)
                 self.assertEqual(get.call_count, 1)
+
+class Network(unittest.TestCase):
+    def test_suggestions(self):
+        from gsc_ops import network
+        a="https://example.org/"
+        b=a+"b"
+        rows=[dict(keys=[q,u],impressions=5) for q in ["coffee","tea"] for u in [a,b]]
+        data=dict(graph={a:{"targets":[]},b:{"targets":[]}},site_url=a,start=a,target=b,rows=rows,competitor_queries=["Coffee","milk"])
+        self.assertEqual(network(data)["suggestions"][0]["source"],a)
+        self.assertEqual(network(data)["potential_gaps"],["milk"])
+        data["graph"][a]["targets"]=[b]
+        self.assertFalse(network(data)["suggestions"])
+        self.assertEqual(network(data)["unreached"],0)

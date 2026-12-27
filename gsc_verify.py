@@ -179,7 +179,9 @@ def scan(
         links = codes["_meta"].pop("links", ())
         codes["_meta"]["internal"] = sorted(link for link in links if link.startswith(base))
         if graph is not None:
-            graph[url] = {"sources": [], "targets": [], "broken": []}
+            graph[url] = {"sources": [], "targets": [], "broken": [],
+                          "nofollow": [link for link in codes["_meta"]["nofollow"] if link.startswith(base)],
+                          "parameterized":codes["_meta"]["parameterized"]}
             for link in sorted({normalize_url(link) for link in links}):
                 if not link.startswith(base) or link == url:
                     continue
@@ -203,7 +205,7 @@ def scan(
         for target in alternates[url]:
             if target in alternates and url not in alternates[target]:
                 codes["hreflang_no_return"] = codes.get("hreflang_no_return", 0) + 1
-            elif graph is not None and target.startswith(base) and target not in alternates:
+            elif target.startswith(base) and target not in alternates:
                 codes["hreflang_missing"] = codes.get("hreflang_missing", 0) + 1
     if graph is not None:
         for source, entry in graph.items():
@@ -242,6 +244,8 @@ def scan(
             if entry["broken"]:
                 codes["broken_internal_link"] = len(entry["broken"])
                 codes["_meta"]["broken"] = entry["broken"]
+            if entry["sources"] and all(url in graph[src]["nofollow"] for src in entry["sources"]):
+                codes["nofollow_only"]=1
             if url not in configured_set and not entry["sources"]:
                 codes["orphan_page"] = 1
     return issues
@@ -396,14 +400,14 @@ def sitemap_issues(path, pages, base, complete=False):
             yield {"entry": i, "code": "sitemap_missing_file"}
             continue
         name, codes = routes[url]
-        for code in ("noindex", "canonical_differs", "multiple_canonicals"):
+        for code in ("noindex", "canonical_differs", "multiple_canonicals","robots_disallowed"):
             if code in codes:
                 yield {"file": name, "code": "sitemap_" + code}
 
 
     if complete:
         for url, (name, codes) in routes.items():
-            if url not in seen and "noindex" not in codes and "canonical_differs" not in codes:
+            if url not in seen and not {"noindex","canonical_differs","multiple_canonicals","robots_disallowed"}.intersection(codes):
                 yield {"file":name,"code":"sitemap_omitted"}
 
 
@@ -456,7 +460,7 @@ def impact(old, new, weights=None):
     }
 
 
-HINTS = {"render_link_loss", "render_h1_loss", "meta_refresh_review", "unavailable_after_invalid", "long_title", "long_description", "heading_level_skipped"}
+HINTS = {"nofollow_only", "hreflang_missing", "render_link_loss", "render_h1_loss", "meta_refresh_review", "unavailable_after_invalid", "long_title", "long_description", "heading_level_skipped"}
 
 
 def apply_policy(result, pages, profile, policy):
@@ -664,7 +668,11 @@ def analyze(argv=None, focus=None):
         if args.sitemap_coverage and not args.sitemap:
             parser.error("Supply a sitemap for coverage checks.")
         if args.sitemap:
-            result["regressions"].extend(sitemap_issues(args.sitemap, new, args.base, args.sitemap_coverage))
+            from gsc_deployment import _robots_rules, _robots_disallowed
+            rules=_robots_rules(args.after)
+            sitemap_pages={k:dict(v,robots_disallowed=1) if _robots_disallowed(rules,urlsplit(v["_meta"]["url"]).path)
+                           else v for k,v in new.items()}
+            result["regressions"].extend(sitemap_issues(args.sitemap, sitemap_pages, args.base, args.sitemap_coverage))
         apply_policy(result, new, args.profile, json.loads(args.policy.read_text(encoding="utf-8-sig")) if args.policy else {})
         exposure(result, data, json.loads(args.sources.read_text(encoding="utf-8-sig")) if args.sources else {})
         if args.parse_cache:

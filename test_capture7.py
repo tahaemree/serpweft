@@ -59,3 +59,16 @@ class Cached(unittest.TestCase):
                 self.assertEqual(scan(root,"https://example.org/",cache=cache,graph={}),scan(root,"https://example.org/",graph={}))
                 cache.save()
                 self.assertEqual(len(ParseCache(path)),1+int(bool(text)))
+
+class Discovery(unittest.TestCase):
+    def test_graph(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"index.html").write_text('<a rel=nofollow href="p.html?a=secret">P</a><link rel=alternate hreflang=de href="/de">')
+            (root/"p.html").write_text("<p>Item</p>")
+            graph={}
+            base="https://example.org/"
+            self.assertIn("hreflang_missing",scan(root,base)["index.html"])
+            pages=scan(root,base,graph=graph)
+            self.assertIn("nofollow_only",pages["p.html"])
+            self.assertNotIn("secret",str(graph))
