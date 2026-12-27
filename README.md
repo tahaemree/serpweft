@@ -296,3 +296,7 @@ Schedule `serpweft monitor --site SITE --id ID` daily on a trusted host. Run `se
 ### From pull request to measured deployment
 
 Start with the [v5 workflow](WORKFLOW.md). `serpweft-ops review` binds a balanced build check to one exact route and a host-declared commit. Preview the evidence in MCP, record a report digest and link rollbacks. Incomplete redirects retain removal findings. Pair with Action v2.0.1. Existing deployment records and strict verifier commands remain supported.
+
+### Additional link checks from main
+
+Available from a source checkout after the v5.0.0 tag. Run `python -S scripts/link_review.py --before old --after new --base https://example.org/ --fragments --minimum minimum.json`. Both final options are optional. The default report lists drops in distinct incoming pages for surviving routes. A UTF-8 JSON file such as `{"https://example.org/product.html":2}` requires at least two linking pages. Exit 1 for unmet minimums or newly broken static fragment targets when enabled. Dynamic IDs are outside scope. Use complete builds and keep output private.
