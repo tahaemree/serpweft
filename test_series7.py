@@ -20,3 +20,13 @@ class Evidence(unittest.TestCase):
         row["level"]="bogus"
         with self.assertRaises(ValueError):
             workspace(data)
+
+class Indexing(unittest.TestCase):
+    def test_refresh_and_dates(self):
+        from gsc_page import inspect_markup,expiration
+        for seconds,code in [(0,'instant'),(4,'review')]:
+            result,_=inspect_markup('https://example.org/',f'<meta http-equiv=Refresh content="{seconds};url=/next">')
+            self.assertIn('meta_refresh_'+code,[x['code'] for x in result['findings']])
+        self.assertEqual(expiration('unavailable_after: 1 Jan 2020 00:00:00 GMT'),'unavailable_after_expired')
+        self.assertIsNone(expiration('unavailable_after: 2099-01-01'))
+        self.assertEqual(expiration('unavailable_after: invalid'),'unavailable_after_invalid')

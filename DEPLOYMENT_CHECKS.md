@@ -121,3 +121,5 @@ If the destination fails any of these checks, `redirect_bad_target` (or `redirec
 - Render completeness checks cannot execute JavaScript or judge semantic blankness for non-empty SPA shells (for example `<div id="root"></div>` or `<script>` tags).
 - `status_observed` counts key presence in `evidence.json` (including `null` values), while `render_observed` counts only non-empty, parseable captures for candidate routes.
 - Redirect checks evaluate `robots.txt` separately from `removed_page` retention; pre-existing `robots.txt` blocks on redirect destinations are not treated as `redirect_bad_target`.
+
+HTTP Link checks support simple canonical and alternate relations on matching paths. HTML or header conflicts need human review. Robots exclusion can prevent a crawler seeing noindex. Route checks use supplied evidence only. Meta refresh is classified as instant or advisory. An expired date may predate both snapshots, so inspect baseline findings as well as regressions.
