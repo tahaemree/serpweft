@@ -233,6 +233,10 @@ _cache_path = os.environ.get("SERPWEFT_CACHE_DB")
 _inspection_budget = int(os.environ.get("SERPWEFT_INSPECTION_BUDGET") or 0)
 
 
+if _inspection_budget < 0:
+    raise ValueError("SERPWEFT_INSPECTION_BUDGET must be nonnegative")
+
+
 def _disk_window(site, body, value=None):
     """Bounded private cache. Identity or configuration changes isolate entries."""
     if not _cache_path or body.get("dataState") != "final":
@@ -597,6 +601,12 @@ def _ai_date_note(start_date: str) -> Optional[str]:
 _DEVICES = ("DESKTOP", "MOBILE", "TABLET")
 
 
+def _invalid_dimensions(dims):
+    return (len(dims) != len(set(dims)) or set(dims) - {
+        "query", "page", "country", "device", "date", "searchAppearance", "brandedClassification"
+    } or ("searchAppearance" in dims and len(dims) > 1))
+
+
 def _filter_group(
     filters: List[Dict[str, Any]], countries: Optional[str], devices: Optional[str]
 ) -> tuple:
@@ -797,6 +807,8 @@ async def get_search_analytics(site_url: str, days: int = 28, dimensions: str = 
     """
     if days < 1:
         return _tool_error("Use a positive day count.")
+    if _invalid_dimensions([d.strip() for d in dimensions.split(",")]):
+        return _tool_error("Use distinct supported dimensions.")
     try:
         service = await asyncio.to_thread(get_gsc_service)
         
@@ -1515,6 +1527,15 @@ async def get_advanced_search_analytics(
                 "operator": filter_operator,
                 "expression": filter_expression
             }]
+        filter_dims = {item["dimension"] for item in active_filters}
+        if (filter_dims - {"query","page","country","device","searchAppearance","brandedClassification"}
+                or (not filters and bool(filter_dimension) != bool(filter_expression))
+                or ("brandedClassification" in filter_dims.union(dimension_list) and "query" in filter_dims)
+                or any(item["operator"] not in {"contains","notContains","equals","notEquals","includingRegex","excludingRegex"}
+                       or (item["dimension"] == "brandedClassification" and
+                           (item["operator"] != "equals" or item["expression"] not in {"BRANDED","NON_BRANDED"}))
+                       for item in active_filters)):
+            return _tool_error("Invalid dimension, operator or filter combination.")
         group, error = _filter_group(active_filters, countries, devices)
         if error:
             return _tool_error(error)
@@ -1647,6 +1668,7 @@ async def compare_search_periods(
     scope: str = "overall",
     countries: str | None = None,
     devices: str | None = None,
+    include_totals: bool = False,
 ) -> str:
     """
     Compare search analytics data between two time periods.
@@ -1691,6 +1713,8 @@ async def compare_search_periods(
 
         # Parse dimensions
         dimension_list = [d.strip() for d in dimensions.split(",")]
+        if _invalid_dimensions(dimension_list):
+            return _tool_error("Use distinct supported dimensions.")
         group, error = _filter_group([], countries, devices)
         if error:
             return _tool_error(error)
@@ -1734,6 +1758,13 @@ async def compare_search_periods(
             _settled_through(service, site_url),
         )
 
+        totals = [None, None]
+        if include_totals:
+            async def aggregate(start, end):
+                body = period_request(start, end)
+                del body["dimensions"], body["rowLimit"]
+                return await _execute(service.searchanalytics().query(siteUrl=site_url, body=body))
+            totals = await asyncio.gather(aggregate(period1_start, period1_end), aggregate(period2_start, period2_end))
         period1_rows = period1_response.get("rows", [])
         period2_rows = period2_response.get("rows", [])
 
@@ -1897,6 +1928,9 @@ async def compare_search_periods(
             "search_type": api_type,
             "scope": "generative_ai" if api_scope == "generativeAi" else "overall",
             "filter_lists": (group or {}).get("filterLists", []),
+            "coverage": [{"rows": len(rows), "capped": len(rows) >= COMPARE_ROW_LIMIT,
+                          "clicks": _coverage(rows, total, dimension_list) if total else None}
+                         for rows, total in zip((period1_rows, period2_rows), totals)],
             "period1": {"start": period1_start, "end": period1_end, "rows_capped": period1_capped,
                         "freshness": period1_freshness},
             "period2": {"start": period2_start, "end": period2_end, "rows_capped": period2_capped,
@@ -3116,6 +3150,12 @@ async def doctor(live: bool = False) -> dict[str, Any]:
         for site in ALLOWED_SITES
     ):
         issues.append("Use exact domain, URL prefix or platform property identifiers.")
+    for setting in ("SERPWEFT_GRAPH", "SERPWEFT_PILLARS", "SERPWEFT_CACHE_DB"):
+        if value := os.getenv(setting):
+            path = Path(value)
+            if (not path.is_absolute() or path.is_symlink() or
+                not (path.parent.is_dir() if setting.endswith("_DB") and not path.exists() else path.is_file())):
+                issues.append("Check private absolute path for " + setting)
     if live and not issues:
         data = await list_properties()
         if isinstance(data, str) and data.startswith("{"):

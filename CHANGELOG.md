@@ -1,3 +1,7 @@
+# SerpWeft 4.0.1
+
+Normalize UTF-8 link paths without decoding reserved separators. Detect new broken targets even if counts are unchanged. Validate query combinations before Google access. Period comparison reports row coverage and accepts optional `include_totals` for click coverage (up to two extra calls).
+
 # SerpWeft 4.0.0
 
 SerpWeft now connects preview, build verification and deployment history. Compare complete static outputs with [SerpWeft SEO Review](https://github.com/marketplace/actions/serpweft-seo-review), record an actual deployment with optional commit, actor, note and metadata digests, then inspect saved 7, 14 and 28 day outcomes. Previews reuse one local history scan and expose CTR uncertainty.

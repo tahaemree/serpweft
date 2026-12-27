@@ -15,6 +15,15 @@ from urllib.parse import quote, urlsplit
 from gsc_page import inspect_markup
 
 
+def normalize_url(url):
+    parts = urlsplit(url)
+    path = quote(parts.path, safe="/%:@!$&'()*+,;=-._~")
+    def escape(match):
+        c = chr(int(match[1], 16))
+        return c if re.fullmatch("[A-Za-z0-9._~-]", c) else "%" + match[1].upper()
+    return parts._replace(path=re.sub(r"%([a-fA-F0-9]{2})", escape, path)).geturl()
+
+
 def scan(folder, base, style="file", exclude=(), cache=None, graph=None):
     routes = set()
     issues = {}
@@ -69,7 +78,7 @@ def scan(folder, base, style="file", exclude=(), cache=None, graph=None):
         links = codes["_meta"].pop("links", ())
         if graph is not None:
             graph[url] = {"sources": [], "targets": [], "broken": []}
-            for link in sorted(links):
+            for link in sorted({normalize_url(link) for link in links}):
                 if not link.startswith(base) or link == url:
                     continue
                 if Path(urlsplit(link).path).suffix.lower() in ("", ".html", ".htm"):
@@ -105,6 +114,7 @@ def scan(folder, base, style="file", exclude=(), cache=None, graph=None):
             entry = graph[url]
             if entry["broken"]:
                 codes["broken_internal_link"] = len(entry["broken"])
+                codes["_meta"]["broken"] = entry["broken"]
             if url != base and not entry["sources"]:
                 codes["orphan_page"] = 1
     return issues
@@ -157,6 +167,12 @@ def compare(before, after):
                     )
         for code in sorted((old.keys() | new.keys()) - {"_meta"}):
             a, b = old.get(code, 0), new.get(code, 0)
+            if code == "broken_internal_link":
+                left, right = (set(c.get("_meta", {}).get("broken", [])) for c in (old, new))
+                for group, items in (("regressions", right-left), ("improvements", left-right)):
+                    for target in sorted(items):
+                        changes[group].append({"file": path, "code": code, "target": target})
+                continue
             if code == "noindex" and not b:
                 continue
             if a != b:
