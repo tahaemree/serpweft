@@ -186,7 +186,28 @@ def bulk(data):
                 unmatched_clicks=missed, rows=count, capped=data.get("capped"), source="bulk")
 
 
-COMMANDS = {"bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
+def alerts(data):
+    from datetime import date, timedelta
+    today = date.fromisoformat(data["through"])
+    clicks = [data["clicks"].get((today-timedelta(days=7*i)).isoformat()) for i in range(5)]
+    if any(x is not None and (type(x) is not int or x < 0) for x in clicks):
+        raise ValueError
+    signals = []
+    baseline = None if None in clicks[1:] else statistics.median(clicks[1:])
+    if None in clicks or baseline < 20:
+        signals.append("insufficient_history")
+    elif clicks[0] <= .7 * baseline and baseline-clicks[0] >= 10:
+        signals.append("traffic_drop")
+    if "review" in data:
+        blocking = data["review"]["blocking"]
+        if type(blocking) is not int or blocking < 0:
+            raise ValueError
+        if blocking:
+            signals.append("blocking_regression")
+    return dict(through=today.isoformat(), alerts=signals, baseline=baseline, clicks=clicks[0])
+
+
+COMMANDS = {"alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
 
 
 def main():

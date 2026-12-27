@@ -3745,6 +3745,43 @@ async def preview_seo_change(
     }
 
 
+async def monitor(site, key):
+    """One idempotent scheduler tick for an explicitly selected deployment."""
+    if site not in ALLOWED_SITES:
+        raise ValueError
+    record = experiments.load(key, site)
+    age = (datetime.now(ZoneInfo("America/Los_Angeles")).date()
+           - datetime.fromisoformat(record["deployed_on"]).date()).days
+    states = {}
+    for days in (7, 14, 28):
+        if age <= days:
+            states[days] = "future"
+            continue
+        if experiments.outcome(record, days)["status"] != "unmeasured":
+            states[days] = "saved"
+            continue
+        if experiments.overlaps(record, days):
+            states[days] = "confounded"
+            continue
+        report = await track_seo_experiment(site, key, days)
+        if isinstance(report, CallToolResult):
+            raise ValueError
+        measure = report["measurement"]
+        if report["experiment"] != record or report["confounded_by"]:
+            states[days] = "confounded"
+        elif measure["status"] != "complete":
+            states[days] = measure["status"]
+        else:
+            try:
+                experiments.snapshot(record, days, measure)
+                states[days] = "recorded"
+            except FileExistsError:
+                if experiments.outcome(record, days)["status"] == "unmeasured":
+                    raise
+                states[days] = "saved"
+    return states
+
+
 async def export_weights(site, base, build, style, output, coverage=False, requests=4):
     """Export aggregate page clicks locally, never query text or credentials."""
     from pathlib import Path
@@ -3811,6 +3848,9 @@ def main():
         record.add_argument("--" + option)
     record.add_argument("--kind", choices=experiments.KINDS, default="other")
     record.add_argument("--issue", choices=experiments.ISSUES, default="other")
+    schedule = cmds.add_parser("monitor", help="Collect due final milestones for one deployment")
+    schedule.add_argument("--site", required=True)
+    schedule.add_argument("--id", required=True)
     snapshot = cmds.add_parser(
         "snapshot", help="Measure and save a settled result locally"
     )
@@ -3830,6 +3870,12 @@ def main():
                 args.site, args.base, args.build, args.url_style, args.output, args.coverage, args.requests))))
         except Exception:
             parser.error("Check property access, final dates, matching routes, positive clicks and a fresh output path.")
+        return
+    if args.command == "monitor":
+        try:
+            print(json.dumps(asyncio.run(monitor(args.site, args.id))))
+        except Exception:
+            parser.error("Check local history and final Search Console access.")
         return
     if args.command == "snapshot":
         report = asyncio.run(track_seo_experiment(args.site, args.id, args.days))

@@ -15,3 +15,17 @@ class Series(unittest.IsolatedAsyncioTestCase):
                                                            filter_dimension="query", filter_expression="x")
             self.assertTrue(result.isError)
             api.assert_not_called()
+
+    async def test_scheduler(self):
+        from unittest.mock import AsyncMock
+        m = _load_module()
+        record = {"deployed_on":"2025-01-01"}
+        saved = set()
+        api = AsyncMock(return_value=dict(experiment=record,confounded_by=[],measurement={"status":"complete"}))
+        with patch.object(m,"ALLOWED_SITES",{SITE}), patch.object(m,"track_seo_experiment",api), patch.multiple(
+            m.experiments, load=lambda *a: record, overlaps=lambda r,d: d==28,
+            outcome=lambda r,d: {"status":"up" if d in saved else "unmeasured"},
+            snapshot=lambda r,d,x: saved.add(d)):
+            self.assertEqual(await m.monitor(SITE,"test"), {7:"recorded",14:"recorded",28:"confounded"})
+            self.assertEqual((await m.monitor(SITE,"test"))[7],"saved")
+            self.assertEqual(api.await_count,2)

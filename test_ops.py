@@ -52,3 +52,10 @@ class Reports(unittest.TestCase):
             csv.write_text("url,clicks\n"+url+",-1\n")
             with self.assertRaises(ValueError):
                 ops.bulk(data)
+
+    def test_alerts(self):
+        data = dict(through="2026-01-29", clicks={"2026-01-"+d:100 for d in ("01","08","15","22")})
+        self.assertEqual(ops.alerts(data)["alerts"],["insufficient_history"])
+        data["clicks"][data["through"]] = 56
+        data["review"] = {"blocking":2}
+        self.assertEqual(ops.alerts(data)["alerts"],["traffic_drop","blocking_regression"])
