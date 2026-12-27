@@ -1470,7 +1470,9 @@ async def get_advanced_search_analytics(
         dimension_list = [d.strip() for d in dimensions.split(",")]
         
         # Build request
-        if return_limit is not None and not 1 <= return_limit <= 25000:
+        if return_limit is None:
+            return_limit = 100
+        if not 1 <= return_limit <= 25000:
             return _tool_error("Use return_limit between 1 and 25000.")
         if output not in ("json", "tsv") or not 1 <= max_pages <= 4:
             return _tool_error("Use json or tsv and 1 to 4 pages.")
@@ -1669,6 +1671,7 @@ async def compare_search_periods(
     countries: str | None = None,
     devices: str | None = None,
     include_totals: bool = False,
+    data_state: str | None = None,
 ) -> str:
     """
     Compare search analytics data between two time periods.
@@ -1703,6 +1706,9 @@ async def compare_search_periods(
         countries: Comma-separated 3-letter country codes matched with OR, e.g. "usa,gbr"
         devices: Comma-separated devices matched with OR (DESKTOP, MOBILE, TABLET)
     """
+    state = DATA_STATE if data_state is None else data_state.strip().lower()
+    if state not in ("all", "final"):
+        return _tool_error("Use all or final for this comparison.")
     try:
         api_type = _resolve_search_type(search_type)
         if api_type is None:
@@ -1735,7 +1741,7 @@ async def compare_search_periods(
                 "endDate": end,
                 "dimensions": dimension_list,
                 "rowLimit": COMPARE_ROW_LIMIT,
-                "dataState": DATA_STATE,
+                "dataState": state,
                 "type": api_type,
             }
             if api_scope == "generativeAi":
@@ -1882,8 +1888,8 @@ async def compare_search_periods(
                         serialisable[-1][field] = None
                 serialisable[-1]["status"] = "missing_" + side[:-1]
 
-        period1_freshness = _freshness(settled, DATA_STATE, period1_end)
-        period2_freshness = _freshness(settled, DATA_STATE, period2_end)
+        period1_freshness = _freshness(settled, state, period1_end)
+        period2_freshness = _freshness(settled, state, period2_end)
         warnings = []
         if datetime.fromisoformat(period1_end) - datetime.fromisoformat(
             period1_start

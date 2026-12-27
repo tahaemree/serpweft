@@ -1466,9 +1466,10 @@ class TestSearchTypeAndFilterLists(unittest.IsolatedAsyncioTestCase):
         with patch("gsc_server.get_gsc_service", return_value=service):
             await mod.compare_search_periods(
                 "sc-domain:example.com", "2026-11-01", "2026-11-28", "2026-10-01", "2026-10-28",
-                search_type="web_multimodal", countries="usa",
+                search_type="web_multimodal", countries="usa", data_state="final",
             )
         for body in _bodies(service):
+            self.assertEqual(body["dataState"], "final")
             self.assertEqual(body["type"], "webMultimodal")
             self.assertNotIn("scope", body)
             self.assertEqual(body["dimensionFilterGroups"][0]["filterLists"][0]["expressions"], ["usa"])
