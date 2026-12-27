@@ -56,3 +56,5 @@ Only the keys below are accepted. Unexpected top-level keys (such as commands or
 - `approved_for_manual_publish` is a structured confirmation only; it never triggers publication or guarantees search outcomes.
 - Priority scores, performance thresholds (`lcp_ms > 4000`, `inp_ms > 500`, `cls > 0.25`), and sibling blast-radius counts are deterministic heuristics over supplied evidence only. Unmapped routes and omitted rows remain invisible.
 - Optional `business` and `traffic` exports may cover different dates or row caps; review `evidence_gaps` before acting.
+
+Optional `required_evidence` is an array of source names. For example `["routes","performance"]` turns missing or incomplete mapping and performance evidence into blockers. The `unmapped` list retains findings without a route. Review the list even if your policy is advisory. Unknown severities fail validation.

@@ -3646,6 +3646,7 @@ async def preview_seo_change(
     include_inspection: bool = False,
     detail: str = "compact",
     history_days: int = 28,
+    include_ai: bool = False,
 ) -> dict[str, Any]:
     """Check plan_page_fix evidence with 7/14/28-day history.
     kind: title, description, content, canonical, indexing, links, schema, template or other.
@@ -3719,6 +3720,7 @@ async def preview_seo_change(
         site_url,
         page_url,
         include_inspection=include_inspection,
+        include_ai=include_ai,
         include_devices=True,
         countries=countries,
         devices=devices,
@@ -3812,10 +3814,10 @@ async def preview_seo_change(
         "history": history,
         "checks": checks,
         "risk": "high"
-        if "resolve_build_errors" in checks or "verify_index_intent_and_headers" in checks
+        if (workspace_plan and workspace_plan["risk"] == "high") or "resolve_build_errors" in checks or "verify_index_intent_and_headers" in checks
         or "test_sibling_routes_and_locales" in checks
         else "unknown"
-        if checks
+        if checks or (workspace_plan and workspace_plan["risk"] == "unknown")
         else "limited",
         "status": "investigate" if checks else "review_proposal",
         "ready_for_edit": False,

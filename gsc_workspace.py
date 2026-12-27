@@ -20,6 +20,7 @@ TOP_KEYS = {
     "experiments",
     "publish",
     "max_pages",
+    "required_evidence",
 }
 KINDS = {
     "title",
@@ -440,6 +441,7 @@ def workspace(data):
         url_to_file.setdefault(u, f)
     focus_source = by_url.get(page) or sources.get(focus_file)
     siblings = sorted(u for u, s in by_url.items() if focus_source and s == focus_source and u != page)
+    unmapped = []
     errors, warnings, site_codes = {}, {}, set()
     for item in findings:
         code = item.get("code")
@@ -452,7 +454,11 @@ def workspace(data):
             bucket = errors if item["level"] == "error" else warnings
             bucket.setdefault(target_url, set()).add(code)
 
-    gaps = []
+        elif item.get("file"):
+            _check_path(item["file"])
+            unmapped.append({k: item[k] for k in ("file", "level", "code")})
+
+    gaps = ["unmapped_findings"] if unmapped else []
     if not by_url:
         gaps.append("missing_routes")
     elif not focus_source:
@@ -490,6 +496,14 @@ def workspace(data):
     def add_blocker(code, scope, detail, target=None):
         blockers.append({"code": code, "scope": scope, "page": target, "detail": detail})
 
+    required = data.get("required_evidence", [])
+    if not isinstance(required, list) or any(x not in ("routes","traffic","business","performance","experiments") for x in required):
+        raise ValueError("Unknown evidence requirement")
+    for key in sorted(set(required)):
+        extra = {"routes": {"focus_route_unmapped","unverified_siblings","unmapped_findings"},
+                 "business": {"date_window_mismatch"}, "traffic": {"date_window_mismatch"}}
+        if any(g == "missing_"+key or g.startswith(key+"_") or g in extra.get(key,set()) for g in gaps):
+            add_blocker("required_"+key, "site", "Missing or incomplete required evidence")
     if ev["blocking"]:
         add_blocker("review_blocking_errors", "site", f"{ev['blocking']} blocking review error(s)")
     if page in errors:
@@ -648,6 +662,7 @@ def workspace(data):
             "experiments": bool(exps and exps["records"]),
         },
         "evidence_gaps": sorted(set(gaps)),
+        "unmapped": unmapped,
         "risk": risk,
         "blockers": blockers,
         "tasks": bounded,
