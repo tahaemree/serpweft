@@ -207,7 +207,7 @@ def _sitemap_root(path):
     return ET.fromstring(text)
 
 
-def sitemap_issues(path, pages, base):
+def sitemap_issues(path, pages, base, complete=False):
     """One local urlset or a flat index of sibling XML files. Never fetch URLs."""
     root = _sitemap_root(path)
     namespace = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
@@ -266,6 +266,12 @@ def sitemap_issues(path, pages, base):
         for code in ("noindex", "canonical_differs", "multiple_canonicals"):
             if code in codes:
                 yield {"file": name, "code": "sitemap_" + code}
+
+
+    if complete:
+        for url, (name, codes) in routes.items():
+            if url not in seen and "noindex" not in codes and "canonical_differs" not in codes:
+                yield {"file":name,"code":"sitemap_omitted"}
 
 
 def _comparable(pages):
@@ -379,6 +385,9 @@ def sarif(result, prefix=""):
 def analyze():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--max-risk-share", type=float, help="Maximum changed share of matched weights (0-1)")
+    for field in ("deployment", "redirects", "headers"):
+        parser.add_argument("--" + field, type=Path)
+    parser.add_argument("--sitemap-coverage", action="store_true")
     parser.add_argument("--profile", choices=("strict", "balanced"), default="strict")
     parser.add_argument("--policy", type=Path)
     parser.add_argument("--graph", type=Path, help="Check internal links and create a new local graph JSON")
@@ -448,13 +457,17 @@ def analyze():
             )
         if args.max_risk_share is not None and result["impact"]["at_risk_share"] > args.max_risk_share:
             result["regressions"].append({"code": "risk_limit", "limit": args.max_risk_share})
+        from gsc_deployment import check
+        check(args, result, old, new)
+        if args.sitemap_coverage and not args.sitemap:
+            parser.error("Supply a sitemap for coverage checks.")
         if args.sitemap:
-            result["regressions"].extend(sitemap_issues(args.sitemap, new, args.base))
+            result["regressions"].extend(sitemap_issues(args.sitemap, new, args.base, args.sitemap_coverage))
         apply_policy(result, new, args.profile, json.loads(args.policy.read_text(encoding="utf-8-sig")) if args.policy else {})
         if args.graph:
             with args.graph.open("x", encoding="utf8") as stream:
                 json.dump(graphs[1], stream, sort_keys=True)
-    except (OSError, ValueError, AssertionError, ET.ParseError):
+    except (OSError, ValueError, TypeError, AttributeError, RecursionError, AssertionError, ET.ParseError):
         parser.error("Check UTF-8 builds, unique routes, local sitemap, policy and weights.")
     return result, args.format
 

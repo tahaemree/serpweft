@@ -49,6 +49,7 @@ class _Page(HTMLParser):
         self.invalid_json = 0
         self.untyped_json = 0
         self.schema_types = set()
+        self.product_issues = set()
         self.capture = None
         self.parts = []
         self.base = None
@@ -154,6 +155,15 @@ class _Page(HTMLParser):
                         if not valid:
                             self.untyped_json += 1
                         self.schema_types.update(valid)
+                        if "Product" in valid:
+                            if not entity.get("image"):
+                                self.product_issues.add("product_image_missing")
+                            offers = entity.get("offers", [])
+                            for offer in offers if isinstance(offers, list) else [offers]:
+                                if not isinstance(offer, dict) or not any(
+                                    offer.get(k) is not None for k in ("price","lowPrice","priceSpecification","@id")
+                                ):
+                                    self.product_issues.add("product_price_missing")
             except (ValueError, RecursionError):
                 self.invalid_json += 1
         elif tag == "title":
@@ -237,6 +247,8 @@ def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=Fals
     ]:
         if len(values) != 1 or not values[0]:
             add(key + "_review", advice)
+    for code in sorted(page.product_issues):
+        add(code, "Check product eligibility and referenced offers in the rendered document.")
     if page.untyped_json:
         add(
             "json_ld_type_review",

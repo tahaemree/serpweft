@@ -1,1 +1,1 @@
-Use `--profile balanced` to warn on length and heading hints. The default strict profile blocks every regression. `--policy policy.json` supports rules and dated exceptions. `--graph` now checks reachability from the home page when present. See [policy examples](POLICY.md).
+Add `--deployment evidence.json`, `--redirects _redirects`, `--headers _headers` and `--sitemap-coverage` for a complete export. New global robots blocks, invalid product fields, broken moves and rendered indexing mismatches are flagged. See [artifact formats](POLICY.md).
