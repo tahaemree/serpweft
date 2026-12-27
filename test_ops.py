@@ -24,3 +24,16 @@ class Reports(unittest.TestCase):
             data.update(framework=fw)
             self.assertEqual(ops.routes(data)["unknown"], [url])
             self.assertEqual(ops.routes(dict(data,manifest={url:source}))["by_url"][url],source)
+
+    def test_analytics(self):
+        from unittest.mock import MagicMock
+        service = MagicMock()
+        run = service.properties.return_value.runReport
+        run.return_value.execute.return_value = {"rowCount":30000,"rows":[
+            {"dimensionValues":[{"value":"/"}],"metricValues":[{"value":"2"},{"value":"3"}]}]}
+        data = dict(origin="https://example.org", start="2026-01-01", end="2026-01-28")
+        result = ops.fetch_analytics(data,service,"123")
+        self.assertTrue(result["coverage"]["capped"])
+        self.assertEqual(result["pages"]["https://example.org/"]["events_per_session"],1.5)
+        self.assertIn("Organic Search", str(run.call_args))
+        self.assertEqual(ops.analytics(dict(data, rows=[["/?secret",2,3]]))["pages"],{})

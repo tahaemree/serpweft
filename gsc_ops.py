@@ -94,7 +94,68 @@ def routes(data):
             "unknown": sorted(data["pages"].keys() - known.keys())}
 
 
-COMMANDS = {"cohort": cohort, "routes": routes}
+def analytics(data):
+    from datetime import date
+    from urllib.parse import urlsplit
+    import math
+    origin = data["origin"]
+    host = urlsplit(origin)
+    if not host.hostname or origin != "https://" + host.hostname:
+        raise ValueError
+    if date.fromisoformat(data["start"]) > date.fromisoformat(data["end"]):
+        raise ValueError
+    pages = {}
+    skipped = 0
+    for path, sessions, events in data["rows"]:
+        if not path.startswith("/") or path.startswith("//") or any(c in path for c in "?#\\\\") or not path.isprintable():
+            skipped += 1
+            continue
+        if (origin+path in pages or type(sessions) is not int or sessions < 0
+                or type(events) not in (float,int) or events < 0 or not math.isfinite(events)):
+            raise ValueError
+        pages[origin+path] = {"sessions": sessions, "key_events": events,
+                              "events_per_session": events/sessions if sessions else None}
+    return dict(start=data["start"], end=data["end"], pages=pages, skipped=skipped,
+                coverage=data.get("coverage","unknown"), channel="Organic Search")
+
+
+def fetch_analytics(data, service, prop):
+    from urllib.parse import urlsplit
+    analytics(dict(data, rows=[]))
+    if not re.fullmatch("[1-9][0-9]{0,19}", prop):
+        raise ValueError
+    body = {"dateRanges":[{"startDate":data["start"],"endDate":data["end"]}],
+            "dimensions":[{"name":"landingPage"}],
+            "metrics":[{"name":"sessions"},{"name":"keyEvents"}],
+            "dimensionFilter":{"andGroup":{"expressions":[
+                {"filter":{"fieldName":key,"stringFilter":{"matchType":"EXACT","value":value}}}
+                for key,value in [("hostName",urlsplit(data["origin"]).hostname),
+                                  ("sessionDefaultChannelGroup","Organic Search")]]}},
+            "limit":"25000"}
+    response = service.properties().runReport(property="properties/"+prop, body=body).execute()
+    rows = [(r["dimensionValues"][0]["value"],int(r["metricValues"][0]["value"]),
+             float(r["metricValues"][1]["value"])) for r in response.get("rows",[])]
+    meta = response.get("metadata",{})
+    return analytics(dict(data, rows=rows, coverage={
+        "capped":response.get("rowCount",0)>len(rows),
+        "thresholded":meta.get("subjectToThresholding"),
+        "other":meta.get("dataLossFromOtherRow"), "timezone":meta.get("timeZone")}))
+
+
+def analytics_live(data):
+    import os
+    from google.oauth2.service_account import Credentials
+    from googleapiclient.discovery import build
+    try:
+        creds = Credentials.from_service_account_file(os.environ["SERPWEFT_GA_KEY"],
+                    scopes=["https://www.googleapis.com/auth/analytics.readonly"])
+        service = build("analyticsdata","v1beta",credentials=creds, static_discovery=True)
+        return fetch_analytics(data,service,os.environ["SERPWEFT_GA_PROPERTY"])
+    except Exception:
+        raise SystemExit("Check the separate Analytics reader, property and report settings.") from None
+
+
+COMMANDS = {"analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
 
 
 def main():
