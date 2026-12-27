@@ -1,6 +1,6 @@
 # SerpWeft roadmap
 
-Version 6 adds [offline planning](WORKSPACE.md) with explicit evidence gaps. The [interactive review](https://tahaemree.github.io/serpweft/) uses synthetic data. Before expanding campaign automation, measure three consented projects, 30 pull requests, 50 adjudicated findings and one complete 28-day cohort. These are validation targets.
+Version 7 combines [private release evidence](RELEASE_GUIDE.md), dashboard, monitoring and comparable outcomes. The [archived replay](PILOT.md) remains separate from a consented production pilot. Version 6 introduced [offline planning](WORKSPACE.md) with explicit evidence gaps. The [interactive review](https://tahaemree.github.io/serpweft/) uses synthetic data. Before expanding campaign automation, measure three consented projects, 30 pull requests, 50 adjudicated findings and one complete 28-day cohort. These are validation targets.
 
 The [release workflow](WORKFLOW.md) connects build evidence to a deployment digest and saved measurements. Next, validate accuracy and adoption on consented sites. Track false blocks per rule, time to first verified repair and the proportion of deployments measured at day 28.
 

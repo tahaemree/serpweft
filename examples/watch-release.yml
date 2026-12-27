@@ -1,0 +1,39 @@
+name: Check published SEO evidence
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: serpweft-release-watch
+  cancel-in-progress: false
+jobs:
+  watch:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: tahaemree/serpweft
+          ref: v7.0.0
+          persist-credentials: false
+      - name: Evaluate scheduled window
+        env:
+          SERPWEFT_WATCH_HOSTS: ${{ vars.SERPWEFT_WATCH_HOSTS }}
+          WATCH_CONFIG: ${{ vars.SERPWEFT_WATCH_JSON }}
+        run: |
+          python - <<'PY'
+          from datetime import datetime, timezone
+          import json, os
+          from gsc_live import watch
+          data = json.loads(os.environ["WATCH_CONFIG"])
+          age = (datetime.now(timezone.utc) - datetime.fromisoformat(data["published_at"])).total_seconds()/60
+          if not (15 <= age < 30 or 1440 <= age < 1455):
+              print("Outside checkpoint window")
+          else:
+              result = watch(data)
+              print(json.dumps(result))
+              raise SystemExit(int(bool(result["new_alerts"])))
+          PY

@@ -148,7 +148,10 @@
       "decision": "pending",
       "approved_by": null,
       "note": "Hold until noindex, LCP regression and prior decline are reviewed."
-    }
+    },
+    "changed_files": [
+      "src/guides/template.tsx"
+    ]
   },
   "trend": {
     "client": "acme-web",

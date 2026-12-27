@@ -3305,7 +3305,13 @@ def _workspace_preview(site, page, report):
         "remaining": result["total_candidates"] - min(10, len(result["tasks"])),
         "blockers": sorted(set(result["publish"]["blockers"])),
         "gaps": result["evidence_gaps"],
-        "change_impact": result["change_impact"],
+        "change_impact": {
+            **result["change_impact"],
+            "unmapped_files": result["change_impact"]["unmapped_files"][:10],
+            "unmapped_count": len(result["change_impact"]["unmapped_files"]),
+        },
+        "unmapped": result["unmapped"][:10],
+        "unmapped_count": len(result["unmapped"]),
         "auto_publish": False,
     }
 

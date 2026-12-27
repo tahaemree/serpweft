@@ -1,3 +1,9 @@
+# SerpWeft 7.0.0
+
+## SerpWeft 7 · From code changes to verified release evidence
+
+Create a private review with `serpweft-ops release examples/dashboard.json --output private-review`. The blocked example returns 1 by design. Inspect report.html and run `serpweft-ops verify-release private-review`. Includes the agent input, file hashes, affected routes, verification and rollback guidance. No automatic publishing. [Release guide](https://github.com/tahaemree/serpweft/blob/v7.0.0/RELEASE_GUIDE.md) · [Pilot limits](https://github.com/tahaemree/serpweft/blob/v7.0.0/PILOT.md) · [Interactive dashboard](https://tahaemree.github.io/serpweft/sample.html).
+
 # SerpWeft 6.9.0
 
 ## Measure pilot accuracy and replay public pull requests

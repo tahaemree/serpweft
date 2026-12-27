@@ -1,3 +1,3 @@
-## Measure pilot accuracy and replay public pull requests
+## SerpWeft 7 · From code changes to verified release evidence
 
-Replay 36 archived HTML pairs across three public repositories. The verifier caught 72 controlled mutations. Natural pairs produced no regression signals, so real-world precision remains unknown. Use serpweft-ops pilot for separately labelled deployments. See PILOT.md.
+Create a private review with `serpweft-ops release examples/dashboard.json --output private-review`. The blocked example returns 1 by design. Inspect report.html and run `serpweft-ops verify-release private-review`. Includes the agent input, file hashes, affected routes, verification and rollback guidance. No automatic publishing. [Release guide](https://github.com/tahaemree/serpweft/blob/v7.0.0/RELEASE_GUIDE.md) · [Pilot limits](https://github.com/tahaemree/serpweft/blob/v7.0.0/PILOT.md) · [Interactive dashboard](https://tahaemree.github.io/serpweft/sample.html).

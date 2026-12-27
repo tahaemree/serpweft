@@ -116,3 +116,7 @@ Run `python -m unittest test_gsc_server.TestEventLoopNotBlocked`. Two mocked req
 Use `--parse-cache /private/site.json` with one trusted writer, separate per site and outside both builds. Never use a cache from a pull request or publish it. All HTML is still read and hashed. Reuse skips unchanged parsing, not duplicate, reachability or sitemap checks. Deadline-sensitive files bypass reuse. Cache storage holds metadata and paths. Use `python scripts/cache_benchmark.py 250` for ten cold and ten warm runs against full output with traced Python memory. Nearest-rank P95 over ten values is the largest. Disk and tracing overhead may dominate small pages.
 
 See [pilot protocol and limitations](PILOT.md). In a 250-page Windows run with ten measurements per mode, median elapsed time was 0.725 s cold and 0.440 s warm. P95 was 0.779 and 0.509 s. Peak traced allocations were 1,691,163 and 1,755,488 bytes. Full results matched every time. These are local sample values, not service objectives.
+
+### Version 7 regression sweep
+
+Across four fixed homepage copies, the 16 control comparisons stayed clean and all 32 injected cases produced the expected diagnostic, including expired robots deadlines and instant refresh. Local Chromium mobile and desktop fixtures both detected removed titles and internal links. Only mobile received the injected noindex. These narrow checks complement the [public PR replay](PILOT.md). They do not establish production precision.
