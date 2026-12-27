@@ -106,3 +106,7 @@ Limitations:
 - When multiple entrypoints are given and at least one matches, `complete` is `True`; missing extra entrypoints are reported in `result["reachability"]["missing_entrypoints"]` without failing the run.
 - Reachability is static anchor-link traversal (`<a href>`) only; JavaScript routing, sitemaps, and HTTP redirects are not traversed.
 - `graph_reachability_incomplete` is evaluated for the `after` build in `analyze()`; direct callers of `scan()` must pass a `reachability={}` dict to inspect completeness.
+
+### Concurrent calls
+
+Run `python -m unittest test_gsc_server.TestEventLoopNotBlocked`. Two mocked requests must enter a shared barrier before either may finish. A five-second deadlock guard bounds failures on a serialized implementation. This checks overlap independently of the runner’s scheduling latency.
