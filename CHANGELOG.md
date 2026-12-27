@@ -1,3 +1,7 @@
+# SerpWeft 4.3.0
+
+Use `weights --coverage` to include the final date, cap and unmatched clicks. Pass that private file to `serpweft-verify --weights FILE`. `changed_share` keeps the old risk gate. `regressed_share` counts each active error page once among matched clicks, `regressed_returned_share` includes unmatched clicks in its denominator. Neither predicts lost traffic. Optional `--sources FILE` maps build paths to repository paths for SARIF. Line numbers refer to generated HTML only.
+
 # SerpWeft 4.2.0
 
 Add `--deployment evidence.json`, `--redirects _redirects`, `--headers _headers` and `--sitemap-coverage` for a complete export. New global robots blocks, invalid product fields, broken moves and rendered indexing mismatches are flagged. See [artifact formats](POLICY.md).

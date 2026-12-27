@@ -373,13 +373,44 @@ def sarif(result, prefix=""):
         item = {"ruleId": code, "message": {"text": message},
                 "level": issue.get("level", "error" if code in ("noindex", "removed_page", "sitemap_noindex") else "warning")}
         if name:
-            uri = quote(prefix + name)
-            item["locations"] = [{"physicalLocation": {"artifactLocation": {"uri": uri}, "region": {"startLine": issue.get("line", 1)}}}]
+            uri = quote(issue.get("source", prefix + name))
+            item["locations"] = [{"physicalLocation": {"artifactLocation": {"uri": uri}, "region": {"startLine": 1 if "source" in issue else issue.get("line", 1)}}}]
             item["partialFingerprints"] = {"primaryLocationLineHash":
                 hashlib.sha256((code + ":" + uri + issue.get("target", "")).encode()).hexdigest()[:32]}
         findings.append(item)
     return {"version": "2.1.0", "runs": [{"tool": {"driver": {"name": "SerpWeft", "rules": rules}},
                                          "results": findings}]}
+
+
+def exposure(result, data, sources):
+    if not isinstance(sources, dict) or any(
+        not isinstance(s, str) or not s or s.startswith("/") or "\\\\" in s
+        or ":" in s or ".." in s.split("/") or not s.isprintable() for s in sources.values()
+    ):
+        raise ValueError("Invalid source path")
+    affected = set()
+    for item in result["regressions"]:
+        name = item.get("file")
+        if name in sources:
+            item["source"] = sources[name]
+        if name and item["level"] == "error":
+            affected.add(name)
+    if not data:
+        return
+    weights = data.get("weights", data)
+    matched = sum(weights.values())
+    missed = data.get("unmatched_clicks", 0) if weights is not data else None
+    if weights is not data and (type(missed) is not int or missed < 0
+                               or data.get("returned_clicks") != matched + missed):
+        raise ValueError("Inconsistent coverage")
+    clicks = sum(weights.get(k, 0) for k in affected)
+    info = result["impact"]
+    info.update(changed_share=info["at_risk_share"], regressed_clicks=clicks,
+                regressed_share=round(clicks / matched, 6), matched_clicks=matched,
+                unweighted_errors=len(affected - weights.keys()), unmatched_clicks=missed,
+                regressed_returned_share=None if missed is None else round(clicks / (matched + missed), 6))
+    if missed is not None:
+        info.update({k: data.get(k) for k in ("returned_clicks", "through", "capped")})
 
 
 def analyze():
@@ -389,6 +420,7 @@ def analyze():
         parser.add_argument("--" + field, type=Path)
     parser.add_argument("--sitemap-coverage", action="store_true")
     parser.add_argument("--profile", choices=("strict", "balanced"), default="strict")
+    parser.add_argument("--sources", type=Path)
     parser.add_argument("--policy", type=Path)
     parser.add_argument("--graph", type=Path, help="Check internal links and create a new local graph JSON")
     parser.add_argument("--before", type=Path, required=True)
@@ -441,13 +473,8 @@ def analyze():
             for p, graph in zip((args.before, args.after), graphs)
         ]
         result = compare(old, new)
-        result["impact"] = impact(
-            old,
-            new,
-            json.loads(args.weights.read_text(encoding="utf-8-sig"))
-            if args.weights
-            else None,
-        )
+        data = json.loads(args.weights.read_text(encoding="utf-8-sig")) if args.weights else None
+        result["impact"] = impact(old, new, data.get("weights", data) if data is not None else None)
         if (
             args.max_affected is not None
             and result["impact"]["affected_pages"] > args.max_affected
@@ -464,6 +491,7 @@ def analyze():
         if args.sitemap:
             result["regressions"].extend(sitemap_issues(args.sitemap, new, args.base, args.sitemap_coverage))
         apply_policy(result, new, args.profile, json.loads(args.policy.read_text(encoding="utf-8-sig")) if args.policy else {})
+        exposure(result, data, json.loads(args.sources.read_text(encoding="utf-8-sig")) if args.sources else {})
         if args.graph:
             with args.graph.open("x", encoding="utf8") as stream:
                 json.dump(graphs[1], stream, sort_keys=True)
