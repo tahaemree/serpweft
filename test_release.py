@@ -159,3 +159,29 @@ class Weights(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(gsc_verify.impact(old, gsc_verify.scan(root, base), weights)["at_risk_share"], .3)
             with self.assertRaises(FileExistsError):
                 await mod.export_weights(SITE, base, d, "file", output)
+
+class Efficiency(unittest.IsolatedAsyncioTestCase):
+    async def test_compact_and_pagination(self):
+        m = _load_module()
+        rows = [{"keys": [str(i)], "clicks": i, "impressions": i+1} for i in range(25001)]
+        service = _routed_service(lambda b: {"rows": rows[b.get("startRow",0):][:b.get("rowLimit",1)]}, FRESH)
+        with patch.object(m, "get_gsc_service", return_value=service):
+            result = json.loads(await m.get_advanced_search_analytics(SITE, row_limit=25000, max_pages=2))
+        self.assertEqual(result["pagination"]["row_count"], 25001)
+        self.assertEqual(len(result["rows"]), 100)
+        table = {}
+        m._display_rows(table, result["rows"], 100, "tsv")
+        self.assertLess(len(table["rows_tsv"]), .6 * len(json.dumps(result["rows"])))
+        tools = await m.mcp.list_tools()
+        self.assertTrue(all(t.outputSchema["properties"] for t in tools))
+
+    async def test_restart_isolation(self):
+        with tempfile.TemporaryDirectory() as d:
+            env = {"SERPWEFT_CACHE_DB": str(Path(d).resolve() / "private.db")}
+            service = _routed_service(lambda b: {"rows": [{"clicks": 10}]}, FRESH)
+            for identity in ("one", "one", "two"):
+                mod = _load_module(env)
+                with patch.object(mod.gsc_auth, "_credentials") as creds:
+                    creds.return_value.refresh_token = identity
+                    await mod._final_window(service, SITE, {"dataState":"final"})
+            self.assertEqual(service.searchanalytics().query.call_count, 2)

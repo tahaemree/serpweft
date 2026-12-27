@@ -5,6 +5,13 @@ from weakref import WeakValueDictionary
 import inspect
 import re
 import argparse
+from contextlib import closing
+import csv
+import io
+import sqlite3
+import hashlib
+from pathlib import Path
+from zoneinfo import ZoneInfo
 import asyncio
 from datetime import datetime, timedelta
 from functools import wraps
@@ -50,12 +57,38 @@ class SerpWeft(FastMCP):
             "seo_history": {"records": "array", "matched": "integer"},
             "measure_page_change": {"status": "string", "after_minus_before": "object"},
         }
+        for name in ("get_advanced_search_analytics", "get_ai_performance", "get_search_analytics"):
+            fields[name] = {"rows": "array", "freshness": "object"}
+        for name in ("generate_seo_backlog", "prioritize_pages"):
+            fields[name] = {"tasks": "array"}
+        for name in ("find_keyword_cannibalization", "find_quick_wins", "find_content_decay",
+                     "find_internal_link_opportunities"):
+            fields[name] = {"candidates": "array", "windows": "array"}
+        fields.update({
+            "doctor": {"mode": "string", "issues": "array", "session_usage": "object"},
+            "get_capabilities": {"read_only": "boolean", "transport": "string"},
+            "list_properties": {"items": "array"},
+            "get_sitemaps": {"items": "array"},
+            "list_sitemaps_enhanced": {"items": "array"},
+            "batch_url_inspection": {"results": "array"},
+            "audit_page_html": {"findings": "array", "counts": "object"},
+            "track_seo_experiment": {"experiment": "object", "measurement": "object"},
+            "compare_search_periods": {"comparison": "array"},
+            "diagnose_traffic_drop": {"position_delta": {"type": ["number", "null"]}},
+        })
         for tool in tools:
+            if tool.name in globals():
+                tool.description = (tool.description or "").split("\n")[0][:150]
+                tool.inputSchema.pop("title", None)
+                for prop in tool.inputSchema.get("properties", {}).values():
+                    prop.pop("title", None)
+            if tool.name not in fields:
+                fields[tool.name] = {"site_url": "string"}
             if tool.name in fields:
                 tool.outputSchema = {
                     "type": "object",
                     "properties": {
-                        k: {"type": v} for k, v in fields[tool.name].items()
+                        k: v if isinstance(v, dict) else {"type": v} for k, v in fields[tool.name].items()
                     },
                 }
         return tools
@@ -194,6 +227,36 @@ _locks = WeakValueDictionary()
 _date_errors = {}
 
 
+_cache_path = os.environ.get("SERPWEFT_CACHE_DB")
+_inspection_budget = int(os.environ.get("SERPWEFT_INSPECTION_BUDGET") or 0)
+
+
+def _disk_window(site, body, value=None):
+    """Bounded private cache. Identity or configuration changes isolate entries."""
+    if not _cache_path or body.get("dataState") != "final":
+        return None
+    path = Path(_cache_path)
+    if not path.is_absolute() or path.is_symlink():
+        raise ValueError("Use an absolute private cache path")
+    credentials = gsc_auth._credentials(_session.profile, _session.path)
+    identity = getattr(credentials, "refresh_token", None) or credentials.service_account_email
+    key = hashlib.sha256(json.dumps([identity, site, body], sort_keys=True).encode()).hexdigest()
+    if not path.exists():
+        path.touch(mode=0o600, exist_ok=True)
+    if os.name != "nt" and path.stat().st_mode & 0o077:
+        raise ValueError("Cache permissions must be private")
+    now = time.time()
+    with closing(sqlite3.connect(path, timeout=3)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS windows (key TEXT PRIMARY KEY, saved REAL, payload TEXT)")
+        if value is None:
+            row = db.execute("SELECT payload FROM windows WHERE key=? AND saved BETWEEN ? AND ?",
+                             (key, now - 600, now)).fetchone()
+            return json.loads(row[0]) if row else None
+        db.execute("INSERT OR REPLACE INTO windows VALUES (?,?,?)", (key, now, json.dumps(value)))
+        db.execute("DELETE FROM windows WHERE saved < ? OR key NOT IN "
+                   "(SELECT key FROM windows ORDER BY saved DESC LIMIT 12)", (now - 600,))
+
+
 async def _final_window(service, site_url, body):
     """Read-only 28-day windows scoped to this server's single auth session."""
     key = (_session, site_url, json.dumps(body, sort_keys=True))
@@ -203,9 +266,13 @@ async def _final_window(service, site_url, body):
             _windows.move_to_end(key)
             _usage["window_hits"] += 1
             return cached[1]
-        data = await _execute(
-            service.searchanalytics().query(siteUrl=site_url, body=body)
-        )
+        data = await asyncio.to_thread(_disk_window, site_url, body) if _cache_path else None
+        if data is None:
+            data = await _execute(service.searchanalytics().query(siteUrl=site_url, body=body))
+            if _cache_path:
+                await asyncio.to_thread(_disk_window, site_url, body, data)
+        else:
+            _usage["disk_hits"] += 1
         _windows[key] = time.monotonic(), data
         _windows.move_to_end(key)
         while (
@@ -234,6 +301,14 @@ async def _execute(request):
                     raise gsc_auth.AuthError(
                         "Session API budget reached. Check doctor before restarting."
                     )
+                if "inspect" in str(bucket).lower():
+                    if _inspection_budget and _usage["inspections"] >= _inspection_budget:
+                        raise gsc_auth.AuthError("Inspection session budget reached.")
+                    _usage["inspections"] += 1
+                body = getattr(request, "body", None)
+                if isinstance(body, str) and "searchanalytics" in str(bucket).lower():
+                    if {"page", "query"} <= set(json.loads(body).get("dimensions", [])):
+                        _usage["page_query_requests"] += 1
                 _usage["api_attempts"] += 1
                 if isinstance(credentials, google.auth.credentials.Credentials):
                     http = google_auth_httplib2.AuthorizedHttp(
@@ -364,7 +439,7 @@ async def _load_freshness(service, site_url):
     cached = _settled_cache.get(site_url)
     if cached and time.monotonic() - cached[0] < (FRESHNESS_TTL_SECONDS if cached[1] else 30):
         return cached[1]
-    today = datetime.now().date()
+    today = datetime.now(ZoneInfo("America/Los_Angeles")).date()
     body = {
         "startDate": (today - timedelta(days=10)).strftime("%Y-%m-%d"),
         "endDate": today.strftime("%Y-%m-%d"),
@@ -723,7 +798,7 @@ async def get_search_analytics(site_url: str, days: int = 28, dimensions: str = 
         service = await asyncio.to_thread(get_gsc_service)
         
         # Calculate date range
-        end_date = datetime.now().date()
+        end_date = datetime.now(ZoneInfo("America/Los_Angeles")).date()
         start_date = end_date - timedelta(days=days - 1)
         
         # Parse dimensions
@@ -1197,7 +1272,7 @@ async def get_performance_overview(site_url: str, days: int = 28) -> str:
         service = await asyncio.to_thread(get_gsc_service)
         
         # Calculate date range
-        end_date = datetime.now().date()
+        end_date = datetime.now(ZoneInfo("America/Los_Angeles")).date()
         start_date = end_date - timedelta(days=days - 1)
         
         # Get total metrics
@@ -1270,6 +1345,21 @@ def _valid_date(value):
         return False
 
 
+def _display_rows(result, rows, limit, output):
+    shown = rows[:limit]
+    if output == "json":
+        result["rows"] = shown
+    else:
+        stream = io.StringIO()
+        if shown:
+            writer = csv.DictWriter(stream, fieldnames=list(shown[0]), delimiter="\t", lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(shown)
+        result["rows_tsv"] = stream.getvalue()
+    result["returned_count"] = len(shown)
+    result["display_truncated"] = len(shown) < len(rows)
+
+
 @property_tool
 async def get_advanced_search_analytics(
     site_url: str, 
@@ -1289,7 +1379,10 @@ async def get_advanced_search_analytics(
     scope: str = "overall",
     countries: str | None = None,
     devices: str | None = None,
-    return_limit: int | None = None,
+    return_limit: int | None = 100,
+    output: str = "json",
+    max_pages: int = 1,
+    aggregation_type: str = "auto",
 ) -> str:
     """
     Get advanced search analytics data with sorting, filtering, and pagination.
@@ -1344,7 +1437,7 @@ async def get_advanced_search_analytics(
             return _tool_error("Use YYYY-MM-DD dates.")
         # Calculate date range if not provided
         if not end_date:
-            end_date = datetime.now().date().strftime("%Y-%m-%d")
+            end_date = datetime.now(ZoneInfo("America/Los_Angeles")).date().strftime("%Y-%m-%d")
         if not start_date:
             start_date = (datetime.strptime(end_date, "%Y-%m-%d").date() - timedelta(days=27)).strftime("%Y-%m-%d")
         
@@ -1352,7 +1445,7 @@ async def get_advanced_search_analytics(
             return _tool_error("Invalid date range.")
         # Resolve and validate data_state (per-call override or fall back to global setting)
         resolved_data_state = (data_state or DATA_STATE).lower().strip()
-        if resolved_data_state not in ("all", "final"):
+        if resolved_data_state not in ("all", "final", "hourly_all"):
             return _tool_error(
                 f"Invalid data_state value '{data_state}'. "
                 "Accepted values are 'all' (matches GSC dashboard) or 'final' (2-3 day lag)."
@@ -1364,6 +1457,14 @@ async def get_advanced_search_analytics(
         # Build request
         if return_limit is not None and not 1 <= return_limit <= 25000:
             return _tool_error("Use return_limit between 1 and 25000.")
+        if output not in ("json", "tsv") or not 1 <= max_pages <= 4:
+            return _tool_error("Use json or tsv and 1 to 4 pages.")
+        if aggregation_type not in ("auto", "byPage", "byProperty"):
+            return _tool_error("Use auto, byPage or byProperty.")
+        if "hour" in dimension_list:
+            resolved_data_state = "hourly_all"
+        if "searchAppearance" in dimension_list and len(dimension_list) != 1:
+            return _tool_error("Request searchAppearance separately.")
         effective_row_limit = min(row_limit, 25000)
         request = {
             "startDate": start_date,
@@ -1377,6 +1478,8 @@ async def get_advanced_search_analytics(
         if api_scope == "generativeAi":
             request["scope"] = api_scope
         
+        if aggregation_type != "auto":
+            request["aggregationType"] = aggregation_type
         # Sorting is applied client-side below. The Search Analytics query API has no
         # orderBy field (it always returns rows sorted by clicks descending), so an
         # orderBy in the request body was silently ignored (#54).
@@ -1426,6 +1529,14 @@ async def get_advanced_search_analytics(
             _settled_through(service, site_url),
         )
         
+        fetched = list(response.get("rows") or [])
+        for page in range(1, max_pages):
+            if len(fetched) != page * effective_row_limit:
+                break
+            extra_request = dict(request, startRow=start_row + len(fetched))
+            more, _ = await _query_with_total(service, site_url, extra_request)
+            fetched.extend(more.get("rows") or [])
+        response = dict(response, rows=fetched)
         if not response.get("rows") and not (total_response or {}).get("rows"):
             no_data_msg = (
                 f"No search analytics data found for {site_url} with the specified parameters.\n\n"
@@ -1471,7 +1582,7 @@ async def get_advanced_search_analytics(
 
         if start_row:
             notes.append("Follow-up page. Use the totals from page one.")
-        has_more = len(response.get("rows", [])) == effective_row_limit
+        has_more = len(fetched) == effective_row_limit * max_pages
         result = {
             "site_url": site_url,
             "date_range": {"start": start_date, "end": end_date},
@@ -1483,7 +1594,7 @@ async def get_advanced_search_analytics(
                 "start_row": start_row,
                 "row_count": len(rows),
                 "has_more": has_more,
-                "next_start_row": start_row + effective_row_limit if has_more else None,
+                "next_start_row": start_row + len(fetched) if has_more else None,
             },
             "freshness": _freshness(settled, resolved_data_state, end_date),
         }
@@ -1494,9 +1605,9 @@ async def get_advanced_search_analytics(
         coverage = _coverage(response.get("rows") or [], total_response, dimension_list)
         if coverage:
             result["coverage"] = coverage
-        result["rows"] = rows[:return_limit]
-        result["pagination"]["returned_count"] = len(result["rows"])
-        result["pagination"]["display_truncated"] = len(result["rows"]) < len(rows)
+        _display_rows(result, rows, return_limit, output)
+        for key in ("returned_count", "display_truncated"):
+            result["pagination"][key] = result[key]
         return json.dumps(result)
     except Exception as e:
         if isinstance(e, HttpError) and e.resp.status == 404:
@@ -1715,6 +1826,7 @@ async def compare_search_periods(
                     "ctr_diff": round(item["ctr_diff"], 4),
                     "p1_position": _round_or_none(item["p1_position"], 1),
                     "p2_position": _round_or_none(item["p2_position"], 1),
+                    "position_delta": _round_or_none(item["pos_diff"], 1),
                     "position_diff": _round_or_none(item["pos_diff"], 1),
                 }
             )
@@ -1829,6 +1941,8 @@ async def get_ai_performance(
     countries: str | None = None,
     devices: str | None = None,
     row_limit: int = 100,
+    return_limit: int = 100,
+    output: str = "json",
 ) -> str:
     """
     How a property performs in Google's generative AI features (AI Overviews and AI Mode
@@ -1863,6 +1977,8 @@ async def get_ai_performance(
         if api_type is None:
             return _search_type_error(search_type)
         dimension_list = [d.strip() for d in dimensions.split(",") if d.strip()]
+        if output not in ("json", "tsv") or not 1 <= return_limit <= 25000:
+            return _tool_error("Use json or tsv and a return_limit between 1 and 25000.")
         error = _validate_ai_scope(api_type, dimension_list, [])
         if error:
             return _tool_error(error)
@@ -1873,7 +1989,7 @@ async def get_ai_performance(
         if not start_date and days < 1:
             return _tool_error("Use a positive day count.")
         try:
-            end_day = datetime.strptime(end_date, "%Y-%m-%d").date() if end_date else datetime.now().date()
+            end_day = datetime.strptime(end_date, "%Y-%m-%d").date() if end_date else datetime.now(ZoneInfo("America/Los_Angeles")).date()
             start_day = (
                 datetime.strptime(start_date, "%Y-%m-%d").date() if start_date
                 else end_day - timedelta(days=days - 1)
@@ -1971,7 +2087,7 @@ async def get_ai_performance(
             notes.append("No impressions in generative AI features for this property, window and filters.")
         result["row_count"] = len(rows)
         result["notes"] = notes
-        result["rows"] = rows
+        _display_rows(result, rows, return_limit, output)
         return json.dumps(result)
     except Exception as e:
         if isinstance(e, HttpError) and e.resp.status == 404:
@@ -2000,7 +2116,7 @@ async def get_search_by_page_query(
         service = await asyncio.to_thread(get_gsc_service)
         
         # Calculate date range
-        end_date = datetime.now().date()
+        end_date = datetime.now(ZoneInfo("America/Los_Angeles")).date()
         start_date = end_date - timedelta(days=days - 1)
         
         # Build request with page filter
@@ -2262,6 +2378,8 @@ async def diagnose_traffic_drop(site_url: str, days: int = 28, inspect_top: int 
                 ),
             },
             "freshness": _freshness(settled, "final", fmt(end)),
+            "position_delta": round(prev["position"] - cur["position"], 1)
+            if prev["position"] is not None and cur["position"] is not None else None,
             "step_down": _step_down(daily),
             "row_limit": cap,
             "rows_capped": any(len(r.get("rows") or []) >= cap for r in (cur_pages,prev_pages,cur_queries,prev_queries)),
@@ -2932,6 +3050,7 @@ async def measure_page_change(
             else "missing_data",
             "before": before,
             "after": after,
+            "position_delta": -delta["position"] if "position" in delta else None,
             "after_minus_before": delta,
             "note": "Negative position change means improvement. Other factors can affect results.",
         }
@@ -2971,6 +3090,8 @@ async def doctor(live: bool = False) -> dict[str, Any]:
         "issues": issues,
         "verifier": bool(_verifier()),
         "session_usage": dict(_usage),
+        "inspection_session_remaining": max(0, _inspection_budget - _usage["inspections"]) if _inspection_budget else None,
+        "persistent_cache_enabled": bool(_cache_path),
         "session_api_budget": _budget or None,
         "verifier_on_path": bool(shutil.which("serpweft-verify")),
     }

@@ -3,6 +3,7 @@
 import json
 import tempfile
 import unittest
+from zoneinfo import ZoneInfo
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -197,8 +198,8 @@ class SmallSites(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([t["page"] for t in tasks], ["lost", "big"])
 
     async def test_quiet_fortnight_uses_an_older_settled_day(self):
-        day = datetime.now().date() - timedelta(days=30)
-        recent = (datetime.now().date() - timedelta(days=10)).isoformat()
+        day = datetime.now(ZoneInfo("America/Los_Angeles")).date() - timedelta(days=30)
+        recent = (datetime.now(ZoneInfo("America/Los_Angeles")).date() - timedelta(days=10)).isoformat()
         calls = []
 
         def freshness(body):
@@ -274,7 +275,7 @@ class ToolText(unittest.IsolatedAsyncioTestCase):
         mod = _load_module()
         tools = await mod.mcp.list_tools()
         size = sum(len(json.dumps(t.model_dump(exclude_none=True))) for t in tools)
-        self.assertLess(size, 33_500)
+        self.assertLess(size, 20_000)
         self.assertIn("subdomains", mod.mcp.instructions)
 
     async def test_source_indentation_is_not_sent(self):

@@ -10,6 +10,7 @@ import os
 import sys
 import time
 import unittest
+from zoneinfo import ZoneInfo
 from datetime import datetime, timedelta
 from unittest.mock import MagicMock, patch
 
@@ -50,7 +51,7 @@ def _make_service():
 
 def _is_freshness_query(body) -> bool:
     """The date queries _settled_through sends: 10 days, then 90 for a quiet site."""
-    starts = {(datetime.now().date() - timedelta(days=n)).strftime("%Y-%m-%d") for n in (10, 90)}
+    starts = {(datetime.now(ZoneInfo("America/Los_Angeles")).date() - timedelta(days=n)).strftime("%Y-%m-%d") for n in (10, 90)}
     return body.get("dimensions") == ["date"] and body.get("startDate") in starts and body.get("rowLimit") in (20, 100)
 
 
@@ -1026,7 +1027,7 @@ class TestFreshness(unittest.IsolatedAsyncioTestCase):
 
     @staticmethod
     def _days_ago(n):
-        return (datetime.now().date() - timedelta(days=n)).strftime("%Y-%m-%d")
+        return (datetime.now(ZoneInfo("America/Los_Angeles")).date() - timedelta(days=n)).strftime("%Y-%m-%d")
 
     async def test_settled_through_from_first_incomplete_date(self):
         mod = _load_module()
@@ -1122,7 +1123,7 @@ class TestDiagnoseTrafficDrop(unittest.IsolatedAsyncioTestCase):
 
     async def test_windows_end_on_settled_data_and_find_the_drop(self):
         mod = _load_module()
-        today = datetime.now().date()
+        today = datetime.now(ZoneInfo("America/Los_Angeles")).date()
         settled = today - timedelta(days=3)
         cur_start = settled - timedelta(days=13)
         prev_start = cur_start - timedelta(days=14)

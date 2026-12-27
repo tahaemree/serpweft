@@ -19,3 +19,7 @@ Deployment history is opt-in. Give each project its own trusted, private GSC_EXP
 ## Reporting
 
 Use [private vulnerability reporting](https://github.com/tahaemree/serpweft/security/advisories/new). Include the version, platform, expected behavior and a minimal synthetic example. The current 3.x line receives fixes. Keep weight maps, history snapshots and SARIF containing private paths out of public logs. Snapshots may also contain aggregate impression, CTR and relative click changes.
+
+## Local analytics data
+
+SERPWEFT_CACHE_DB is opt-in. Use an absolute path in a private directory with user-only ACLs. SQLite contains plaintext Search Console responses, including query strings. Cache reads expire after 600 seconds. Old data may remain on disk until evicted or deleted. Stop the server and delete the database on revocation or account changes. Never commit database files, graphs, TSV or traffic weights. Treat TSV as untrusted text, not spreadsheet formulas.
