@@ -55,6 +55,10 @@ class _Page(HTMLParser):
         self.ignored = []
         self.robots = []
         self.links = set()
+        self.alternates = []
+        self.language = None
+        self.heading_level = 0
+        self.skipped_heading = False
 
     def handle_starttag(self, tag, attrs):
         if tag in ("template", "svg", "noscript"):
@@ -62,6 +66,14 @@ class _Page(HTMLParser):
         if self.ignored:
             return
         a = {key: value or "" for key, value in attrs}
+        if tag == "html":
+            self.language = a.get("lang", "").strip()
+        if re.fullmatch("h[1-6]", tag):
+            level = int(tag[1])
+            self.skipped_heading |= level > self.heading_level + 1
+            self.heading_level = level
+        if tag == "link" and "alternate" in a.get("rel", "").lower().split() and "hreflang" in a:
+            self.alternates.append((a["hreflang"].lower(), a.get("href", "").strip()))
         if tag == "a" and a.get("href"):
             self.links.add(a["href"])
         if tag == "meta":
@@ -141,6 +153,25 @@ def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=Fals
     def add(code, action):
         findings.append({"code": code, "check": action})
 
+    if page.language is not None and not re.fullmatch(r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*", page.language):
+        add("html_language_review", "Check the document language tag.")
+    if page.skipped_heading:
+        add("heading_level_skipped", "Verify heading hierarchy.")
+    if any(len(t) > 70 for t in page.titles):
+        add("long_title", "Check truncation in previews. This is a heuristic.")
+    if any(len(t) > 170 for t in page.descriptions):
+        add("long_description", "Review the snippet in context. This is a heuristic.")
+    alternates = {}
+    for language, href in page.alternates:
+        try:
+            target = urlsplit(urljoin(urljoin(page_url, page.base or ""), href))
+            valid = href and target.scheme in ("http", "https") and target.hostname
+        except ValueError:
+            valid = False
+        if not valid or language in alternates or not re.fullmatch(r"x-default|[a-z]{2,3}(?:-[a-z0-9]{2,8})*", language):
+            add("hreflang_invalid", "Review duplicate or invalid alternate declarations.")
+        else:
+            alternates[language] = target._replace(fragment="").geturl()
     if page.noindex:
         add(
             "noindex",
@@ -215,6 +246,7 @@ def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=Fals
         },
     }
     if full_metadata:
+        metadata["alternates"] = alternates
         metadata["links"] = set()
         for href in page.links:
             try:

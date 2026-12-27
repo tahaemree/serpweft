@@ -85,6 +85,14 @@ def scan(folder, base, style="file", exclude=(), cache=None, graph=None):
             for name in group:
                 issues[name]["duplicate_" + key] = len(group) - 1
                 issues[name]["_meta"].setdefault("shared", {})[key] = group[0]
+    alternates = {c["_meta"]["url"]: set(c["_meta"]["alternates"].values()) for c in issues.values()}
+    for codes in issues.values():
+        url = codes["_meta"]["url"]
+        for target in alternates[url]:
+            if target in alternates and url not in alternates[target]:
+                codes["hreflang_no_return"] = codes.get("hreflang_no_return", 0) + 1
+            elif graph is not None and target.startswith(base) and target not in alternates:
+                codes["hreflang_missing"] = codes.get("hreflang_missing", 0) + 1
     if graph is not None:
         for source, entry in graph.items():
             for target in entry["targets"]:
@@ -163,14 +171,42 @@ def compare(before, after):
     }
 
 
-def sitemap_issues(path, pages, base):
-    """Check one UTF-8 urlset locally. Never resolve external resources."""
+def _sitemap_root(path):
     if path.is_symlink() or not path.is_file() or path.stat().st_size > 52428800:
         raise ValueError
     text = path.read_text(encoding="utf-8-sig")
     if "<!DOCTYPE" in text or "\x00" in text:
         raise ValueError
-    root = ET.fromstring(text)
+    return ET.fromstring(text)
+
+
+def sitemap_issues(path, pages, base):
+    """One local urlset or a flat index of sibling XML files. Never fetch URLs."""
+    root = _sitemap_root(path)
+    namespace = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    if root.tag in ("sitemapindex", namespace + "sitemapindex"):
+        children = root.findall("{*}sitemap")
+        if not 1 <= len(children) <= 1000:
+            raise ValueError
+        seen = set()
+        size = path.stat().st_size
+        combined = ET.Element("urlset")
+        for child in children:
+            loc = (child.findtext("{*}loc") or "").strip()
+            name = loc.removeprefix(base)
+            if not loc.startswith(base) or not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*\.xml", name) or name in seen:
+                raise ValueError
+            seen.add(name)
+            local = path.with_name(name)
+            size += local.stat().st_size
+            if size > 52428800:
+                raise ValueError
+            nested = _sitemap_root(local)
+            entries = nested.findall("{*}url")
+            if nested.tag not in ("urlset", namespace + "urlset") or not entries:
+                raise ValueError
+            combined.extend(entries)
+        root = combined
     if root.tag not in (
         "urlset",
         "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset",
@@ -254,7 +290,28 @@ def impact(old, new, weights=None):
     }
 
 
-def main():
+def sarif(result, prefix=""):
+    rules = []
+    findings = []
+    for code in sorted({issue["code"] for issue in result["regressions"]}):
+        rules.append({"id": code, "shortDescription": {"text": "Review " + code.replace("_", " ")}})
+    for issue in result["regressions"]:
+        code = issue["code"]
+        name = issue.get("file")
+        message = "Review " + code.replace("_", " ")
+        item = {"ruleId": code, "message": {"text": message},
+                "level": "error" if code in ("noindex", "removed_page", "sitemap_noindex") else "warning"}
+        if name:
+            uri = quote(prefix + name)
+            item["locations"] = [{"physicalLocation": {"artifactLocation": {"uri": uri}, "region": {"startLine": 1}}}]
+            item["partialFingerprints"] = {"primaryLocationLineHash":
+                hashlib.sha256((code + ":" + uri).encode()).hexdigest()[:32]}
+        findings.append(item)
+    return {"version": "2.1.0", "runs": [{"tool": {"driver": {"name": "SerpWeft", "rules": rules}},
+                                         "results": findings}]}
+
+
+def analyze():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--max-risk-share", type=float, help="Maximum changed share of matched weights (0-1)")
     parser.add_argument("--graph", type=Path, help="Check internal links and create a new local graph JSON")
@@ -331,35 +388,12 @@ def main():
                 json.dump(graphs[1], stream, sort_keys=True)
     except (OSError, ValueError, AssertionError, ET.ParseError):
         parser.error("Check UTF-8 builds, unique routes, local urlset and weights.")
-    if args.format == "sarif":
-        findings = []
-        for issue in result["regressions"]:
-            item = {
-                "ruleId": issue["code"],
-                "level": "warning",
-                "message": {"text": "Review " + issue["code"].replace("_", " ")},
-            }
-            if "file" in issue:
-                item["locations"] = [
-                    {
-                        "physicalLocation": {
-                            "artifactLocation": {"uri": quote(issue["file"])}
-                        }
-                    }
-                ]
-            findings.append(item)
-        print(
-            json.dumps(
-                {
-                    "version": "2.1.0",
-                    "runs": [
-                        {"tool": {"driver": {"name": "SerpWeft"}}, "results": findings}
-                    ],
-                }
-            )
-        )
-    else:
-        print(json.dumps(result))
+    return result, args.format
+
+
+def main():
+    result, output = analyze()
+    print(json.dumps(sarif(result) if output == "sarif" else result))
     sys.exit(int(bool(result["regressions"])))
 
 
