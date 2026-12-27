@@ -69,6 +69,10 @@ def _revision(fields):
                         or not isinstance(entry["sha256"], str)
                         or not re.fullmatch("[0-9a-f]{64}", entry["sha256"])):
                     raise ValueError
+        elif name in ("review_sha256", "rollback_of"):
+            pattern = "[a-f0-9]{64}" if name == "review_sha256" else "[a-z0-9][a-z0-9_-]{0,63}"
+            if not isinstance(value, str) or not re.fullmatch(pattern, value):
+                raise ValueError
         elif name == "commit":
             if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{7,64}", value):
                 raise ValueError
@@ -82,13 +86,14 @@ def _revision(fields):
 
 
 def save(key, site_url, page_url, deployed_on, kind="other", issue="other", *,
-         actor=None, note=None, commit=None, summary=None):
+         actor=None, note=None, commit=None, summary=None, review_sha256=None, rollback_of=None):
     if kind not in KINDS or issue not in ISSUES:
         raise ValueError
     _validate(site_url, page_url, deployed_on)
     data = json.dumps(
         {
-            **_revision({k: v for k, v in dict(actor=actor, note=note, commit=commit, summary=summary).items()
+            **_revision({k: v for k, v in dict(actor=actor, note=note, commit=commit, summary=summary,
+                                               review_sha256=review_sha256, rollback_of=rollback_of).items()
                          if v is not None}),
             "id": key,
             "kind": kind,

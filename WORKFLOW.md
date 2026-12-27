@@ -1,0 +1,39 @@
+# A release review in five steps
+
+Run `python -S scripts/shop_demo.py` from a checkout for the 100-page repair example. For an end-to-end check with a temporary release record, run `python -m unittest test_ops.Reports.test_revision_review`. Neither uses credentials.
+
+## 1. Reproduce
+
+Ask Codex or Claude Code to use seo_health_report, then preview_seo_change on a specific allowed page. Confirm intent and identify affected locales and siblings with [route evidence](ROUTES.md). Use [optional landing-page outcomes](ANALYTICS.md) only on the matching host. Keep credentials, private reports and source edits under host control.
+
+## 2. Review the exact candidate
+
+Produce two complete clean public builds. Save this example as review.json and replace the illustrative revision with the full commit from the trusted build. Paths are relative to your working directory. Never accept configuration or credentials from an untrusted PR.
+
+```json
+{"before":"old","after":"new","base":"https://example.org/","page":"https://example.org/","commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","options":{"profile":"balanced"}}
+```
+
+```sh
+serpweft-ops review review.json > evidence.json
+```
+
+The focus URL must exist in the candidate. For deletions run serpweft-verify directly. The integrated review enables internal links and balanced severity. Use profile strict for the standalone verifier default. Options also accept url-style, policy, sources, deployment, headers, redirects, sitemap, weights, max-affected and max-risk-share. Supplying a sitemap enables coverage checks. Use private [matched clicks or bulk exports](BULK.md) only on trusted machines.
+
+Exit 1 means blocking findings, 2 means invalid input. Never reuse an earlier output after a failed command. Missing HTTP or DOM captures stay visible in evidence. For redirects supply local path locations and actual target status. An unobserved destination cannot clear a removal. A clean comparison only covers the supplied snapshots.
+
+## 3. Review in the agent
+
+Set SERPWEFT_REVIEW to the absolute private path of evidence.json and SERPWEFT_COMMIT to the candidate SHA from your host. Restart the MCP and request preview_seo_change for the same page. Inspect build_review, including site-wide blockers and page-specific codes. A mismatch on that page fails validation. Other pages omit this review. Rebuild after every edit. Review does not grant write permission.
+
+## 4. Record the actual release
+
+After confirming deployment, use the [registration command](DEPLOYMENTS.md) with `--review evidence.json --commit FULL_SHA`. For a squash merge regenerate evidence from the deployed revision. The report digest covers canonical JSON and is a comparison key only. The host must ensure the supplied SHA matches its checkout. To log a rollback create a fresh deployment ID and add `--rollback-of ORIGINAL_ID` for the same page. Existing records remain readable.
+
+## 5. Measure
+
+Use the [private scheduler](MONITOR.md) or run snapshot manually. For controlled comparisons preselect a [study](MEASURE.md) and record its commit. Missing or overlapping periods need review. A rise or fall alone does not establish causality.
+
+## Compatibility
+
+Use [Action v2.0.1](https://github.com/tahaemree/serpweft-action/releases/tag/v2.0.1) pinned to `99ab1e698118362e92ff754c00f17eedb7ac44e2`. CLI review and Action can use the same input files and policy. The Action emits plain verifier JSON and SARIF. Regenerate the revision-bound review on trusted infrastructure. The MCP itself remains read-only.

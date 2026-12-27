@@ -1,5 +1,7 @@
 # SerpWeft roadmap
 
+The [v5 workflow](WORKFLOW.md) connects build evidence to a deployment digest and saved measurements. Next, validate accuracy and adoption on consented sites. Track false blocks per rule, time to first verified repair and the proportion of deployments measured at day 28.
+
 These are proposed milestones. Open an issue with a reproducible use case to help set priorities.
 
 | Focus | Acceptance criterion |
