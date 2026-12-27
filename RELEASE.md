@@ -1,3 +1,3 @@
-## Prioritize organic landing pages by value
+## Freeze study designs before deployment
 
-Run `serpweft-ops value report.json` to compare landing page changes in sessions, events and optional revenue. The [value guide](VALUE.md) covers opt-in ranking, period checks, incomplete coverage and the host-only `SERPWEFT_VALUE` setting.
+Use `serpweft-study --help` to register matched pages, a primary metric and a dated horizon in a private store. [Study guide](STUDIES.md) includes placebo windows, sensitivity, rollback links and power guidance. Relative effects in studies are fractions. Cohort output uses percentage points.
