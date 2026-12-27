@@ -15,7 +15,7 @@ from urllib.parse import quote, urlsplit
 from gsc_page import inspect_markup
 
 
-def scan(folder, base, style="file", exclude=(), cache=None):
+def scan(folder, base, style="file", exclude=(), cache=None, graph=None):
     routes = set()
     issues = {}
     shared = defaultdict(list)
@@ -66,6 +66,14 @@ def scan(folder, base, style="file", exclude=(), cache=None):
         if "json_ld_type_review" in codes:
             codes["json_ld_type_review"] = counts["untyped_json_ld"]
         codes["_meta"] = dict(report["metadata"], url=url)
+        links = codes["_meta"].pop("links", ())
+        if graph is not None:
+            graph[url] = {"sources": [], "targets": [], "broken": []}
+            for link in sorted(links):
+                if not link.startswith(base) or link == url:
+                    continue
+                if Path(urlsplit(link).path).suffix.lower() in ("", ".html", ".htm"):
+                    graph[url]["targets"].append(link)
         issues[name] = codes
         for key, text in texts.items():
             if text:
@@ -77,6 +85,20 @@ def scan(folder, base, style="file", exclude=(), cache=None):
             for name in group:
                 issues[name]["duplicate_" + key] = len(group) - 1
                 issues[name]["_meta"].setdefault("shared", {})[key] = group[0]
+    if graph is not None:
+        for source, entry in graph.items():
+            for target in entry["targets"]:
+                if target in graph:
+                    graph[target]["sources"].append(source)
+                else:
+                    entry["broken"].append(target)
+        for codes in issues.values():
+            url = codes["_meta"]["url"]
+            entry = graph[url]
+            if entry["broken"]:
+                codes["broken_internal_link"] = len(entry["broken"])
+            if url != base and not entry["sources"]:
+                codes["orphan_page"] = 1
     return issues
 
 
@@ -234,6 +256,7 @@ def impact(old, new, weights=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--graph", type=Path, help="Check internal links and create a new local graph JSON")
     parser.add_argument("--before", type=Path, required=True)
     parser.add_argument("--after", type=Path, required=True)
     parser.add_argument(
@@ -276,9 +299,10 @@ def main():
         if args.before.samefile(args.after):
             parser.error("Provide two different build directories.")
         cache = {}
+        graphs = [{}, {}] if args.graph else [None, None]
         old, new = [
-            scan(p, args.base, args.url_style, args.exclude, cache)
-            for p in (args.before, args.after)
+            scan(p, args.base, args.url_style, args.exclude, cache, graph)
+            for p, graph in zip((args.before, args.after), graphs)
         ]
         result = compare(old, new)
         result["impact"] = impact(
@@ -297,6 +321,9 @@ def main():
             )
         if args.sitemap:
             result["regressions"].extend(sitemap_issues(args.sitemap, new, args.base))
+        if args.graph:
+            with args.graph.open("x", encoding="utf8") as stream:
+                json.dump(graphs[1], stream, sort_keys=True)
     except (OSError, ValueError, AssertionError, ET.ParseError):
         parser.error("Check UTF-8 builds, unique routes, local urlset and weights.")
     if args.format == "sarif":

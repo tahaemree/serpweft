@@ -3106,6 +3106,18 @@ async def find_content_decay(site_url: str, limit: int = 10) -> dict[str, Any]:
         return _tool_error(_safe_error(exc))
 
 
+def _project_data(setting, default):
+    """Only the host can select project files, never the MCP caller."""
+    path = os.environ.get(setting)
+    if not path:
+        return default
+    with open(path, encoding="utf-8-sig") as stream:
+        data = json.load(stream)
+    if not isinstance(data, type(default)):
+        raise ValueError("Invalid local SEO data")
+    return data
+
+
 @property_tool
 async def find_internal_link_opportunities(
     site_url: str, page_url: str, existing_sources: str = "", limit: int = 10
@@ -3116,6 +3128,8 @@ async def find_internal_link_opportunities(
     try:
         windows, rows = await _web_windows(site_url, ["query", "page"], 1, limit)
         exclude = {url.strip() for url in existing_sources.splitlines()}
+        graph = _project_data("SERPWEFT_GRAPH", {})
+        exclude.update(graph.get(page_url, {}).get("sources", []))
         return _report(
             windows,
             opps.links(rows[0], page_url, exclude, limit),
@@ -3132,7 +3146,15 @@ async def _workload(site_url, service, end, limit, scope, page_prefix):
             site_url, ["query", "page"], 2, limit, service, end, scope, page_prefix
         ),
     )
-    tasks = opps.backlog(pages, queries, limit, p_dates[-1]["capped"])
+    pillars = set(_project_data("SERPWEFT_PILLARS", []))
+    tasks = opps.backlog(pages, queries, limit, p_dates[-1]["capped"], pillars)
+    graph = _project_data("SERPWEFT_GRAPH", {})
+    for task in tasks:
+        url = task["page"]
+        if url in graph:
+            sources = graph[url]["sources"]
+            task["internal_links"] = {"incoming": len(sources), "outgoing": len(graph[url]["targets"]),
+                                      "suggestions": opps.links(queries[-1], url, set(sources), 3)}
     return {
         "site_url": site_url,
         "through": end.isoformat(),

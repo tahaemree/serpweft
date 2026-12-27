@@ -185,7 +185,7 @@ def links(rows, target, excluded, limit):
     )
 
 
-def backlog(pages, queries, limit, capped):
+def backlog(pages, queries, limit, capped, pillars=()):
     """One task per page. Keep observed losses separate from unconfirmed and modeled changes."""
     previous, current = ({r["keys"][0]: r for r in period} for period in pages[-2:])
     tasks = {}
@@ -290,7 +290,7 @@ def backlog(pages, queries, limit, capped):
             item,
         )
     selected = nsmallest(
-        limit, tasks.values(), key=lambda t: (t["priority"], -t["weight"], t["page"])
+        limit, tasks.values(), key=lambda t: (t["priority"], -t["weight"], t["page"] not in pillars, t["page"])
     )
     for t in selected:
         t.pop("weight")
