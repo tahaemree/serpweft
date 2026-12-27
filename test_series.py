@@ -29,3 +29,22 @@ class Series(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await m.monitor(SITE,"test"), {7:"recorded",14:"recorded",28:"confounded"})
             self.assertEqual((await m.monitor(SITE,"test"))[7],"saved")
             self.assertEqual(api.await_count,2)
+
+    async def test_business_tasks(self):
+        from test_v530 import _sample_data
+        m = _load_module()
+        data = _sample_data()
+        site = "sc-domain:example.com"
+        data.update(site=site, order="business_context")
+        dates, pages = [], []
+        for key in ("previous","current"):
+            row = data["gsc"][key]
+            dates.append(dict(start=row["start"],end=row["end"],capped=False))
+            pages.append(row["rows"])
+            data["ga4"][key]["coverage"]["timezone"] = "America/Los_Angeles"
+        tasks = m.opps.backlog([pages[0],*pages],[[],[]],10,False)
+        enriched, status = m._business_tasks(site,{},dates,pages,tasks,data)
+        self.assertEqual(status["status"], "aligned")
+        self.assertIn("value", enriched[0])
+        data["ga4"]["current"]["coverage"]["timezone"]="UTC"
+        self.assertEqual(m._business_tasks(site,{},dates,pages,tasks,data)[1]["status"],"alignment_mismatch")

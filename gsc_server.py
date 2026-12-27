@@ -3156,7 +3156,7 @@ async def doctor(live: bool = False) -> dict[str, Any]:
         for site in ALLOWED_SITES
     ):
         issues.append("Use exact domain, URL prefix or platform property identifiers.")
-    for setting in ("SERPWEFT_GRAPH", "SERPWEFT_REVIEW", "SERPWEFT_ANALYTICS", "SERPWEFT_ROUTES", "SERPWEFT_PILLARS", "SERPWEFT_CACHE_DB"):
+    for setting in ("SERPWEFT_GRAPH", "SERPWEFT_VALUE", "SERPWEFT_REVIEW", "SERPWEFT_ANALYTICS", "SERPWEFT_ROUTES", "SERPWEFT_PILLARS", "SERPWEFT_CACHE_DB"):
         if value := os.getenv(setting):
             path = Path(value)
             if (not path.is_absolute() or path.is_symlink() or
@@ -3320,6 +3320,31 @@ async def find_internal_link_opportunities(
         return _tool_error(_safe_error(exc))
 
 
+def _business_tasks(site, scope, windows, pages, tasks, settings):
+    from gsc_value import value_report
+    if scope or settings.get("site") != site:
+        return tasks, {"status": "scope_mismatch"}
+    ga = settings["ga4"]
+    periods = {}
+    for key, dates, rows in zip(("previous", "current"), windows[-2:], pages[-2:], strict=True):
+        period = ga[key]
+        coverage = period.get("coverage")
+        if not isinstance(coverage, dict):
+            return tasks, {"status": "coverage_unknown"}
+        if (period.get("channel") != "Organic Search" or not coverage.get("timezone")
+                or any(not gsc_page.page_in_property(site, url) for url in period["pages"])):
+            return tasks, {"status": "scope_mismatch"}
+        if dates["capped"] or any(coverage.get(flag) is not False for flag in ("capped","thresholded","other")):
+            return tasks, {"status": "coverage_incomplete"}
+        periods[key] = dict(start=dates["start"], end=dates["end"], rows=rows)
+    report = value_report(dict(gsc=dict(periods, timezone="America/Los_Angeles",
+                                        coverage={"capped":False,"sampled":False}),
+                               ga4=ga, backlog=tasks, order=settings.get("order", "default")))
+    if not report["aligned"]:
+        return tasks, {"status":"alignment_mismatch","issues":[i["code"] for i in report["mismatches"]]}
+    return report["tasks"], {"status":"aligned", "ranking":report["ranking"]}
+
+
 async def _workload(site_url, service, end, limit, scope, page_prefix):
     (p_dates, pages), (q_dates, queries) = await asyncio.gather(
         _web_windows(site_url, ["page"], 3, limit, service, end, scope, page_prefix),
@@ -3329,6 +3354,11 @@ async def _workload(site_url, service, end, limit, scope, page_prefix):
     )
     pillars = set(_project_data("SERPWEFT_PILLARS", []))
     tasks = opps.backlog(pages, queries, limit, p_dates[-1]["capped"], pillars)
+    extra = {}
+    if os.getenv("SERPWEFT_VALUE"):
+        tasks, extra["business_context"] = _business_tasks(
+            site_url, scope, p_dates, pages, tasks, _project_data("SERPWEFT_VALUE", {})
+        )
     graph = _project_data("SERPWEFT_GRAPH", {})
     for task in tasks:
         url = task["page"]
@@ -3342,6 +3372,7 @@ async def _workload(site_url, service, end, limit, scope, page_prefix):
         "page_windows": p_dates,
         "query_windows": q_dates,
         "tasks": tasks,
+        **extra,
         "note": "Investigation order only. Missing rows and CTR gaps are not verified losses. Never edit from this list alone.",
     }
 
