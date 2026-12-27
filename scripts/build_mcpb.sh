@@ -17,7 +17,7 @@ fi
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 
-cp manifest.json pyproject.toml uv.lock gsc_server.py gsc_auth.py gsc_page.py gsc_verify.py gsc_opportunities.py gsc_deployment.py gsc_ops.py gsc_capture.py gsc_value.py gsc_study.py gsc_portfolio.py gsc_experiments.py README.md LICENSE "$stage/"
+cp manifest.json pyproject.toml uv.lock gsc_server.py gsc_auth.py gsc_page.py gsc_verify.py gsc_opportunities.py gsc_deployment.py gsc_ops.py gsc_capture.py gsc_value.py gsc_study.py gsc_portfolio.py gsc_frameworks.py gsc_experiments.py README.md LICENSE "$stage/"
 cp assets/logo.png "$stage/icon.png"
 cp README.tr.md SECURITY.md "$stage/"
 

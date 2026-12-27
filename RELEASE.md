@@ -1,3 +1,3 @@
-## Review portfolio trends and provider budgets
+## Identify shared layouts before editing a page
 
-Use `serpweft-ops portfolio FILE` for one property or `serpweft-ops sites FILE` for a compact list of properties belonging to one client. [Portfolio guide](PORTFOLIO.md) covers revisions, alerts, declared provider costs, provenance and policy violations. These reports never initiate paid requests.
+`serpweft-ops frameworks project.json` combines tracked files, explicit manifests and optional bounded snippets across seven frameworks. [Mapping guide](FRAMEWORKS.md) describes candidate confidence and shared layouts. Load the result via `SERPWEFT_ROUTES` to surface sibling checks in preview.

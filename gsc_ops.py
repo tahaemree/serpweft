@@ -440,7 +440,12 @@ def run_sites(data):
     return sites(data)
 
 
-COMMANDS = {"sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
+def run_frameworks(data):
+    from gsc_frameworks import frameworks
+    return frameworks(data)
+
+
+COMMANDS = {"frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
 
 
 def main():
