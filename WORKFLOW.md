@@ -36,4 +36,4 @@ Use the [private scheduler](MONITOR.md) or run snapshot manually. For controlled
 
 ## Compatibility
 
-Use [Action v2.0.1](https://github.com/tahaemree/serpweft-action/releases/tag/v2.0.1) pinned to `99ab1e698118362e92ff754c00f17eedb7ac44e2`. CLI review and Action can use the same input files and policy. The Action emits plain verifier JSON and SARIF. Regenerate the revision-bound review on trusted infrastructure. The MCP itself remains read-only.
+Use [Action v2.1.0](https://github.com/tahaemree/serpweft-action/releases/tag/v2.1.0) pinned to `76d46659f7f3aeb4352bc09a312ba22206920170`. CLI review and Action can use the same input files and policy. The Action emits plain verifier JSON and SARIF. Regenerate the revision-bound review on trusted infrastructure. The MCP itself remains read-only.
