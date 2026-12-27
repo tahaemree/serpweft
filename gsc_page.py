@@ -203,6 +203,7 @@ class _Page(HTMLParser):
         self.robots = []
         self.refresh = []
         self.links = set()
+        self.followed = set()
         self.lines = {}
         self.outside_head = False
         self.bad_head = False
@@ -238,6 +239,8 @@ class _Page(HTMLParser):
             self.alternates.append((a["hreflang"].lower(), a.get("href", "").strip()))
         if tag == "a" and a.get("href"):
             self.links.add(a["href"])
+            if not {"nofollow","ugc","sponsored"}.intersection(a.get("rel","").lower().split()):
+                self.followed.add(a["href"])
         if tag == "meta":
             name = a.get("name", "").lower()
             content = a.get("content", "").strip()
@@ -498,14 +501,20 @@ def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=Fals
             "snippet_only": page.product_snippet_only_count,
         }
         metadata["links"] = set()
+        followed=set()
+        metadata["parameterized"]=0
         for href in page.links:
             try:
                 link = urlsplit(urljoin(urljoin(norm_page_url, page.base or ""), href))
-                metadata["links"].add(
-                    normalize_url(link._replace(query="", fragment="").geturl())
-                )
+                normalized=normalize_url(link._replace(query="", fragment="").geturl())
+                metadata["links"].add(normalized)
+                if href in page.followed:
+                    followed.add(normalized)
+                if link.query:
+                    metadata["parameterized"]+=1
             except ValueError:
                 continue
+        metadata["nofollow"]=sorted(metadata["links"]-followed)
     return {
         **({"lines": page.lines} if full_metadata else {}),
         **({"metadata": metadata} if include_metadata else {}),

@@ -480,7 +480,40 @@ def run_provider(data):
     return provider(data)
 
 
-COMMANDS = {"provider":run_provider, "watch":run_watch, "workspace": run_workspace, "visibility": run_visibility, "competition": run_competition, "performance": run_performance, "frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
+def network(data):
+    from collections import deque
+    from gsc_page import page_in_property
+    from gsc_opportunities import links
+    graph,site,start=data["graph"],data["site_url"],data["start"]
+    if start not in graph or not all(page_in_property(site,url) for url in graph):
+        raise ValueError("Check graph scope")
+    depth={start:0}
+    queue=deque([start])
+    incoming={url:set() for url in graph}
+    edges={}
+    for url,entry in graph.items():
+        edges[url]=set(entry["targets"]).intersection(graph)-set(entry.get("nofollow",[]))
+        for target in edges[url]:
+            incoming[target].add(url)
+    while queue:
+        url=queue.popleft()
+        for target in sorted(edges[url]):
+            if target not in depth:
+                depth[target]=depth[url]+1
+                queue.append(target)
+    pages=[dict(url=url,depth=depth.get(url),incoming=len(incoming[url])) for url in sorted(graph)]
+    target=data.get("target",start)
+    rows=data.get("rows",[])
+    if target not in graph or any(row["keys"][1] not in graph for row in rows):
+        raise ValueError("Queries outside graph")
+    suggestions=links(rows,target,incoming[target],10)
+    known={row["keys"][0].casefold().strip() for row in rows}
+    gaps=sorted({term.strip() for term in data.get("competitor_queries",[]) if term.strip() and term.strip().casefold() not in known})
+    return dict(pages=pages,unreached=len(graph)-len(depth),suggestions=suggestions,
+                potential_gaps=gaps[:50],gap_count=len(gaps))
+
+
+COMMANDS = {"network":network, "provider":run_provider, "watch":run_watch, "workspace": run_workspace, "visibility": run_visibility, "competition": run_competition, "performance": run_performance, "frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
 
 
 def main():

@@ -1,3 +1,3 @@
-## Reuse verified page parses between builds
+## Map internal authority and find content gaps
 
-Use --parse-cache /private/site.json outside both snapshots. Reuse is keyed by parser revision, normalized URL and content digest. Site-wide checks still run. See VALIDATION.md for cold and warm parity measurements.
+serpweft-ops network measures click depth, poorly linked pages and query overlap. Graph export distinguishes nofollow hints and counts parameterized links without disclosing query values. Sitemap coverage excludes blocked and ambiguous routes.

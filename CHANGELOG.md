@@ -1,3 +1,9 @@
+# SerpWeft 6.6.0
+
+## Map internal authority and find content gaps
+
+serpweft-ops network measures click depth, poorly linked pages and query overlap. Graph export distinguishes nofollow hints and counts parameterized links without disclosing query values. Sitemap coverage excludes blocked and ambiguous routes.
+
 # SerpWeft 6.5.0
 
 ## Reuse verified page parses between builds
