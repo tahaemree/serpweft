@@ -3531,6 +3531,43 @@ async def preview_seo_change(
     }
 
 
+async def export_weights(site, base, build, style, output):
+    """Export aggregate page clicks locally, never query text or credentials."""
+    from pathlib import Path
+    from gsc_verify import scan
+
+    if site not in ALLOWED_SITES or not base.endswith("/") or not gsc_page.page_in_property(site, base):
+        raise ValueError("Check site and base")
+    pages = scan(Path(build), base, style)
+    routes = {item["_meta"]["url"]: name for name, item in pages.items()}
+    service = await asyncio.to_thread(get_gsc_service)
+    end = datetime.fromisoformat(await _required_date(service, site)).date()
+    body = {"startDate": (end - timedelta(days=27)).isoformat(), "endDate": end.isoformat(),
+            "dimensions": ["page"], "type": "web", "dataState": "final", "rowLimit": 25000}
+    weights = Counter()
+    missed = total = unmatched = 0
+    for start in range(0, 100000, 25000):
+        response = await _final_window(service, site, dict(body, startRow=start))
+        rows = response.get("rows", [])
+        for row in rows:
+            clicks = int(row["clicks"])
+            total += clicks
+            name = routes.get(row["keys"][0])
+            if name:
+                weights[name] += clicks
+            else:
+                unmatched += 1
+                missed += clicks
+        if len(rows) < 25000:
+            break
+    if not sum(weights.values()):
+        raise ValueError("No matched clicks")
+    with open(output, "x", encoding="utf8", opener=lambda p, flags: os.open(p, flags, 0o600)) as out:
+        json.dump(weights, out, sort_keys=True)
+    return {"through": body["endDate"], "matched_files": len(weights), "unmatched_rows": unmatched,
+            "unmatched_clicks": missed, "returned_clicks": total, "capped": len(rows) == 25000}
+
+
 def main():
     logging.disable(
         logging.CRITICAL
@@ -3561,7 +3598,18 @@ def main():
     snapshot.add_argument("--id", required=True)
     snapshot.add_argument("--site", required=True)
     snapshot.add_argument("--days", type=int, choices=(7, 14, 28), default=28)
+    weights = cmds.add_parser("weights", help="Export final web clicks by build path")
+    for field in ("site", "base", "build", "output"):
+        weights.add_argument("--" + field, required=True)
+    weights.add_argument("--url-style", choices=("file", "strip-html", "directory"), default="file")
     args = parser.parse_args()
+    if args.command == "weights":
+        try:
+            print(json.dumps(asyncio.run(export_weights(
+                args.site, args.base, args.build, args.url_style, args.output))))
+        except Exception:
+            parser.error("Check property access, final dates, matching routes, positive clicks and a fresh output path.")
+        return
     if args.command == "snapshot":
         report = asyncio.run(track_seo_experiment(args.site, args.id, args.days))
         if isinstance(report, CallToolResult):

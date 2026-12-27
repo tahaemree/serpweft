@@ -1,6 +1,6 @@
-![SerpWeft](https://raw.githubusercontent.com/tahaemree/serpweft/v3.2.0/assets/banner.png)
+![SerpWeft](https://raw.githubusercontent.com/tahaemree/serpweft/v3.3.0/assets/banner.png)
 
-[English](README.md) · [GitHub Release](https://github.com/tahaemree/serpweft/releases/tag/v3.2.0) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
+[English](README.md) · [GitHub Release](https://github.com/tahaemree/serpweft/releases/tag/v3.3.0) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
 
 **SerpWeft**, Codex ve Claude Code’un Google Search Console verilerinden yola çıkarak SEO sorunlarını araştırmasını ve değişiklikleri doğrulamasını sağlar. Sunucu yalnızca izin verdiğiniz mülkleri okur. Kaynak kodu düzenleme yetkisi ajanın çalıştığı projede kalır.
 
@@ -9,14 +9,14 @@
 [uv](https://docs.astral.sh/uv/) kuruluysa aşağıdaki komut sürüm paketini indirip yerel yapılandırmayı denetler. Google hesabına bağlanmaz. İlk çalıştırmada profil ve mülk eksikliği beklenir.
 
 ```sh
-uvx --from https://github.com/tahaemree/serpweft/releases/download/v3.2.0/serpweft-3.2.0-py3-none-any.whl serpweft doctor
+uvx --from https://github.com/tahaemree/serpweft/releases/download/v3.3.0/serpweft-3.3.0-py3-none-any.whl serpweft doctor
 ```
 
 [Kurulum ve yetkilendirme](#windows-kurulumu) · [Claude](#claude) · [Codex](#codex) · [Örnek çıktı](examples/site-report.json)
 
 > /tr/ altındaki mobil trafik düşüşünü araştır. Eksik satırları kayıp sayma. Ortak şablonu değiştirmeden önce etkilenen rotaları ve geri alma planını göster. Sonra iki derlemeyi karşılaştır.
 
-![SerpWeft offline example](https://raw.githubusercontent.com/tahaemree/serpweft/v3.2.0/assets/review.png)
+![SerpWeft offline example](https://raw.githubusercontent.com/tahaemree/serpweft/v3.3.0/assets/review.png)
 
 ## Beş adımda SEO çalışması
 
@@ -55,7 +55,7 @@ MCP istemcilerini yeniden başlatın. Eski metin ayrıştırıcılarında yapıl
 3. Git ve [uv](https://docs.astral.sh/uv/getting-started/installation/) kuruluysa PowerShell’de aşağıdaki komutları çalıştır. Örnekteki dosya yolunu değiştir.
 
 ```powershell
-git clone --branch v3.2.0 https://github.com/tahaemree/serpweft.git
+git clone --branch v3.3.0 https://github.com/tahaemree/serpweft.git
 Set-Location serpweft
 uv sync --locked --no-dev --no-editable
 .\.venv\Scripts\serpweft.exe login --profile seo --client "C:\Ozel\client.json"
@@ -142,7 +142,7 @@ HTML kontrolü sayfa açmaz. `include_metadata=true` ile JSON-LD türleri, başl
 
 ### 1.x sürümünden geçiş
 
-Proje klasöründe kaydedilmemiş değişiklik olmadığını kontrol et. `git fetch origin --tags`, `git switch --detach v3.2.0`, ardından `uv sync --locked --no-dev --no-editable --reinstall-package serpweft` çalıştır. Aynı profil ve program yolunu koruyarak MCP istemcisini yeniden başlat.
+Proje klasöründe kaydedilmemiş değişiklik olmadığını kontrol et. `git fetch origin --tags`, `git switch --detach v3.3.0`, ardından `uv sync --locked --no-dev --no-editable --reinstall-package serpweft` çalıştır. Aynı profil ve program yolunu koruyarak MCP istemcisini yeniden başlat.
 
 ## Yetkiler ve sorun giderme
 
@@ -155,23 +155,23 @@ Proje klasöründe kaydedilmemiş değişiklik olmadığını kontrol et. `git f
 
 [Tüm araçlar ve doğrulama komutları](README.md) · [Güvenlik modeli](SECURITY.md)
 
-## 3.2.0 geçişi
+## 3.3.0 geçişi
 
 - Eski sürümden geçerken yeni depoyu ayrı klasöre kurun. İstemcide eski sunucunun komut yolunu değiştirin. Aynı sunucuyu iki kez başlatmayın. Önceki kasa profili, GSC değişkenleri ve `gsc-readonly` ile `gsc-verify` komutları çalışmaya devam eder.
-- Claude Desktop için uv ve yerel kasa profili gerekir. [Sürüm dosyalarından](https://github.com/tahaemree/serpweft/releases/tag/v3.2.0) .mcpb paketini seçin. Docker için indirilen arşivi `docker load -i serpweft-docker.tar.gz` ile yükleyin. Servis hesabını salt okunur bağlayın.
+- Claude Desktop için uv ve yerel kasa profili gerekir. [Sürüm dosyalarından](https://github.com/tahaemree/serpweft/releases/tag/v3.3.0) .mcpb paketini seçin. Docker için indirilen arşivi `docker load -i serpweft-docker.tar.gz` ile yükleyin. Servis hesabını salt okunur bağlayın.
 - `return_limit=20` sıralamadan sonra ajan çıktısını sınırlar. `row_limit` API sorgusunu sınırlar. Güven hesabı eşleşen sorguların **net** kaybını dikkate alır. plan_page_fix için `include_ai=true` 18 Mayıs 2026 sonrasındaki AI gösterim payını karşılaştırır. 10 puanlık fark inceleme gerektirir. `history_days` 7, 14 veya 28 olabilir. `confounded_by` çakışan yayınları gösterir. `pre_trend=true` bir ek dönem sorgular.
 - `GSC_MAX_SESSION_CALLS` bir süreçteki API denemelerini sınırlar. Varsayılan 0 sınırsızdır. `doctor` ile kullanımı kontrol edin.
 - `serpweft-verify` için `--format sarif` veya `--weights weights.json` kullanabilirsiniz. Ağırlıklar göreli HTML dosyalarına atanır. Örneğin `{"index.html":9,"blog/index.html":1}`. `at_risk_share` değişen dosyaların toplam ağırlık içindeki payıdır. Trafik tahmini değildir.
 
 ```sh
-docker run --rm -i --mount type=bind,src=/absolute/private/sa.json,dst=/run/sa.json,readonly -e GSC_CREDENTIALS_PATH=/run/sa.json -e GSC_ALLOWED_SITES=sc-domain:example.com ghcr.io/tahaemree/serpweft:v3.2.0
+docker run --rm -i --mount type=bind,src=/absolute/private/sa.json,dst=/run/sa.json,readonly -e GSC_CREDENTIALS_PATH=/run/sa.json -e GSC_ALLOWED_SITES=sc-domain:example.com ghcr.io/tahaemree/serpweft:v3.3.0
 ```
 
 [seo-fix](skills/seo-fix/SKILL.md) · [indexing-audit](skills/indexing-audit/SKILL.md) · [content-opportunities](skills/content-opportunities/SKILL.md) · [cannibalization-check](skills/cannibalization-check/SKILL.md) · [seo-weekly-report](skills/seo-weekly-report/SKILL.md)
 
 ## Sürüm notları
 
-[3.2.0 · SerpWeft](RELEASE.md)
+[3.3.0 · SerpWeft](RELEASE.md)
 
 ### Yayımlanmamış
 
@@ -192,7 +192,7 @@ PR işinde iki statik derleme oluşturduktan sonra aşağıdaki adımı Python 3
 [SerpWeft SEO Review](https://github.com/tahaemree/serpweft-action) ayrıca JSON, SARIF, iş özeti ve yalnızca uyarı modu sunar. Depoya gömülü Action da kullanılabilir.
 
 ```yaml
-- uses: tahaemree/serpweft@v3.2.0
+- uses: tahaemree/serpweft@v3.3.0
   with:
     base: https://example.org/
     before: build-main
@@ -250,3 +250,7 @@ Başlık, açıklama ve H1 listelerinin tamamı karşılaştırılır. Önizleme
 ### İç bağlantılar
 
 Tam site çıktılarında `--graph candidate.json` ile kırık ve bağlantısız sayfaları denetleyin. `SERPWEFT_GRAPH` bu dosyayı, `SERPWEFT_PILLARS` eşit öncelikte öne alınacak URL listesinin JSON dosyasını gösterir. Kısmi dışa aktarımlar yanlış alarm üretebilir.
+
+### Trafiğe göre değişiklik denetimi
+
+`serpweft weights --site sc-domain:example.org --base https://example.org/ --build old --output private.json` ile son 28 kesinleşmiş günün ağırlıklarını çıkarın. Denetleyicide `--weights private.json --max-risk-share 0.2` kullanın. Pay yalnızca eşleşen tıklamaları kapsar. Dosyayı paylaşmayın.
