@@ -18,7 +18,7 @@ Deployment history is opt-in. Give each project its own trusted, private GSC_EXP
 
 ## Reporting
 
-Use [private vulnerability reporting](https://github.com/tahaemree/serpweft/security/advisories/new). Include the version, platform, expected behavior and a minimal synthetic example. Use the current 4.x series for new installations. Keep weight maps, history snapshots and SARIF containing private paths out of public logs. Snapshots may also contain aggregate impression, CTR and relative click changes.
+Use [private vulnerability reporting](https://github.com/tahaemree/serpweft/security/advisories/new). Include the version, platform, expected behavior and a minimal synthetic example. Use the latest supported stable release for new installations. Keep weight maps, history snapshots and SARIF containing private paths out of public logs. Snapshots may also contain aggregate impression, CTR and relative click changes.
 
 ## Local analytics data
 

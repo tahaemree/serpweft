@@ -1,3 +1,3 @@
-## Check effective crawl rules and redirect destinations
+## Validate route identities and bound agent responses
 
-Inspect [deployment captures](DEPLOYMENT_CHECKS.md) using route-specific Googlebot rules. Repeated robots headers, invalid renders and the final DOM of a redirect now affect the result. Recheck existing exceptions against the new findings.
+[Validation guide](VALIDATION.md) covers alternate URLs, Product offer changes, SARIF source paths and `--entrypoint` for builds with multiple roots. Set `data_state="final"` on `compare_search_periods` for settled comparisons. A null advanced row limit now returns at most 100 rows.

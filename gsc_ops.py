@@ -393,6 +393,10 @@ def review(data):
     options.update({k:data[k] for k in ("base","before","after")})
     with TemporaryDirectory() as tmp:
         args = ["--"+k+"="+str(v) for k,v in options.items()]
+        entries = data.get("entrypoints", [])
+        if not isinstance(entries, list) or any(not isinstance(url, str) for url in entries):
+            raise ValueError
+        args.extend("--entrypoint="+url for url in entries)
         args.append("--graph="+str(Path(tmp)/"graph.json"))
         if "sitemap" in options:
             args.append("--sitemap-coverage")
