@@ -314,3 +314,7 @@ BigQuery CSV çıktısını `serpweft-ops bulk bulk.json` ile işleyin. `weights
 ### From pull request to measured deployment
 
 `serpweft-ops review` ile tam commit ve sayfa adresini doğrulayın. MCP önizlemesinde derleme kanıtını okuyun. `record --review` ile rapor özetini saklayın, geri alımları `--rollback-of` ile ilişkilendirin. Eski kayıtlar geçerlidir.
+
+### main dalındaki ek bağlantı kontrolü
+
+v5.0.0 etiketinden sonra kaynak depoya eklendi. `python -S scripts/link_review.py --before old --after new --base https://example.org/` ile bağlantı veren sayfa sayısındaki düşüşleri görün. `--fragments` yeni kırık bölüm hedeflerini, `--minimum minimum.json` kritik adreslerin alt sınırını denetler. Örnek dosya `{"https://example.org/product.html":2}`. Bu iki isteğe bağlı denetim başarısız olursa çıkış kodu 1 olur.
