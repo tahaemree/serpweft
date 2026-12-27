@@ -1,3 +1,7 @@
+# SerpWeft 3.4.0
+
+Advanced and AI grouped reports default to 100 displayed rows. Set `output=tsv` for `rows_tsv` or increase `return_limit` up to 25000. Advanced reports support `max_pages` (1–4), `aggregation_type`, `hour`, `searchAppearance` and `brandedClassification` subject to property and API support. Display truncation is separate from Google pagination. Dates default to Pacific time. Positive `position_delta` means improvement, with period one treated as current. Legacy fields retain their original signs. Set `SERPWEFT_INSPECTION_BUDGET` for a local session cap and optionally `SERPWEFT_CACHE_DB` for final window reuse. Read SECURITY.md before enabling plaintext storage.
+
 # SerpWeft 3.3.0
 
 On a trusted machine run `serpweft weights --site sc-domain:example.org --base https://example.org/ --build old --output private.json`. Use matching `--url-style` values. Pass `--weights private.json --max-risk-share 0.2` to serpweft-verify. The share covers changed SEO signals among matched clicks from the last 28 settled days. It does not predict lost clicks. Review unmatched counts and the 100k cap. Google may omit rows. Keep weights out of Git and untrusted jobs.
