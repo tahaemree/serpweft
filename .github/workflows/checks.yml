@@ -38,6 +38,11 @@ jobs:
           base: https://example.org/
           sitemap: new/sitemap.xml
           max-affected: '0'
+      - uses: tahaemree/serpweft-action@13d1ad2fbd26514692805e0c117ab0ec6c1d8f71 # v1.0.0
+        with:
+          before: old
+          after: new
+          base: https://example.org/
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -84,3 +89,40 @@ jobs:
           uv run --no-sync python -c "import json,pathlib,subprocess,sys;
           assert json.loads(subprocess.check_output([sys.executable,'scripts/demo.py'])) ==
           json.loads(pathlib.Path('examples/site-report.json').read_text())"
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: "0.13.14"
+          python-version: "3.13"
+      - run: python scripts/prepare_release.py check
+      - run: uv build
+      - name: Install wheel outside the source tree
+        run: |
+          uv venv .wheel
+          uv pip install --python .wheel/bin/python --no-deps dist/*.whl
+          uv pip install --python .wheel/bin/python --require-hashes -r requirements.txt
+          uv pip check --python .wheel/bin/python
+          .wheel/bin/serpweft --help
+          .wheel/bin/serpweft-verify --help
+      - name: Rehearse a patch release on the disposable checkout
+        run: |
+          echo 'Test release' > /tmp/notes.md
+          python scripts/prepare_release.py patch --notes /tmp/notes.md
+          python scripts/prepare_release.py check
+          uv lock --check
+  quality:
+    name: SerpWeft quality
+    if: always()
+    needs: [docker, audit, test, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ',') }}
+        run: test "$RESULTS" = 'success,success,success,success'

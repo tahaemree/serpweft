@@ -30,6 +30,7 @@ jobs:
           python-version: "3.13"
       - name: Check version and run tests
         run: |
+          python scripts/prepare_release.py check
           python -c 'import tomllib,os; assert "v"+tomllib.load(open("pyproject.toml","rb"))["project"]["version"]==os.environ["GITHUB_REF_NAME"]'
           uv sync --locked --no-dev --no-editable
           uv run --no-sync python -m unittest -q

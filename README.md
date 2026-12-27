@@ -170,6 +170,8 @@ Use a private GSC_EXPERIMENTS_DIR. Append `--kind title --issue ctr` to record. 
 
 In a pull_request job after producing two public builds, use the offline action below with Python 3.11+ and Bash. Pin a reviewed commit for production. CLI equivalents --sitemap and --max-affected are optional. Supply one matching UTF-8 urlset, no indexes or remote fetch. Impact counts changed SEO findings and metadata summaries, not every HTML change. Exit 1 requires review, 2 means invalid input.
 
+[SerpWeft SEO Review](https://github.com/tahaemree/serpweft-action) also provides JSON, SARIF, a job summary and advisory mode. The original embedded Action remains available.
+
 ```yaml
 - uses: tahaemree/serpweft@v3.1.0
   with:
