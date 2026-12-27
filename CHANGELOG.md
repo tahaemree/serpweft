@@ -1,3 +1,9 @@
+# SerpWeft 6.3.0
+
+## Monitor published pages at two checkpoints
+
+Run serpweft-ops watch on approved HTTPS pages at 15 minutes and 24 hours. Includes a scheduler helper, explicit request ceiling and incident deduplication. See MONITOR.md.
+
 # SerpWeft 6.2.0
 
 ## Estimate changed template exposure before merging

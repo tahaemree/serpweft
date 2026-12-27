@@ -44,3 +44,21 @@ class Impact(unittest.TestCase):
         data["changed_files"]=["../outside"]
         with self.assertRaises(ValueError):
             workspace(data)
+
+class Watch(unittest.TestCase):
+    def test_watch(self):
+        import os
+        from unittest.mock import patch
+        from datetime import datetime,timezone,timedelta
+        from gsc_live import watch
+        now=datetime.now(timezone.utc)
+        data=dict(commit="b"*40,published_at=now.isoformat(),budget=1,pages=[dict(url="https://example.org/",canonical=None,indexable=True)])
+        with patch.dict(os.environ,SERPWEFT_WATCH_HOSTS="example.org"),patch("gsc_live.request",return_value=(503,{},"")) as req:
+            self.assertEqual(watch(data,now)["requests"],0)
+            data["previous"]=watch(data,now+timedelta(minutes=16))
+            self.assertEqual(data["previous"]["new_alerts"],["0:http_503"])
+            self.assertFalse(watch(data,now+timedelta(days=1))["new_alerts"])
+            self.assertEqual(req.call_count,2)
+            data["pages"][0]["url"]="https://other.example/"
+            with self.assertRaises(ValueError):
+                watch(data,now)
