@@ -3741,6 +3741,7 @@ async def preview_seo_change(
                 "status": "checked",
                 "days": history_days,
                 "matched": recent["matched"],
+                "lessons": recent.get("lessons"),
                 "same_page": [r["id"] for r in exact["records"]],
                 "prior_declines": list(
                     dict.fromkeys(

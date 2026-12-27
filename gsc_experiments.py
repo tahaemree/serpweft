@@ -208,11 +208,68 @@ def _records(site):
     return sorted(rows, key=lambda r: (r["deployed_on"], r["id"]), reverse=True)
 
 
+def lessons(site, page, kind, days=28, records=None, results=None):
+    """Summarize nearby pages, keeping ambiguous measurements separate."""
+    from statistics import median
+    from urllib.parse import urlsplit
+    def section(url):
+        parsed = urlsplit(url)
+        return parsed.netloc, parsed.path.strip("/").partition("/")[0]
+
+    if not page_in_property(site,page) or kind not in KINDS or days not in (7,14,28):
+        raise ValueError("Invalid study scope")
+    rows = _records(site) if records is None else records
+    if any(r["site_url"] != site for r in rows):
+        raise ValueError("Mixed study scope")
+    related = [r for r in rows if r["kind"]==kind and section(r["page_url"])==section(page)]
+    rolled = {r.get("rollback_of") for r in rows if r.get("rollback_of")}
+    excluded = {"rollback":0,"overlap":0,"unmeasured":0,"invalid":0}
+    deltas=[]
+    declines=[]
+    relative=[]
+    uncertain=0
+    cache={} if results is None else results
+    for row in related[:50]:
+        key=row["id"]
+        if row.get("rollback_of") or key in rolled:
+            excluded["rollback"]+=1
+            continue
+        day=date.fromisoformat(row["deployed_on"])
+        if any(other["id"]!=key and (other["page_url"]==row["page_url"] or "template" in (kind,other["kind"]))
+               and abs((date.fromisoformat(other["deployed_on"])-day).days)<=days for other in rows):
+            excluded["overlap"]+=1
+            continue
+        try:
+            if key not in cache:
+                cache[key]=outcome(row,days)
+            obs=cache[key]
+        except (ValueError,OSError,RecursionError):
+            excluded["invalid"]+=1
+            continue
+        if obs["status"] in ("invalid","unmeasured"):
+            excluded[obs["status"]]+=1
+            continue
+        deltas.append(obs["click_delta"])
+        uncertain+=int(obs["ctr_uncertain"])
+        if obs.get("page_minus_rest_pp") is not None:
+            relative.append(obs["page_minus_rest_pp"])
+        if obs["click_delta"]<0:
+            declines.append(key)
+    return dict(days=days, matched=len(related), truncated=len(related)>50, measured=len(deltas),
+                excluded=excluded, prior_declines=declines[:10], uncertain_ctr=uncertain,
+                median_click_delta=median(deltas) if deltas else None,
+                relative_count=len(relative), median_page_minus_rest_pp=median(relative) if relative else None,
+                advice="review_declines" if declines else "insufficient_history" if len(deltas)<3 else "inspect_comparables",
+                causal=False)
+
+
 def preview_history(site, page, kind, days):
     records = _records(site)
     results = {}
-    return (history(site, None, kind, days, 10, records, results),
-            history(site, page, None, days, 50, records, results))
+    recent = history(site, None, kind, days, 10, records, results)
+    exact = history(site, page, None, days, 50, records, results)
+    recent["lessons"] = lessons(site,page,kind,days,records,results)
+    return recent, exact
 
 
 def history(site, page, kind, days, limit, records=None, results=None):

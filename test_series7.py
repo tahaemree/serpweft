@@ -139,3 +139,19 @@ class Network(unittest.TestCase):
         data["graph"][a]["targets"]=[b]
         self.assertFalse(network(data)["suggestions"])
         self.assertEqual(network(data)["unreached"],0)
+
+class Learning(unittest.TestCase):
+    def test_confounded(self):
+        from gsc_experiments import lessons
+        page="https://example.org/product/1"
+        site="sc-domain:example.org"
+        rows=[dict(id=str(i),kind="title",page_url=page,site_url=site,deployed_on="2025-"+month+"-01")
+              for i,month in enumerate(["01","01","03","05"])]
+        rows[3]["rollback_of"]="old"
+        obs={"2":dict(status="down",click_delta=-4,ctr_uncertain=True,page_minus_rest_pp=2)}
+        report=lessons(site,page,"title",28,rows,obs)
+        self.assertEqual(report["excluded"]["overlap"],2)
+        self.assertEqual(report["excluded"]["rollback"],1)
+        self.assertEqual(report["median_click_delta"],-4)
+        self.assertEqual(report["median_page_minus_rest_pp"],2)
+        self.assertEqual(report["prior_declines"],["2"])

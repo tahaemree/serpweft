@@ -513,7 +513,12 @@ def network(data):
                 potential_gaps=gaps[:50],gap_count=len(gaps))
 
 
-COMMANDS = {"network":network, "provider":run_provider, "watch":run_watch, "workspace": run_workspace, "visibility": run_visibility, "competition": run_competition, "performance": run_performance, "frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
+def run_lessons(data):
+    from gsc_experiments import lessons
+    return lessons(data["site_url"],data["page"],data["kind"],data.get("days",28))
+
+
+COMMANDS = {"lessons":run_lessons, "network":network, "provider":run_provider, "watch":run_watch, "workspace": run_workspace, "visibility": run_visibility, "competition": run_competition, "performance": run_performance, "frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
 
 
 def main():
