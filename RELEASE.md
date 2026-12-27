@@ -1,3 +1,3 @@
-## Compare growth and absolute click effects
+## Check effective crawl rules and redirect destinations
 
-`serpweft-ops cohort study.json` now defaults to paired growth differences in percentage points. Predeclare `primary_metric` before publication. Both paired intervals and exclusion counts are in the [measurement guide](MEASURE.md). Use `decision` to withhold a recommendation when the result is sensitive to scale.
+Inspect [deployment captures](DEPLOYMENT_CHECKS.md) using route-specific Googlebot rules. Repeated robots headers, invalid renders and the final DOM of a redirect now affect the result. Recheck existing exceptions against the new findings.
