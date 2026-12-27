@@ -105,3 +105,26 @@ class Offline(unittest.TestCase):
     def test_cycle(self):
         self.build(index="Home", a='<a href="/b.html">', b='<a href="/a.html">')
         self.assertIn("unreachable_page", scan(self.root, BASE, graph={})["a.html"])
+
+    def test_artifacts(self):
+        import gsc_deployment as d
+        from types import SimpleNamespace
+        old = self.build(old="old")
+        (self.root/"old.html").unlink()
+        new = self.build(index="new")
+        path = self.root/"evidence.json"
+        args = SimpleNamespace(before=self.root, after=self.root, deployment=path, redirects=None, headers=None)
+        for target, expected in [("/", []), ("/lost", ["removed_page","redirect_bad_target"])]:
+            path.write_text(json.dumps({"/old.html":{"status":301,"location":target},"/":{"status":200}}))
+            result = compare(old,new)
+            d.check(args,result,old,new)
+            self.assertEqual([x["code"] for x in result["regressions"] if x.get("file")=="old.html"], expected)
+        path.write_text(json.dumps({"/":{"html":"<meta name=robots content=noindex>"}}))
+        args.redirects = self.root/"_redirects"
+        args.redirects.write_text("/a /b 301\n/b /a 301")
+        result = compare(new,new)
+        d.check(args,result,new,new)
+        self.assertTrue({"redirect_loop","render_noindex"} <= {x["code"] for x in result["regressions"]})
+        pages = self.build(index='<script type="application/ld+json">{"@type":"Product","offers":{}}</script>')
+        self.assertIn("product_image_missing", pages["index.html"])
+        self.assertIn("product_price_missing", pages["index.html"])
