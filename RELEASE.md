@@ -1,1 +1,1 @@
-Use `serpweft-ops analytics ga.json` for local GA4 aggregates or `analytics-live` with a separate read-only service account. See [analytics setup](ANALYTICS.md). Set `SERPWEFT_ANALYTICS` to the saved report to add landing page context in preview. No GSC credentials or query-level attribution are used.
+Run `serpweft-ops bulk bulk.json` against a [BigQuery CSV export](BULK.md) or set `weights --coverage --requests 4` to budget page reads. Both paths feed the same verifier.

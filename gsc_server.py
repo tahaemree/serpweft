@@ -3745,7 +3745,7 @@ async def preview_seo_change(
     }
 
 
-async def export_weights(site, base, build, style, output, coverage=False):
+async def export_weights(site, base, build, style, output, coverage=False, requests=4):
     """Export aggregate page clicks locally, never query text or credentials."""
     from pathlib import Path
     from gsc_verify import scan
@@ -3761,7 +3761,7 @@ async def export_weights(site, base, build, style, output, coverage=False):
             "dimensions": ["page"], "type": "web", "dataState": "final", "rowLimit": 25000}
     weights = Counter()
     missed = total = unmatched = 0
-    for start in range(0, 100000, 25000):
+    for start in range(0, requests * 25000, 25000):
         response = await _final_window(service, site, dict(body, startRow=start))
         rows = response.get("rows", [])
         for row in rows:
@@ -3777,7 +3777,8 @@ async def export_weights(site, base, build, style, output, coverage=False):
             break
     if not sum(weights.values()):
         raise ValueError("No matched clicks")
-    summary = {"through": body["endDate"], "matched_files": len(weights), "unmatched_rows": unmatched,
+    summary = {"requests": start // 25000 + 1, "request_budget": requests, "from": body["startDate"],
+               "through": body["endDate"], "matched_files": len(weights), "unmatched_rows": unmatched,
             "unmatched_clicks": missed, "returned_clicks": total, "capped": len(rows) == 25000}
     with open(output, "x", encoding="utf8", opener=lambda p, flags: os.open(p, flags, 0o600)) as out:
         json.dump(dict(summary, weights=weights) if coverage else weights, out, sort_keys=True)
@@ -3819,13 +3820,14 @@ def main():
     weights = cmds.add_parser("weights", help="Export final web clicks by build path")
     for field in ("site", "base", "build", "output"):
         weights.add_argument("--" + field, required=True)
+    weights.add_argument("--requests", type=int, choices=range(1, 21), default=4)
     weights.add_argument("--coverage", action="store_true")
     weights.add_argument("--url-style", choices=("file", "strip-html", "directory"), default="file")
     args = parser.parse_args()
     if args.command == "weights":
         try:
             print(json.dumps(asyncio.run(export_weights(
-                args.site, args.base, args.build, args.url_style, args.output, args.coverage))))
+                args.site, args.base, args.build, args.url_style, args.output, args.coverage, args.requests))))
         except Exception:
             parser.error("Check property access, final dates, matching routes, positive clicks and a fresh output path.")
         return

@@ -155,7 +155,38 @@ def analytics_live(data):
         raise SystemExit("Check the separate Analytics reader, property and report settings.") from None
 
 
-COMMANDS = {"analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
+def bulk(data):
+    import csv
+    from datetime import date
+    from gsc_verify import normalize_url
+    routes = {normalize_url(k):v for k,v in data["pages"].items()}
+    if len(routes) != len(data["pages"]) or len(set(routes.values())) != len(routes):
+        raise ValueError
+    end = date.fromisoformat(data["through"])
+    total = missed = count = 0
+    weights = {}
+    with open(data["csv"], encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        if reader.fieldnames != ["url","clicks"]:
+            raise ValueError
+        for row in reader:
+            clicks = int(row["clicks"])
+            if clicks < 0 or None in row:
+                raise ValueError
+            total += clicks
+            count += 1
+            name = routes.get(normalize_url(row["url"]))
+            if name is None:
+                missed += clicks
+            else:
+                weights[name] = weights.get(name,0) + clicks
+    if total <= missed:
+        raise ValueError
+    return dict(weights=weights, through=end.isoformat(), returned_clicks=total,
+                unmatched_clicks=missed, rows=count, capped=data.get("capped"), source="bulk")
+
+
+COMMANDS = {"bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
 
 
 def main():
