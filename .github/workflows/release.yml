@@ -3,13 +3,18 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to retry the verified container publication
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   release:
-    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'tahaemree/serpweft'
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.repository == 'tahaemree/serpweft'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     permissions:
@@ -56,14 +61,40 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "SerpWeft $GITHUB_REF_NAME" --notes-file RELEASE.md dist/*
-      - name: Push container
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "ghcr.io/tahaemree/serpweft:$GITHUB_REF_NAME"
-          docker logout ghcr.io
       - name: Publish verified release
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+
+  container:
+    needs: release
+    if: >-
+      always() && github.repository == 'tahaemree/serpweft' &&
+      (needs.release.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      IMAGE: ghcr.io/tahaemree/serpweft
+    steps:
+      - name: Verify the published image archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p serpweft-docker.tar.gz -p SHA256SUMS
+          grep '  serpweft-docker.tar.gz$' SHA256SUMS | sha256sum --check -
+          docker load -i serpweft-docker.tar.gz
+          docker run --rm --network none "$IMAGE:$TAG" serpweft --help
+      - name: Publish the single Linux platform manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          docker push --platform linux/amd64 "$IMAGE:$TAG"
+          docker buildx imagetools inspect "$IMAGE:$TAG"
