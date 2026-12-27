@@ -20,6 +20,17 @@ class Offline(unittest.TestCase):
             (self.root / (name + ".html")).write_text(html, encoding="utf8")
         return scan(self.root, BASE)
 
+    def test_traffic(self):
+        from gsc_verify import exposure
+        data = dict(weights={"a": 300, "b": 500}, unmatched_clicks=200, returned_clicks=1000)
+        result = dict(regressions=[dict(file="a", level="error")] * 2 + [dict(file="b", level="warning")],
+                      impact={"at_risk_share": 1})
+        exposure(result, data, {"a": "app/page.tsx"})
+        self.assertEqual(result["impact"]["regressed_share"], .375)
+        self.assertEqual(result["impact"]["regressed_returned_share"], .3)
+        with self.assertRaises(ValueError):
+            exposure(result, data, {"a": "../secret"})
+
     def test_metadata_tail(self):
         prefix = "a" * 240
         old = self.build(index=f"<title>{prefix}x</title>")
