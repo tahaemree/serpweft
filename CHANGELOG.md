@@ -1,3 +1,9 @@
+# SerpWeft 5.2.0
+
+## Capture JavaScript changes on local builds
+
+[Optional browser capture](CAPTURE.md) compares the first response and rendered DOM in mobile or desktop Chromium. Run `serpweft-capture --help` to collect local screenshots, redirect evidence and diagnostic counts or import saved artifacts. Playwright remains opt-in.
+
 # SerpWeft 5.1.0
 
 ## Review pull requests with a working demo

@@ -9,3 +9,5 @@
 !Dockerfile
 !gsc_deployment.py
 !gsc_ops.py
+
+!gsc_capture.py
