@@ -40,3 +40,22 @@ class Render(unittest.TestCase):
 
     def test_double(self):
         self.assertIn("render_multiple_canonicals",check_page('<p>Hello</p>', '<link rel=canonical href="/"><link rel=canonical href="/">'))
+
+class Cached(unittest.TestCase):
+    def test_changed_and_removed(self):
+        from gsc_verify import ParseCache
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            path=root/"cache.json"
+            f=root/"index.html"
+            f.write_text('<title>A</title><meta name=robots content=index><a href="/b.html">B</a>')
+            for text in ("<title>A</title>","<title>B</title>",None):
+                b=root/"b.html"
+                if text:
+                    b.write_text(text)
+                else:
+                    b.unlink()
+                cache=ParseCache(path)
+                self.assertEqual(scan(root,"https://example.org/",cache=cache,graph={}),scan(root,"https://example.org/",graph={}))
+                cache.save()
+                self.assertEqual(len(ParseCache(path)),1+int(bool(text)))

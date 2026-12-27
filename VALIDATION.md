@@ -110,3 +110,7 @@ Limitations:
 ### Concurrent calls
 
 Run `python -m unittest test_gsc_server.TestEventLoopNotBlocked`. Two mocked requests must enter a shared barrier before either may finish. A five-second deadlock guard bounds failures on a serialized implementation. This checks overlap independently of the runner’s scheduling latency.
+
+### Persistent scan cache
+
+Use `--parse-cache /private/site.json` with one trusted writer, separate per site and outside both builds. Never use a cache from a pull request or publish it. All HTML is still read and hashed. Reuse skips unchanged parsing, not duplicate, reachability or sitemap checks. Deadline-sensitive files bypass reuse. Cache storage holds metadata and paths. Use `python scripts/cache_benchmark.py 250` for ten cold and ten warm runs against full output with traced Python memory. Nearest-rank P95 over ten values is the largest. Disk and tracing overhead may dominate small pages.

@@ -387,7 +387,7 @@ def review(data):
         raise ValueError
     options = dict(data.get("options", {}))
     if options.keys() - {"url-style","sitemap","headers","deployment","device","redirects","policy",
-                         "weights","sources","max-risk-share","max-affected","profile"}:
+                         "parse-cache","weights","sources","max-risk-share","max-affected","profile"}:
         raise ValueError
     options.setdefault("profile","balanced")
     options.update({k:data[k] for k in ("base","before","after")})
