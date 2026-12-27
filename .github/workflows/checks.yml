@@ -32,17 +32,24 @@ jobs:
           echo '<title>Demo</title>' | tee old/index.html new/index.html
           echo '<urlset><url><loc>https://example.org/</loc></url></urlset>' > new/sitemap.xml
       - uses: ./
+        id: embedded
         with:
           before: old
           after: new
           base: https://example.org/
           sitemap: new/sitemap.xml
           max-affected: '0'
-      - uses: tahaemree/serpweft-action@cd48a7bc51ea8dfe5be5c7c9ebd749e0cb81e319 # v1.1.0
+      - uses: tahaemree/serpweft-action@c2eab7f222c8f3cc5ee7992295ab2e4905807e94 # v2.0.0
+        id: standalone
         with:
           before: old
           after: new
           base: https://example.org/
+          sitemap: new/sitemap.xml
+          max-affected: '0'
+      - run: |
+          cmp "${{ steps.embedded.outputs.report }}" "${{ steps.standalone.outputs.report }}"
+          cmp "${{ steps.embedded.outputs.sarif }}" "${{ steps.standalone.outputs.sarif }}"
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -54,7 +54,47 @@ def cohort(data):
     return report
 
 
-COMMANDS = {"cohort": cohort}
+def routes(data):
+    inventory = set(data["files"])
+    framework = data["framework"]
+    if framework not in ("next", "nuxt", "astro", "react", "laravel", "wordpress", "flutter"):
+        raise ValueError
+    if any(not re.fullmatch(r"[\w./\[\]()-]{1,300}", f) or f.startswith("/") or ".." in f.split("/")
+           for f in inventory):
+        raise ValueError
+    known = {}
+    for url, build in data["pages"].items():
+        from urllib.parse import urlsplit
+        parsed = urlsplit(url)
+        if parsed.scheme not in ("https", "http") or not parsed.hostname or parsed.query or parsed.fragment or parsed.username:
+            raise ValueError
+        slug = parsed.path.strip("/")
+        explicit = data.get("manifest", {}).get(url)
+        if explicit is not None:
+            if explicit not in inventory:
+                raise ValueError
+            known[url] = explicit
+            continue
+        if slug and not re.fullmatch(r"[\w-]+(?:/[\w-]+)*", slug):
+            continue
+        base = slug + "/" if slug else ""
+        paths = []
+        if framework == "next":
+            paths = [root + s + "." + ext for root in ("", "src/") for ext in ("tsx","jsx","ts","js")
+                     for s in ("app/"+base+"page","pages/"+(slug or "index"),"pages/"+base+"index")]
+        elif framework in ("nuxt", "astro"):
+            root, end = ("pages/", ".vue") if framework == "nuxt" else ("src/pages/", ".astro")
+            paths = [root + s + end for s in (slug or "index", base+"index")]
+        matches = inventory.intersection(paths)
+        if len(matches) == 1:
+            known[url] = matches.pop()
+    if len(set(data["pages"].values())) != len(data["pages"]):
+        raise ValueError
+    return {"by_url": known, "sources": {data["pages"][u]: f for u,f in known.items()},
+            "unknown": sorted(data["pages"].keys() - known.keys())}
+
+
+COMMANDS = {"cohort": cohort, "routes": routes}
 
 
 def main():

@@ -3150,7 +3150,7 @@ async def doctor(live: bool = False) -> dict[str, Any]:
         for site in ALLOWED_SITES
     ):
         issues.append("Use exact domain, URL prefix or platform property identifiers.")
-    for setting in ("SERPWEFT_GRAPH", "SERPWEFT_PILLARS", "SERPWEFT_CACHE_DB"):
+    for setting in ("SERPWEFT_GRAPH", "SERPWEFT_ROUTES", "SERPWEFT_PILLARS", "SERPWEFT_CACHE_DB"):
         if value := os.getenv(setting):
             path = Path(value)
             if (not path.is_absolute() or path.is_symlink() or
@@ -3597,7 +3597,19 @@ async def preview_seo_change(
         return _tool_error("Check change kind and detail.")
     if history_days not in (7, 14, 28):
         return _tool_error("Use 7, 14 or 28 history days.")
-    files = list(dict.fromkeys(source_files or []))
+    siblings = []
+    mapped = None
+    try:
+        routes = _project_data("SERPWEFT_ROUTES", {}).get("by_url", {})
+        mapped = routes.get(page_url)
+        if mapped:
+            if not isinstance(mapped, str):
+                raise ValueError
+            siblings = sorted(url for url, path in routes.items() if path == mapped
+                              and url != page_url and gsc_page.page_in_property(site_url, url))
+    except (AttributeError, ValueError, OSError):
+        return _tool_error("Check host route configuration.")
+    files = list(dict.fromkeys((source_files or []) + ([mapped] if mapped else [])))
     if len(files) > 50 or any(
         not f
         or len(f) > 300
@@ -3690,6 +3702,7 @@ async def preview_seo_change(
         "page": page_url,
         "kind": kind,
         "scope": {"countries": countries, "devices": devices},
+        **({"route_evidence": {"source": mapped, "siblings": siblings[:10], "other_routes": len(siblings)}} if mapped else {}),
         "host_estimate": {"files": files, "affected_pages": affected_pages},
         "evidence": plan if detail == "detailed" else summary,
         "html_findings": codes,

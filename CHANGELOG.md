@@ -1,3 +1,7 @@
+# SerpWeft 4.5.0
+
+Use `serpweft-ops routes routes.json` with the [route guide](ROUTES.md). Configure `SERPWEFT_ROUTES` with its output for preview evidence. The bundled and standalone Action v2 share the review implementation. CI compares their JSON and SARIF output.
+
 # SerpWeft 4.4.0
 
 Run `serpweft-ops cohort study.json` for paired click differences. See [measurement guide](MEASURE.md) for inputs, assumptions and inconclusive states. Deployment records now fingerprint headings, resolved canonicals, robots and schema types. Single-click noise no longer flags prior declines.
