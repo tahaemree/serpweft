@@ -928,32 +928,26 @@ class TestEventLoopNotBlocked(unittest.IsolatedAsyncioTestCase):
     serialise.
     """
 
-    BLOCKING_SECONDS = 0.3
-
     async def test_concurrent_tool_calls_overlap(self):
+        from threading import Barrier, Event
+
         mod = _load_module()
         service = _make_service()
+        overlapped = Event()
+        # Both workers must enter execute before either can return. The timeout
+        # only protects the suite from deadlock if calls become serialized.
+        rendezvous = Barrier(2, action=overlapped.set, timeout=5)
 
-        def slow_execute():
-            time.sleep(self.BLOCKING_SECONDS)
+        def execute():
+            rendezvous.wait()
             return {"siteEntry": [
                 {"siteUrl": "https://example.com/", "permissionLevel": "siteOwner"}
             ]}
 
-        service.sites().list().execute.side_effect = slow_execute
-
+        service.sites().list().execute.side_effect = execute
         with patch("gsc_server.get_gsc_service", return_value=service):
-            started = time.perf_counter()
             await asyncio.gather(mod.list_properties(), mod.list_properties())
-            elapsed = time.perf_counter() - started
-
-        serialised = self.BLOCKING_SECONDS * 2
-        self.assertLess(
-            elapsed,
-            serialised * 0.75,
-            f"two concurrent calls took {elapsed:.2f}s; serialised would be "
-            f"~{serialised:.2f}s, so the event loop is being blocked",
-        )
+        self.assertTrue(overlapped.is_set(), "both API calls must overlap")
 
 
 class TestCoverage(unittest.IsolatedAsyncioTestCase):
