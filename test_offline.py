@@ -39,3 +39,30 @@ class Offline(unittest.TestCase):
         self.build(index='<a href="/missing"></a>')
         result = compare(pages, scan(self.root, BASE, graph={}))
         self.assertIn("broken_internal_link", {r["code"] for r in result["regressions"]})
+
+    def test_languages_and_structure(self):
+        pages = self.build(index='<html lang="tr-TR"><link rel=alternate hreflang=en href="en.html">'
+                           '<h1>A</h1><h3>B</h3>', en="<html>")
+        self.assertIn("html_language_review", pages["en.html"])
+        self.assertNotIn("html_language_review", pages["index.html"])
+        self.assertIn("heading_level_skipped", pages["index.html"])
+        self.assertIn("hreflang_no_return", pages["index.html"])
+        fixed = self.build(en='<html lang=en><link rel=alternate hreflang=tr href="/">')
+        self.assertNotIn("hreflang_no_return", fixed["index.html"])
+
+    def test_local_index_and_sarif(self):
+        from gsc_verify import sitemap_issues, sarif
+        pages = self.build(index="ok", a="<meta name=robots content=noindex>")
+        index = self.root / "map.xml"
+        index.write_text("<sitemapindex>" + "".join(
+            f"<sitemap><loc>{BASE}{i}.xml</loc></sitemap>" for i in range(2)) + "</sitemapindex>")
+        for i, route in enumerate(("", "a.html")):
+            (self.root / f"{i}.xml").write_text(f"<urlset><url><loc>{BASE}{route}</loc></url></urlset>")
+        issues = list(sitemap_issues(index, pages, BASE))
+        self.assertEqual(issues, [{"code":"sitemap_noindex", "file":"a.html"}])
+        finding = sarif({"regressions": issues}, "dist/")["runs"][0]["results"][0]
+        self.assertEqual(finding["level"], "error")
+        self.assertIn("partialFingerprints", finding)
+        index.write_text(f"<sitemapindex><sitemap><loc>{BASE}../secret.xml</loc></sitemap></sitemapindex>")
+        with self.assertRaises(ValueError):
+            list(sitemap_issues(index, pages, BASE))

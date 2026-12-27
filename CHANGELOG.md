@@ -1,3 +1,7 @@
+# SerpWeft 3.5.0
+
+The verifier checks reciprocal hreflang within the build, language tags on HTML documents, skipped heading levels and long title or description heuristics (70/170 characters). `--sitemap` supports a flat index with up to 1,000 sibling XML files directly below the base URL, 50 MiB and 50,000 entries combined. No network fetches. `--format sarif` includes rule IDs, severity, page locations and fingerprints. Page-level locations use line 1.
+
 # SerpWeft 3.4.0
 
 Advanced and AI grouped reports default to 100 displayed rows. Set `output=tsv` for `rows_tsv` or increase `return_limit` up to 25000. Advanced reports support `max_pages` (1–4), `aggregation_type`, `hour`, `searchAppearance` and `brandedClassification` subject to property and API support. Display truncation is separate from Google pagination. Dates default to Pacific time. Positive `position_delta` means improvement, with period one treated as current. Legacy fields retain their original signs. Set `SERPWEFT_INSPECTION_BUDGET` for a local session cap and optionally `SERPWEFT_CACHE_DB` for final window reuse. Read SECURITY.md before enabling plaintext storage.
