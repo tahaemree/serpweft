@@ -1,3 +1,7 @@
+# SerpWeft 3.2.0
+
+Add `--graph candidate.json` to serpweft-verify for complete snapshots only. It checks new broken links and orphans within the selected base, ignoring fragments and queries. Use a fresh private output file. Set `SERPWEFT_GRAPH` to its path and `SERPWEFT_PILLARS` to a JSON array of priority URLs to break backlog ties. See [WordPress export](examples/wordpress/README.md).
+
 # SerpWeft 3.1.1
 
 The offline verifier now compares complete title, description and H1 lists while keeping display previews bounded. Run `python -m unittest test_offline` with stock Python 3.11+. `python scripts/benchmark.py` generates 10,000 small pages and 25,000 synthetic rows locally and reports timing and peak traced Python allocations.

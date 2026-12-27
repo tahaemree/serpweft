@@ -54,6 +54,7 @@ class _Page(HTMLParser):
         self.base = None
         self.ignored = []
         self.robots = []
+        self.links = set()
 
     def handle_starttag(self, tag, attrs):
         if tag in ("template", "svg", "noscript"):
@@ -61,6 +62,8 @@ class _Page(HTMLParser):
         if self.ignored:
             return
         a = {key: value or "" for key, value in attrs}
+        if tag == "a" and a.get("href"):
+            self.links.add(a["href"])
         if tag == "meta":
             name = a.get("name", "").lower()
             content = a.get("content", "").strip()
@@ -211,6 +214,14 @@ def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=Fals
             ]
         },
     }
+    if full_metadata:
+        metadata["links"] = set()
+        for href in page.links:
+            try:
+                link = urlsplit(urljoin(urljoin(page_url, page.base or ""), href))
+                metadata["links"].add(link._replace(query="", fragment="").geturl())
+            except ValueError:
+                continue
     return {
         **({"metadata": metadata} if include_metadata else {}),
         "findings": findings,

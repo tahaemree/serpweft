@@ -26,3 +26,16 @@ class Offline(unittest.TestCase):
         new = self.build(index=f"<title>{prefix}y</title>")
         self.assertEqual(impact(old, new)["affected_pages"], 1)
         self.assertNotIn(prefix, json.dumps(compare(old, new)))
+
+    def test_graph(self):
+        self.build(index='<a href="a.html?q=x#f">ok</a><svg><a href="x"></a></svg>'
+                   '<template><a href="b.html"></a></template>', a='<a href="lost/">', b="B")
+        graph = {}
+        pages = scan(self.root, BASE, graph=graph)
+        self.assertEqual(graph[BASE + "a.html"]["sources"], [BASE])
+        self.assertEqual(pages["a.html"]["broken_internal_link"], 1)
+        self.assertEqual(pages["b.html"]["orphan_page"], 1)
+        self.assertEqual(graph[BASE]["broken"], [])
+        self.build(index='<a href="/missing"></a>')
+        result = compare(pages, scan(self.root, BASE, graph={}))
+        self.assertIn("broken_internal_link", {r["code"] for r in result["regressions"]})
