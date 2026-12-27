@@ -1,5 +1,8 @@
-name: Review static SEO changes
+name: SerpWeft SEO Review
 description: Compare two existing public HTML builds offline using Python 3.11+
+branding:
+  icon: layers
+  color: green
 inputs:
   before:
     description: Baseline build directory
@@ -22,11 +25,78 @@ inputs:
   url-style:
     description: file, strip-html or directory
     default: file
+  fail-on-regression:
+    description: Fail on findings (true or false). Invalid inputs always fail.
+    default: 'true'
+  max-risk-share:
+    description: Maximum changed fraction of matched weights (0 to 1)
+    default: ''
+  exclude:
+    description: One relative file glob per line
+    default: ''
+  check-links:
+    description: Check internal links on complete snapshots
+    default: 'false'
+  format:
+    description: Preferred artifact (json or sarif)
+    default: json
+  profile:
+    description: Offline verifier profile option
+    default: 'strict'
+  policy:
+    description: Offline verifier policy option
+    default: ''
+  deployment:
+    description: Offline verifier deployment option
+    default: ''
+  redirects:
+    description: Offline verifier redirects option
+    default: ''
+  headers:
+    description: Offline verifier headers option
+    default: ''
+  sources:
+    description: Offline verifier sources option
+    default: ''
+  sitemap-coverage:
+    description: Offline verifier sitemap-coverage option
+    default: 'false'
+outputs:
+  artifact:
+    description: Selected report path
+    value: ${{ steps.review.outputs.artifact }}
+  at-risk-share:
+    description: Fraction of matched traffic on changed pages or empty without weights
+    value: ${{ steps.review.outputs.at-risk-share }}
+  regressions:
+    description: Number of regression findings
+    value: ${{ steps.review.outputs.regressions }}
+  affected-pages:
+    description: Pages with changed SEO signals
+    value: ${{ steps.review.outputs.affected-pages }}
+  report:
+    description: Absolute JSON report path on this runner
+    value: ${{ steps.review.outputs.report }}
+  sarif:
+    description: Absolute SARIF report path on this runner
+    value: ${{ steps.review.outputs.sarif }}
 runs:
   using: composite
   steps:
-    - shell: bash
+    - id: review
+      shell: bash
       env:
+        PROFILE: ${{ inputs.profile }}
+        POLICY: ${{ inputs.policy }}
+        DEPLOYMENT: ${{ inputs.deployment }}
+        REDIRECTS: ${{ inputs.redirects }}
+        HEADERS: ${{ inputs.headers }}
+        SOURCES: ${{ inputs.sources }}
+        SITEMAP_COVERAGE: ${{ inputs.sitemap-coverage }}
+        RISK: ${{ inputs.max-risk-share }}
+        EXCLUDE: ${{ inputs.exclude }}
+        LINKS: ${{ inputs.check-links }}
+        FORMAT: ${{ inputs.format }}
         BEFORE: ${{ inputs.before }}
         AFTER: ${{ inputs.after }}
         BASE: ${{ inputs.base }}
@@ -34,9 +104,5 @@ runs:
         WEIGHTS: ${{ inputs.weights }}
         MAX: ${{ inputs.max-affected }}
         STYLE: ${{ inputs.url-style }}
-      run: |
-        args=(--before "$BEFORE" --after "$AFTER" --base "$BASE" --url-style "$STYLE")
-        if [[ -n "$MAP" ]]; then args+=(--sitemap "$MAP"); fi
-        if [[ -n "$WEIGHTS" ]]; then args+=(--weights "$WEIGHTS"); fi
-        if [[ -n "$MAX" ]]; then args+=(--max-affected "$MAX"); fi
-        python -B "$GITHUB_ACTION_PATH/gsc_verify.py" "${args[@]}"
+        FAIL: ${{ inputs.fail-on-regression }}
+      run: python -I -B "$GITHUB_ACTION_PATH/review.py"
