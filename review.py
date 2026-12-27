@@ -532,6 +532,7 @@ def main():
     for option, key in (
         ("profile", "PROFILE"),
         ("policy", "POLICY"),
+        ("device", "DEVICE"),
         ("deployment", "DEPLOYMENT"),
         ("redirects", "REDIRECTS"),
         ("headers", "HEADERS"),

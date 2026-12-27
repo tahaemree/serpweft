@@ -46,3 +46,7 @@ Each row holds integer clicks (`0` to `10^12`) for three consecutive equal final
 - Bootstrap intervals assume independent pairs. Shared shocks, selection bias, seasonality, undetected release overlap, and correlated pages can invalidate the interval. Interpret as observational evidence only. Never pool overlapping follow-ups as independent studies.
 
 Use `status` to read the prespecified metric. Use `decision` for automation. It stays inconclusive if the intervals disagree on direction or dropping one pair can change the sign.
+
+### Comparable changes
+
+Set `GSC_EXPERIMENTS_DIR` to your private history and run `serpweft-ops lessons input.json` with `{"site_url":"sc-domain:example.org","page":"https://example.org/product/1","kind":"title","days":28}`. The MCP preview includes the same summary. At most 50 recent same-kind records on the same host and first path component are considered. A path is an approximation of a template. Rollbacks and same-page or template overlaps are excluded. Review click deltas separately from CTR uncertainty and site-relative percentage points. No model training or automatic edits.

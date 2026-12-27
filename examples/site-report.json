@@ -216,6 +216,27 @@
       "status": "checked",
       "days": 28,
       "matched": 1,
+      "lessons": {
+        "days": 28,
+        "matched": 1,
+        "truncated": false,
+        "measured": 1,
+        "excluded": {
+          "rollback": 0,
+          "overlap": 0,
+          "unmeasured": 0,
+          "invalid": 0
+        },
+        "prior_declines": [
+          "coffee"
+        ],
+        "uncertain_ctr": 1,
+        "median_click_delta": -12,
+        "relative_count": 0,
+        "median_page_minus_rest_pp": null,
+        "advice": "review_declines",
+        "causal": false
+      },
       "same_page": [
         "coffee"
       ],
