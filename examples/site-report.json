@@ -176,6 +176,13 @@
     "evidence": {
       "confidence": "medium",
       "matched_queries": 1,
+      "ctr_uncertainty": {
+        "ctr_z_score": -3.6266,
+        "ctr_p_value": 0.000287,
+        "low_sample": false,
+        "weak_signal": false,
+        "assumption": "Independent impressions approximation. Descriptive only."
+      },
       "explained_loss_share": 1.0,
       "net_matched_loss_share": 1.0,
       "inspection": null,
@@ -235,6 +242,27 @@
       ]
     },
     "rollback": "Revert only the scoped source change and rebuild against the saved baseline.",
-    "after_deployment": "Record the actual publication date, then measure and snapshot after settlement."
+    "after_deployment": "Record the actual publication date, then measure and snapshot after settlement.",
+    "deployment_plan": {
+      "record": {
+        "site": "sc-domain:example.com",
+        "page": "https://example.com/guides/coffee/",
+        "kind": "template"
+      },
+      "requires": [
+        "verified deployment date",
+        "deployed commit",
+        "unique experiment id"
+      ],
+      "measure": {
+        "tool": "track_seo_experiment",
+        "days": [
+          7,
+          14,
+          28
+        ]
+      },
+      "review": "Check overlapping changes, CTR uncertainty and the rest of the site."
+    }
   }
 }

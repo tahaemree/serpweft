@@ -28,6 +28,21 @@ class Opportunities(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(o.quick_wins(rows, 1)[0]["illustrative_gap_clicks"], 10)
         self.assertFalse(o.quick_wins(rows[:3], 1))
 
+    def test_pillar_tiebreak(self):
+        pages = [[], [row("a", 8), row("b", 8)], [row("a", 2), row("b", 2)]]
+        tasks = o.backlog(pages, [[], []], 5, False, {"b"})
+        self.assertEqual([t["page"] for t in tasks], ["b", "a"])
+
+    async def test_graph_excludes_existing_sources(self):
+        mod = _load_module()
+        urls = [PAGE, PAGE + "a", PAGE + "b"]
+        rows = [row(url, 5, q) for url in urls for q in ("one", "two")]
+        with patch.object(mod, "_web_windows", return_value=([], [rows])), patch.object(
+            mod, "_project_data", return_value={PAGE: {"sources": [urls[1]]}}
+        ):
+            result = await mod.find_internal_link_opportunities(SITE, PAGE)
+        self.assertEqual([c["source"] for c in result["candidates"]], [urls[2]])
+
     def test_links(self):
         rows = [row(url, 5, q) for url in ("a", "b", "c") for q in ("x", "y")]
         self.assertEqual([r["source"] for r in o.links(rows, "a", {"b"}, 5)], ["c"])

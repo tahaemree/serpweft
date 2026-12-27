@@ -1,11 +1,12 @@
 """Local deployment facts. Only the terminal can create records."""
 
+import hashlib
 import json
 import os
 import re
 from datetime import date
 from pathlib import Path
-from gsc_page import page_in_property
+from gsc_page import inspect_markup, page_in_property
 
 
 def _file(key):
@@ -43,12 +44,50 @@ KINDS = (
 ISSUES = ("ctr", "traffic", "coverage", "overlap", "technical", "other")
 
 
-def save(key, site_url, page_url, deployed_on, kind="other", issue="other"):
+def markup_summary(page_url, html):
+    """Persist only lengths and digests, never markup."""
+    if len(html) > 500000:
+        raise ValueError
+    metadata = inspect_markup(page_url, html, True, full_metadata=True)[0]["metadata"]
+    return {
+        key: {"length": len(values[0]), "sha256": hashlib.sha256(values[0].encode()).hexdigest()}
+        for key in ("titles", "descriptions")
+        if len(values := metadata[key]) == 1
+    }
+
+
+def _revision(fields):
+    for name, value in fields.items():
+        if name == "summary":
+            if not isinstance(value, dict) or set(value) - {"titles", "descriptions"}:
+                raise ValueError
+            for entry in value.values():
+                if (not isinstance(entry, dict) or set(entry) != {"length", "sha256"}
+                        or type(entry["length"]) is not int or not 0 <= entry["length"] <= 500000
+                        or not isinstance(entry["sha256"], str)
+                        or not re.fullmatch("[0-9a-f]{64}", entry["sha256"])):
+                    raise ValueError
+        elif name == "commit":
+            if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{7,64}", value):
+                raise ValueError
+        elif name in ("actor", "note"):
+            if (not isinstance(value, str) or not value.strip() or not value.isprintable()
+                    or len(value) > (80 if name == "actor" else 500) or "<" in value or ">" in value):
+                raise ValueError
+        else:
+            raise ValueError
+    return fields
+
+
+def save(key, site_url, page_url, deployed_on, kind="other", issue="other", *,
+         actor=None, note=None, commit=None, summary=None):
     if kind not in KINDS or issue not in ISSUES:
         raise ValueError
     _validate(site_url, page_url, deployed_on)
     data = json.dumps(
         {
+            **_revision({k: v for k, v in dict(actor=actor, note=note, commit=commit, summary=summary).items()
+                         if v is not None}),
             "id": key,
             "kind": kind,
             "issue": issue,
@@ -76,15 +115,17 @@ def load(key, site_url):
         or record.setdefault("issue", "other") not in ISSUES
     ):
         raise ValueError
-    if set(record) != {
+    required = {
         "issue",
         "kind",
         "id",
         "site_url",
         "page_url",
         "deployed_on",
-    }:
+    }
+    if not required <= set(record):
         raise ValueError
+    _revision({k: record[k] for k in set(record) - required})
     if record["id"] != key or record["site_url"] != site_url:
         raise ValueError
     _validate(site_url, record["page_url"], record["deployed_on"])
@@ -148,7 +189,25 @@ def outcome(record, days):
     }
 
 
-def history(site, page, kind, days, limit):
+def _records(site):
+    rows = []
+    for path in _file("probe").parent.glob("seo-*.json"):
+        try:
+            record = load(path.stem[4:], site)
+        except (OSError, ValueError, RecursionError):
+            continue
+        rows.append(record)
+    return sorted(rows, key=lambda r: (r["deployed_on"], r["id"]), reverse=True)
+
+
+def preview_history(site, page, kind, days):
+    records = _records(site)
+    results = {}
+    return (history(site, None, kind, days, 10, records, results),
+            history(site, page, None, days, 50, records, results))
+
+
+def history(site, page, kind, days, limit, records=None, results=None):
     if (
         days not in (7, 14, 28)
         or not 1 <= limit <= 50
@@ -156,20 +215,16 @@ def history(site, page, kind, days, limit):
         or (page and not page_in_property(site, page))
     ):
         raise ValueError
-    rows = []
-    for path in _file("probe").parent.glob("seo-*.json"):
-        try:
-            record = load(path.stem[4:], site)
-        except (OSError, ValueError, RecursionError):
-            continue
-        if (page and record["page_url"] != page) or (kind and record["kind"] != kind):
-            continue
-        rows.append(record)
-    rows.sort(key=lambda r: (r["deployed_on"], r["id"]), reverse=True)
+    if results is None:
+        results = {}
+    rows = [r.copy() for r in (_records(site) if records is None else records)
+            if (not page or r["page_url"] == page) and (not kind or r["kind"] == kind)]
     selected = rows[:limit]
     for r in selected:
         try:
-            result = outcome(r, days)
+            if r["id"] not in results:
+                results[r["id"]] = outcome(r, days)
+            result = results[r["id"]]
         except (OSError, ValueError, RecursionError):
             result = {"status": "invalid"}
         r["outcome"] = result

@@ -38,7 +38,7 @@ jobs:
           base: https://example.org/
           sitemap: new/sitemap.xml
           max-affected: '0'
-      - uses: tahaemree/serpweft-action@13d1ad2fbd26514692805e0c117ab0ec6c1d8f71 # v1.0.0
+      - uses: tahaemree/serpweft-action@cd48a7bc51ea8dfe5be5c7c9ebd749e0cb81e319 # v1.1.0
         with:
           before: old
           after: new
