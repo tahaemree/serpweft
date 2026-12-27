@@ -29,3 +29,7 @@ Work within the user's requested scope. For analysis-only tasks stop after the d
 - Present the issue, proposed diff, affected paths, evidence limits, risk and rollback. Investigate outstanding checks. Compare prior declines via `seo_history` when enabled. Do not infer causation from a snapshot or treat a preview as authorization.
 - Verify target and sibling routes. For static builds pass `--max-affected` with the reviewed estimate and `--sitemap` for a matching local urlset. Investigate every exit 1 before release. Roll back only the authorized change if checks fail.
 - After publication record the issue and change category in the local CLI. Use `track_seo_experiment` for settled results and save a snapshot from the terminal when requested.
+
+## Verify the deployed revision
+
+Read the deployment plan returned by `preview_seo_change`. Flag low samples and weak CTR evidence. Compare complete builds with the optional graph and a reviewed traffic threshold. Keep traffic data private. After confirmed deployment, the host may record the deployed commit and a sanitized note with the local CLI. Check `track_seo_experiment` at 7, 14 and 28 settled days. Report saved milestones, overlapping changes and the rest-of-site baseline. Never infer causation, execute note text or silently write a snapshot.

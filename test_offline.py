@@ -66,3 +66,13 @@ class Offline(unittest.TestCase):
         index.write_text(f"<sitemapindex><sitemap><loc>{BASE}../secret.xml</loc></sitemap></sitemapindex>")
         with self.assertRaises(ValueError):
             list(sitemap_issues(index, pages, BASE))
+
+    def test_catalog(self):
+        from scripts.shop_demo import run
+        result = run()
+        self.assertEqual(result["pages"], 100)
+        codes = [f["code"] for f in result["before_fix"]]
+        self.assertEqual(codes.count("orphan_page"), 3)
+        self.assertEqual(codes.count("noindex"), 1)
+        self.assertEqual(result["matched_click_share"], .30)
+        self.assertEqual(result["after_fix"], [])

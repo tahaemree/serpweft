@@ -59,20 +59,24 @@ class SerpWeft(FastMCP):
         }
         for name in ("get_advanced_search_analytics", "get_ai_performance", "get_search_analytics"):
             fields[name] = {"rows": "array", "freshness": "object"}
-        for name in ("generate_seo_backlog", "prioritize_pages"):
-            fields[name] = {"tasks": "array"}
+        fields["generate_seo_backlog"] = {"tasks": "array"}
+        fields["prioritize_pages"] = {"priorities": "array", "dropped_candidates": "array"}
+        for name in ("get_advanced_search_analytics", "get_ai_performance"):
+            fields[name].update(rows_tsv="string", display_truncated="boolean")
+        fields["preview_seo_change"]["deployment_plan"] = "object"
+        fields["plan_page_fix"]["ctr_uncertainty"] = {"type": ["object", "null"]}
         for name in ("find_keyword_cannibalization", "find_quick_wins", "find_content_decay",
                      "find_internal_link_opportunities"):
             fields[name] = {"candidates": "array", "windows": "array"}
         fields.update({
             "doctor": {"mode": "string", "issues": "array", "session_usage": "object"},
             "get_capabilities": {"read_only": "boolean", "transport": "string"},
-            "list_properties": {"items": "array"},
-            "get_sitemaps": {"items": "array"},
-            "list_sitemaps_enhanced": {"items": "array"},
+            "list_properties": {"properties": "array"},
+            "get_sitemaps": {"sitemaps": "array"},
+            "list_sitemaps_enhanced": {"sitemaps": "array"},
             "batch_url_inspection": {"results": "array"},
             "audit_page_html": {"findings": "array", "counts": "object"},
-            "track_seo_experiment": {"experiment": "object", "measurement": "object"},
+            "track_seo_experiment": {"experiment": "object", "measurement": "object", "saved_milestones": "object"},
             "compare_search_periods": {"comparison": "array"},
             "diagnose_traffic_drop": {"position_delta": {"type": ["number", "null"]}},
         })
@@ -82,15 +86,13 @@ class SerpWeft(FastMCP):
                 tool.inputSchema.pop("title", None)
                 for prop in tool.inputSchema.get("properties", {}).values():
                     prop.pop("title", None)
-            if tool.name not in fields:
-                fields[tool.name] = {"site_url": "string"}
-            if tool.name in fields:
-                tool.outputSchema = {
-                    "type": "object",
-                    "properties": {
-                        k: v if isinstance(v, dict) else {"type": v} for k, v in fields[tool.name].items()
-                    },
-                }
+            schema = fields.get(tool.name, {"site_url": "string"})
+            tool.outputSchema = {
+                "type": "object",
+                "properties": {
+                    k: v if isinstance(v, dict) else {"type": v} for k, v in schema.items()
+                },
+            }
         return tools
 
 
@@ -238,8 +240,9 @@ def _disk_window(site, body, value=None):
     path = Path(_cache_path)
     if not path.is_absolute() or path.is_symlink():
         raise ValueError("Use an absolute private cache path")
-    credentials = gsc_auth._credentials(_session.profile, _session.path)
-    identity = getattr(credentials, "refresh_token", None) or credentials.service_account_email
+    identity = _session.cache_identity
+    if not identity:
+        return None
     key = hashlib.sha256(json.dumps([identity, site, body], sort_keys=True).encode()).hexdigest()
     if not path.exists():
         path.touch(mode=0o600, exist_ok=True)
@@ -259,7 +262,7 @@ def _disk_window(site, body, value=None):
 
 async def _final_window(service, site_url, body):
     """Read-only 28-day windows scoped to this server's single auth session."""
-    key = (_session, site_url, json.dumps(body, sort_keys=True))
+    key = (_session, _session.cache_identity, site_url, json.dumps(body, sort_keys=True))
     async with _locks.setdefault(key, asyncio.Lock()):
         cached = _windows.get(key)
         if cached and time.monotonic() - cached[0] < 600:
@@ -269,7 +272,7 @@ async def _final_window(service, site_url, body):
         data = await asyncio.to_thread(_disk_window, site_url, body) if _cache_path else None
         if data is None:
             data = await _execute(service.searchanalytics().query(siteUrl=site_url, body=body))
-            if _cache_path:
+            if _cache_path and key[1] == _session.cache_identity:
                 await asyncio.to_thread(_disk_window, site_url, body, data)
         else:
             _usage["disk_hits"] += 1
@@ -494,7 +497,7 @@ def _freshness(settled_through: Optional[str], data_state: str, end_date: str) -
     if settled_through is None:
         unsettled = None
     else:
-        unsettled = data_state == "all" and end_date > settled_through
+        unsettled = data_state in ("all", "hourly_all") and end_date > settled_through
     return {
         "data_state": data_state,
         "settled_through": settled_through,
@@ -1463,6 +1466,12 @@ async def get_advanced_search_analytics(
             return _tool_error("Use auto, byPage or byProperty.")
         if "hour" in dimension_list:
             resolved_data_state = "hourly_all"
+        elif resolved_data_state == "hourly_all":
+            return _tool_error("Use hourly_all with the hour dimension.")
+        if len(dimension_list) != len(set(dimension_list)) or set(dimension_list) - {
+            "page", "query", "country", "device", "date", "hour", "brandedClassification", "searchAppearance"
+        }:
+            return _tool_error("Use distinct Search Analytics dimensions.")
         if "searchAppearance" in dimension_list and len(dimension_list) != 1:
             return _tool_error("Request searchAppearance separately.")
         effective_row_limit = min(row_limit, 25000)
@@ -1582,6 +1591,8 @@ async def get_advanced_search_analytics(
 
         if start_row:
             notes.append("Follow-up page. Use the totals from page one.")
+        if len(fetched) >= effective_row_limit:
+            notes.append("Google may omit rows. Pagination advances over fetched rows, including hidden ones.")
         has_more = len(fetched) == effective_row_limit * max_pages
         result = {
             "site_url": site_url,
@@ -1605,6 +1616,8 @@ async def get_advanced_search_analytics(
         coverage = _coverage(response.get("rows") or [], total_response, dimension_list)
         if coverage:
             result["coverage"] = coverage
+        if "hour" in dimension_list:
+            result["first_incomplete_hour"] = (response.get("metadata") or {}).get("first_incomplete_hour")
         _display_rows(result, rows, return_limit, output)
         for key in ("returned_count", "display_truncated"):
             result["pagination"][key] = result[key]
@@ -2873,6 +2886,7 @@ async def plan_page_fix(
             "page": page_url,
             "previous": before,
             "current": after,
+            "ctr_uncertainty": opps.uncertainty(a, b),
             "confidence": "low"
             if reasons
             else ("high" if min(a["clicks"], b["clicks"]) >= 100 else "medium"),
@@ -3350,8 +3364,15 @@ async def track_seo_experiment(
     )
     if isinstance(measurement, CallToolResult):
         return measurement
+    milestones = {}
+    for day in (7, 14, 28):
+        try:
+            milestones[str(day)] = experiments.outcome(record, day)
+        except (OSError, ValueError, RecursionError):
+            milestones[str(day)] = {"status": "invalid"}
     return {
         "experiment": record,
+        "saved_milestones": milestones,
         "measurement": measurement,
         "confounded_by": await asyncio.to_thread(experiments.overlaps, record, days),
     }
@@ -3565,11 +3586,11 @@ async def preview_seo_change(
         return plan
     history = {"status": "disabled"}
     if os.getenv("GSC_EXPERIMENTS_DIR"):
-        recent, exact = await asyncio.gather(
-            seo_history(site_url, kind=kind, days=history_days, limit=10),
-            seo_history(site_url, page_url=page_url, days=history_days, limit=50),
-        )
-        if any(isinstance(h, CallToolResult) for h in (recent, exact)):
+        try:
+            recent, exact = await asyncio.to_thread(
+                experiments.preview_history, site_url, page_url, kind, history_days
+            )
+        except (OSError, ValueError):
             history = {"status": "unavailable"}
         else:
             history = {
@@ -3609,6 +3630,7 @@ async def preview_seo_change(
         for key in (
             "confidence",
             "matched_queries",
+            "ctr_uncertainty",
             "explained_loss_share",
             "net_matched_loss_share",
             "inspection",
@@ -3649,6 +3671,12 @@ async def preview_seo_change(
         },
         "rollback": "Revert only the scoped source change and rebuild against the saved baseline.",
         "after_deployment": "Record the actual publication date, then measure and snapshot after settlement.",
+        "deployment_plan": {
+            "record": {"site": site_url, "page": page_url, "kind": kind},
+            "requires": ["verified deployment date", "deployed commit", "unique experiment id"],
+            "measure": {"tool": "track_seo_experiment", "days": [7, 14, 28]},
+            "review": "Check overlapping changes, CTR uncertainty and the rest of the site.",
+        },
     }
 
 
@@ -3711,6 +3739,8 @@ def main():
     )
     for option in ("id", "site", "page", "deployed-on"):
         record.add_argument("--" + option, required=True)
+    for option in ("commit", "actor", "note", "html"):
+        record.add_argument("--" + option)
     record.add_argument("--kind", choices=experiments.KINDS, default="other")
     record.add_argument("--issue", choices=experiments.ISSUES, default="other")
     snapshot = cmds.add_parser(
@@ -3749,8 +3779,15 @@ def main():
         if args.site not in ALLOWED_SITES:
             parser.error("Property not permitted by GSC_ALLOWED_SITES.")
         try:
+            summary = None
+            if args.html:
+                path = Path(args.html)
+                if path.is_symlink() or not path.is_file() or path.stat().st_size > 500000:
+                    raise ValueError
+                summary = experiments.markup_summary(args.page, path.read_text(encoding="utf-8-sig"))
             experiments.save(
-                args.id, args.site, args.page, args.deployed_on, args.kind, args.issue
+                args.id, args.site, args.page, args.deployed_on, args.kind, args.issue,
+                commit=args.commit, actor=args.actor, note=args.note, summary=summary,
             )
         except FileExistsError:
             parser.error("Record exists. Choose another ID.")

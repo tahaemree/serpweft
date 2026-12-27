@@ -1,5 +1,7 @@
 """Explicit credentials only. Interactive consent is never exposed as an MCP tool."""
 
+import os
+import hashlib
 import json
 import re
 import sys
@@ -192,6 +194,7 @@ class Session:
         self.profile = profile
         self.path = path
         self.access = None
+        self.cache_identity = None
 
     def access_copy(self, failed=None):
         with _lock:
@@ -206,6 +209,9 @@ class Session:
                     raise AuthError(
                         "Unexpected scope. Revoke old permissions and sign in again."
                     )
+                if os.getenv("SERPWEFT_CACHE_DB"):
+                    identity = getattr(creds, "refresh_token", None) or creds.service_account_email
+                    self.cache_identity = hashlib.sha256(identity.encode()).hexdigest()
                 self.access = Credentials(creds.token, expiry=creds.expiry)
             return Credentials(self.access.token, expiry=self.access.expiry)
 

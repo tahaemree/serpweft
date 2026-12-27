@@ -353,4 +353,6 @@ class Regression(unittest.IsolatedAsyncioTestCase):
             self.assertIn("test_sibling_routes_and_locales", result["checks"])
             self.assertFalse(result["ready_for_edit"])
             self.assertEqual(result["verify"]["max_affected"], 12)
+            self.assertEqual(result["deployment_plan"]["measure"]["days"], [7, 14, 28])
+            self.assertIn("ctr_uncertainty", result["evidence"])
             self.assertNotIn("Example", str(result))

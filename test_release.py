@@ -181,7 +181,56 @@ class Efficiency(unittest.IsolatedAsyncioTestCase):
             service = _routed_service(lambda b: {"rows": [{"clicks": 10}]}, FRESH)
             for identity in ("one", "one", "two"):
                 mod = _load_module(env)
-                with patch.object(mod.gsc_auth, "_credentials") as creds:
-                    creds.return_value.refresh_token = identity
-                    await mod._final_window(service, SITE, {"dataState":"final"})
+                mod._session.cache_identity = identity
+                await mod._final_window(service, SITE, {"dataState":"final"})
             self.assertEqual(service.searchanalytics().query.call_count, 2)
+
+
+class Deployment(unittest.IsolatedAsyncioTestCase):
+    async def test_revision_and_single_pass(self):
+        import os
+        mod = _load_module()
+        e = mod.experiments
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {"GSC_EXPERIMENTS_DIR": folder}):
+            summary = e.markup_summary(PAGE, '<title>HIDDEN</title><meta name="description" content="PRIVATE">')
+            e.save("old", SITE, PAGE, "2025-01-01")
+            e.save("new", SITE, PAGE, "2025-01-02", "title", actor="editor", note="Scoped change",
+                   summary=summary, commit="1234567")
+            record = e.load("new", SITE)
+            self.assertEqual(record["summary"]["titles"]["length"], 6)
+            self.assertNotIn("HIDDEN", json.dumps(record))
+            self.assertNotIn("PRIVATE", json.dumps(record))
+            e.snapshot(record, 7, {"status": "complete", "after_minus_before": {"clicks": -2}})
+            with patch.object(e, "load", wraps=e.load) as read, patch.object(e, "outcome", wraps=e.outcome) as outcome:
+                recent, exact = e.preview_history(SITE, PAGE, "title", 7)
+                self.assertEqual(read.call_count, 2)
+                self.assertEqual(outcome.call_count, 2)
+            self.assertEqual(recent["review_before_repeating"], ["new"])
+            self.assertEqual(exact["matched"], 2)
+            with patch.object(mod, "measure_page_change", return_value={"status": "pending"}):
+                report = await mod.track_seo_experiment(SITE, "new")
+            self.assertEqual(report["saved_milestones"]["7"]["status"], "down")
+            self.assertEqual(report["saved_milestones"]["28"]["status"], "unmeasured")
+            for bad in ({"commit": "../abc"}, {"summary": {"html": "secret"}}, {"note": "x"*501},
+                        {"summary": {"titles": {"sha256": "invalid", "length": 1}}}):
+                with self.assertRaises(ValueError):
+                    e.save("invalid", SITE, PAGE, "2025-01-01", **bad)
+
+    async def test_hourly_and_budget(self):
+        from unittest.mock import MagicMock
+        m = _load_module({"SERPWEFT_INSPECTION_BUDGET": "1"})
+        request = MagicMock(methodId="searchconsole.urlInspection.index.inspect")
+        await m._execute(request)
+        with self.assertRaises(m.gsc_auth.AuthError):
+            await m._execute(request)
+        self.assertEqual((await m.doctor())["inspection_session_remaining"], 0)
+        query = AsyncMock(return_value=({"rows": [{"keys":["12"], "clicks": 2}],
+                           "metadata":{"first_incomplete_hour":"2026-01-01T11:00:00-08:00"}}, None))
+        with patch.object(m, "get_gsc_service"), patch.object(m, "_query_with_total", query), patch.object(
+            m, "_settled_through", return_value="2025-12-31"
+        ):
+            data = json.loads(await m.get_advanced_search_analytics(
+                SITE, dimensions="hour", start_date="2026-01-01", end_date="2026-01-01"))
+        self.assertEqual(query.call_args.args[2]["dataState"], "hourly_all")
+        self.assertTrue(data["freshness"]["window_includes_unsettled_days"])
+        self.assertIsNotNone(data["first_incomplete_hour"])
