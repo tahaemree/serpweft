@@ -1,3 +1,3 @@
-## Review pull requests with a working demo
+## Capture JavaScript changes on local builds
 
-Run `python -S scripts/pr_demo.py` for a complete offline break-and-repair example. [Action v2.1.0](https://github.com/tahaemree/serpweft-action/releases/tag/v2.1.0) groups blockers, warnings, evidence and next steps. [Setup](PR_GUIDE.md) includes optional source details. Keep private reports out of public logs.
+[Optional browser capture](CAPTURE.md) compares the first response and rendered DOM in mobile or desktop Chromium. Run `serpweft-capture --help` to collect local screenshots, redirect evidence and diagnostic counts or import saved artifacts. Playwright remains opt-in.
