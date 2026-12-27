@@ -1,14 +1,86 @@
 """Local reports from trusted aggregate exports."""
 import argparse
 import json
+import math
 import statistics
 import random
 import re
 from pathlib import Path
 
 
+def _mean(values, exact_int=False):
+    if not values:
+        return None
+    return sum(values) / len(values) if exact_int else math.fsum(values) / len(values)
+
+
+def _trimmed_mean(values):
+    n = len(values)
+    if n < 3:
+        return None
+    trim = max(1, n // 10)
+    if 2 * trim >= n:
+        return None
+    core = sorted(values)[trim:n - trim]
+    return math.fsum(core) / len(core)
+
+
+def _leave_one_out_range(values):
+    n = len(values)
+    if n < 2:
+        return None
+    hi = max(range(n), key=values.__getitem__)
+    lo = min(range(n), key=values.__getitem__)
+    without_max = math.fsum(values[i] for i in range(n) if i != hi) / (n - 1)
+    without_min = math.fsum(values[i] for i in range(n) if i != lo) / (n - 1)
+    return [without_max, without_min]
+
+
+def _sensitivity_summary(eligible, complete, exact_int=False):
+    eligible_mean = _mean(eligible, exact_int)
+    complete_mean = _mean(complete, exact_int)
+    return {
+        "eligible_mean": eligible_mean,
+        "eligible_median": float(statistics.median(eligible)) if eligible else None,
+        "eligible_trimmed_mean": _trimmed_mean(eligible),
+        "eligible_leave_one_out": _leave_one_out_range(eligible),
+        "complete_mean": complete_mean,
+        "complete_median": float(statistics.median(complete)) if complete else None,
+        "exclusion_shift": (eligible_mean - complete_mean
+                            if eligible_mean is not None and complete_mean is not None else None),
+    }
+
+
+def _paired_bootstrap(abs_diffs, rel_diffs):
+    n = len(abs_diffs)
+    rng = random.Random(42)
+    indices = range(n)
+    abs_samples = []
+    rel_samples = []
+    for _ in range(2000):
+        picked = rng.choices(indices, k=n)
+        abs_samples.append(sum(abs_diffs[i] for i in picked) / n)
+        rel_samples.append(math.fsum(rel_diffs[i] for i in picked) / n)
+    abs_samples.sort()
+    rel_samples.sort()
+    return [abs_samples[49], abs_samples[1949]], [rel_samples[49], rel_samples[1949]]
+
+
+def _metric_status(ci):
+    low, high = ci
+    if low > 0:
+        return "positive"
+    if high < 0:
+        return "negative"
+    return "inconclusive"
+
+
 def cohort(data):
-    if not re.fullmatch("[0-9a-f]{7,64}", data["commit"]) or data["days"] not in (7, 14, 28):
+    if (not re.fullmatch("[0-9a-f]{7,64}", data["commit"])
+            or type(data["days"]) is not int or data["days"] not in (7, 14, 28)):
+        raise ValueError
+    primary_metric = data.get("primary_metric", "relative")
+    if type(primary_metric) is not str or primary_metric not in ("relative", "absolute"):
         raise ValueError
     pairs = data["pairs"]
     if not pairs or any(len(p) != 2 for p in pairs):
@@ -16,41 +88,141 @@ def cohort(data):
     ids = [page for pair in pairs for page in pair]
     if len(ids) != len(set(ids)) or len(ids) > 2000:
         raise ValueError
+    pages = data["pages"]
     reasons = set()
-    differences = []
-    if data.get("overlap") is not False:
+    excluded_reasons = {}
+    excluded_pairs = 0
+    missing_pairs = 0
+    missing_pages = 0
+    incomplete_windows = 0
+    zero_baseline_pairs = 0
+    baseline_ratios = []
+    abs_diffs = []
+    rel_diffs = []
+    complete_abs = []
+    complete_rel = []
+    overlap = data.get("overlap")
+    if overlap is False:
+        overlap_status = "clear"
+    elif overlap is True:
+        overlap_status = "overlapping"
+    else:
+        overlap_status = "unknown"
+    if overlap_status != "clear":
         reasons.add("overlap_or_unknown")
     if len(pairs) < 10:
         reasons.add("small_sample")
     for pair in pairs:
-        rows = [data["pages"].get(page) for page in pair]
-        if any(not row or len(row) != 3 or None in row for row in rows):
+        rows = []
+        pair_missing = False
+        for page in pair:
+            if page not in pages or pages[page] is None:
+                missing_pages += 1
+                pair_missing = True
+                continue
+            row = pages[page]
+            if not row or len(row) != 3 or None in row:
+                incomplete_windows += 1
+                pair_missing = True
+                continue
+            rows.append(row)
+        if pair_missing:
+            missing_pairs += 1
             reasons.add("missing_window")
+            excluded_reasons["missing_window"] = excluded_reasons.get("missing_window", 0) + 1
+            excluded_pairs += 1
             continue
         if any(type(x) is not int or not 0 <= x <= 10**12 for row in rows for x in row):
             raise ValueError
-        (a,b,c),(x,y,z) = rows
-        if min(a,b,x,y) < 20:
-            reasons.add("low_volume")
-        if abs(b/max(a,1) - y/max(x,1)) > .1:
-            reasons.add("pretrend")
-        if max(b,y) > 2 * min(b,y):
-            reasons.add("poor_match")
-        differences.append((c-b)-(z-y))
-    report = dict(commit=data["commit"], days=data["days"], pairs=len(pairs),
-                  status="inconclusive", reasons=sorted(reasons))
-    if reasons:
+        (a, b, c), (x, y, z) = rows
+        pair_reasons = []
+        if min(a, b, x, y) < 20:
+            pair_reasons.append("low_volume")
+        if abs(b / max(a, 1) - y / max(x, 1)) > .1:
+            pair_reasons.append("pretrend")
+        if max(b, y) > 2 * min(b, y):
+            pair_reasons.append("poor_match")
+        abs_diff = (c - b) - (z - y)
+        complete_abs.append(abs_diff)
+        rel_diff = None
+        if b > 0 and y > 0:
+            rel_diff = 100.0 * ((c - b) * y - (z - y) * b) / (b * y)
+            complete_rel.append(rel_diff)
+            baseline_ratios.append(max(b, y) / min(b, y))
+        else:
+            zero_baseline_pairs += 1
+        if pair_reasons:
+            excluded_pairs += 1
+            for reason in pair_reasons:
+                reasons.add(reason)
+                excluded_reasons[reason] = excluded_reasons.get(reason, 0) + 1
+            continue
+        abs_diffs.append(abs_diff)
+        rel_diffs.append(rel_diff)
+    screening_passed = not reasons
+    sensitivity = {
+        "screening_passed": screening_passed,
+        "eligible_pairs": len(abs_diffs),
+        "complete_pairs": len(complete_abs),
+        "complete_relative_pairs": len(complete_rel),
+        "zero_baseline_pairs": zero_baseline_pairs,
+        "baseline_ratio_max": max(baseline_ratios) if baseline_ratios else None,
+        "relative": _sensitivity_summary(rel_diffs, complete_rel),
+        "absolute": _sensitivity_summary(abs_diffs, complete_abs, exact_int=True),
+    }
+    report = {
+        "commit": data["commit"],
+        "days": data["days"],
+        "pairs": len(pairs),
+        "status": "inconclusive",
+        "decision": "inconclusive",
+        "reasons": sorted(reasons),
+        "primary_metric": primary_metric,
+        "overlap_status": overlap_status,
+        "eligible_pairs": len(abs_diffs),
+        "excluded_pairs": excluded_pairs,
+        "excluded_reasons": dict(sorted(excluded_reasons.items())),
+        "missing": {
+            "pairs": missing_pairs,
+            "missing_pages": missing_pages,
+            "incomplete_windows": incomplete_windows,
+        },
+        "sensitivity": sensitivity,
+    }
+    if not screening_passed:
         return report
-    rng = random.Random(42)
-    n = len(pairs)
-    effect = statistics.mean(differences)
-    samples = sorted(statistics.mean(rng.choices(differences, k=n)) for _ in range(2000))
-    low, high = samples[49], samples[1949]
-    report.update(clicks_per_pair=effect, bootstrap95=[low, high])
-    if low > 0 or high < 0:
-        report["status"] = "positive" if effect > 0 else "negative"
-    else:
+    abs_effect = _mean(abs_diffs, exact_int=True)
+    rel_effect = _mean(rel_diffs)
+    abs_ci, rel_ci = _paired_bootstrap(abs_diffs, rel_diffs)
+    abs_status = _metric_status(abs_ci)
+    rel_status = _metric_status(rel_ci)
+    metrics = {
+        "relative": {
+            "effect": rel_effect,
+            "bootstrap95": rel_ci,
+            "status": rel_status,
+            "unit": "percentage_points",
+        },
+        "absolute": {
+            "effect": abs_effect,
+            "bootstrap95": abs_ci,
+            "status": abs_status,
+            "unit": "clicks_per_pair",
+        },
+    }
+    primary_loo = sensitivity[primary_metric]["eligible_leave_one_out"]
+    sensitivity["metrics_agree"] = rel_status == abs_status
+    sensitivity["leave_one_out_crosses_zero"] = (
+        primary_loo[0] <= 0 <= primary_loo[1] if primary_loo is not None else None
+    )
+    report.update(clicks_per_pair=abs_effect, bootstrap95=abs_ci, metrics=metrics)
+    primary_status = metrics[primary_metric]["status"]
+    if primary_status == "inconclusive":
         report["reasons"] = ["interval_includes_zero"]
+    else:
+        report["status"] = primary_status
+        if sensitivity["metrics_agree"] and not sensitivity["leave_one_out_crosses_zero"]:
+            report["decision"] = primary_status
     return report
 
 

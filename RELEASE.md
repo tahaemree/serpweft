@@ -1,1 +1,3 @@
-Start with the [v5 workflow](WORKFLOW.md). `serpweft-ops review` binds a balanced build check to one exact route and a host-declared commit. Preview the evidence in MCP, record a report digest and link rollbacks. Incomplete redirects retain removal findings. Pair with Action v2.0.1. Existing deployment records and strict verifier commands remain supported.
+## Compare growth and absolute click effects
+
+`serpweft-ops cohort study.json` now defaults to paired growth differences in percentage points. Predeclare `primary_metric` before publication. Both paired intervals and exclusion counts are in the [measurement guide](MEASURE.md). Use `decision` to withhold a recommendation when the result is sensitive to scale.
