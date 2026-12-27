@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SerpWeft | Release review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#142f33;font:16px/1.5 system-ui,sans-serif}
+header,.heading,nav,.filter{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header{background:#082c30;color:white;padding:17px 6vw}header b{letter-spacing:-1px;font-size:23px;color:#84f8be}
+header code,.heading button,output{margin-left:auto}main{max-width:1440px;width:88%;margin:38px auto}
+h1{font-size:clamp(32px,4vw,54px);letter-spacing:-.045em;line-height:1.1;margin:0;overflow-wrap:anywhere}
+p{margin:8px 0;color:#546665}button,input{font:inherit;border:1px solid #bbc9c4;background:white;color:inherit;padding:9px 15px;border-radius:6px;max-width:100%}
+button{cursor:pointer;font-weight:600}button:hover{background:#d6f2de}
+.overview{display:grid;grid-template-columns:1fr 2fr;margin:28px 0;background:white;border:1px solid #dce3dc;border-radius:12px;overflow:hidden}
+.decision,.plot{padding:26px;min-width:0}.decision{background:#123d3e;color:white}
+strong{color:#ffd581;font-size:35px;letter-spacing:-1px}.decision p{color:#b6ead8}
+h2{margin:0;font-size:17px}.chart{display:flex;align-items:flex-end;gap:12px;overflow:auto;min-height:150px}
+.col{flex:1;text-align:center;min-width:52px}.col i{display:block;background:#25987e;margin:5px auto;border-radius:4px 4px 0 0;width:68%}
+small{color:#526763}nav{gap:2px;border-bottom:1px solid #b9cac2}nav button{border:0;border-bottom:3px solid transparent;background:none;border-radius:0}
+button[aria-pressed=true]{border-color:#00745e;color:#00614b}.filter{margin:20px 0;color:#536863}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;background:white;font-size:14px;margin-bottom:14px}
+td,th{text-align:left;padding:15px;border-bottom:1px solid #dae2dc;white-space:nowrap}th{background:#e1ebe5}tr:hover{background:#fff8dd}
+td:first-child{font-weight:650}footer{font-size:13px;color:#526763;padding:16px 0}
+@media(max-width:720px){.overview{grid-template-columns:1fr}.heading button{margin-left:0}main{margin:24px auto}nav button{font-size:14px;padding:9px}.plot,.decision{padding:17px}}
+@media print{nav,.filter,button{display:none}section[hidden],tr[hidden]{display:revert}.scroll{overflow:visible}td,th{white-space:normal;overflow-wrap:anywhere}}
+</style>
+<header><b>SerpWeft</b><span>Fictional example</span><code>acme-web</code></header>
+<main><div class="heading"><div><h1>example.org</h1><p>Build <code>bbbbbbbbbbbb</code> · 3 candidate pages</p></div><button id="print">Print report</button></div>
+<div class="overview"><div class="decision"><strong>4 blockers</strong>
+<p>High risk</p>
+<div>1 blocking review error(s)</div></div>
+<div class="plot"><h2>Organic clicks</h2><div class="chart"><div class="col"><b>177</b><i style="height:75.32px"></i><small>May 1</small></div><div class="col"><b>184</b><i style="height:78.30px"></i><small>May 2</small></div><div class="col"><b>164</b><i style="height:69.79px"></i><small>May 3</small></div><div class="col"><b>212</b><i style="height:90.21px"></i><small>May 4</small></div><div class="col"><b>235</b><i style="height:100.00px"></i><small>May 5</small></div><div class="col"><b>199</b><i style="height:84.68px"></i><small>May 6</small></div><div class="col"><b>178</b><i style="height:75.74px"></i><small>May 7</small></div><div class="col"><b>155</b><i style="height:65.96px"></i><small>May 8</small></div><div class="col"><b>131</b><i style="height:55.74px"></i><small>May 9</small></div><div class="col"><b>119</b><i style="height:50.64px"></i><small>May 10</small></div></div></div></div>
+<nav><button aria-pressed="true">Pages</button><button aria-pressed="false">Evidence</button><button aria-pressed="false">Links</button><button aria-pressed="false">Search</button><button aria-pressed="false">AI visibility</button><button aria-pressed="false">Releases</button></nav><div class="filter"><input type="search" placeholder="Filter visible rows" aria-label="Filter visible rows"><output></output></div>
+<section><div class="scroll"><table><thead><tr><th>Priority</th><th>Page</th><th>Source</th><th>Clicks</th><th>Key events</th><th>Review</th></tr></thead><tbody><tr><td>P0</td><td>/guides/coffee/</td><td>src/guides/template.tsx</td><td>120</td><td>6</td><td>noindex</td></tr><tr><td>P1</td><td>/guides/tea/</td><td>src/guides/template.tsx</td><td>20</td><td>1</td><td>long_title</td></tr><tr><td>P3</td><td>/</td><td>src/home/page.tsx</td><td>60</td><td>—</td><td>monitor</td></tr></tbody></table></div></section><section hidden><div class="scroll"><table><thead><tr><th>Blocker</th><th>Scope</th><th>Details</th></tr></thead><tbody><tr><td>review_blocking_errors</td><td>site</td><td>1 blocking review error(s)</td></tr><tr><td>focus_page_error</td><td>page</td><td>Focus page has error-level review regressions</td></tr><tr><td>performance_regression</td><td>page</td><td>Poor or regressed performance metrics</td></tr><tr><td>prior_decline</td><td>page</td><td>Review prior decline: coffee-01</td></tr></tbody></table></div><div class="scroll"><table><thead><tr><th>Missing evidence</th></tr></thead><tbody><tr><td>business_coverage_incomplete</td></tr><tr><td>unverified_siblings</td></tr></tbody></table></div><p>No observations supplied.</p></section><section hidden><div class="scroll"><table><thead><tr><th>From</th><th></th><th>To</th><th>State</th></tr></thead><tbody><tr><td>/</td><td>→</td><td>/guides/coffee/</td><td>follow</td></tr><tr><td>/guides/coffee/</td><td>→</td><td>/guides/tea/</td><td>follow</td></tr><tr><td>/guides/tea/</td><td>→</td><td>/</td><td>follow</td></tr></tbody></table></div></section><section hidden><div class="scroll"><table><thead><tr><th>Query</th><th>Previous rank</th><th>Current rank</th><th>Competitor</th></tr></thead><tbody><tr><td>coffee guide</td><td>3</td><td>9</td><td>example.net</td></tr></tbody></table></div><div class="scroll"><table><thead><tr><th>Domain</th><th>Gaps</th><th>Lost keywords</th></tr></thead><tbody><tr><td>example.org</td><td>2</td><td>1</td></tr></tbody></table></div></section><section hidden><div class="scroll"><table><thead><tr><th>Date</th><th>AI clicks</th><th>Overall clicks</th></tr></thead><tbody><tr><td>May 1</td><td>5</td><td>177</td></tr></tbody></table></div></section><section hidden><div class="scroll"><table><thead><tr><th>Date</th><th>Deployment</th><th>Kind</th><th>Direction</th><th>Click change</th></tr></thead><tbody><tr><td>2026-05-01</td><td>coffee-01</td><td>template</td><td>down</td><td>-15</td></tr></tbody></table></div><h3>Rollback</h3><p>Revert only scoped source changes for affected_sources</p><p>Rebuild and re-run serpweft-ops review against baseline</p><p>If already deployed, record rollback with a new ID and --rollback-of prior_experiment_id</p><p>Re-measure settled 7, 14 and 28 day windows</p></section>
+<footer>Local snapshot · 3 of 3 tasks · 3 of 3 links · No automatic publishing</footer></main>
+<script>
+const tabs=[...document.querySelectorAll("nav button")],panes=[...document.querySelectorAll("section")],q=document.querySelector("input")
+function filter(){
+ let count=0
+ for(const row of document.querySelectorAll("section:not([hidden]) tbody tr")){
+   row.hidden=!row.textContent.toLowerCase().includes(q.value.trim().toLowerCase())
+   if(!row.hidden) count++
+ }
+ document.querySelector("output").textContent=count+" rows"
+}
+tabs.forEach((button,i)=>button.onclick=()=>{
+ tabs.forEach((b,j)=>{b.setAttribute("aria-pressed",String(i===j));panes[j].hidden=i!==j})
+ q.value="";filter()
+})
+q.oninput=filter;filter()
+document.querySelector("#print").onclick=()=>window.print()
+</script></html>

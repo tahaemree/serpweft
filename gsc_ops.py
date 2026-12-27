@@ -484,110 +484,200 @@ def network(data):
     from collections import deque
     from gsc_page import page_in_property
     from gsc_opportunities import links
-    graph,site,start=data["graph"],data["site_url"],data["start"]
-    if start not in graph or not all(page_in_property(site,url) for url in graph):
+
+    graph, site, start = data["graph"], data["site_url"], data["start"]
+    if start not in graph or not all(page_in_property(site, url) for url in graph):
         raise ValueError("Check graph scope")
-    depth={start:0}
-    queue=deque([start])
-    incoming={url:set() for url in graph}
-    edges={}
-    for url,entry in graph.items():
-        edges[url]=set(entry["targets"]).intersection(graph)-set(entry.get("nofollow",[]))
+    depth = {start: 0}
+    queue = deque([start])
+    incoming = {url: set() for url in graph}
+    edges = {}
+    for url, entry in graph.items():
+        edges[url] = set(entry["targets"]).intersection(graph) - set(
+            entry.get("nofollow", [])
+        )
         for target in edges[url]:
             incoming[target].add(url)
     while queue:
-        url=queue.popleft()
+        url = queue.popleft()
         for target in sorted(edges[url]):
             if target not in depth:
-                depth[target]=depth[url]+1
+                depth[target] = depth[url] + 1
                 queue.append(target)
-    pages=[dict(url=url,depth=depth.get(url),incoming=len(incoming[url])) for url in sorted(graph)]
-    target=data.get("target",start)
-    rows=data.get("rows",[])
+    pages = [
+        dict(url=url, depth=depth.get(url), incoming=len(incoming[url]))
+        for url in sorted(graph)
+    ]
+    target = data.get("target", start)
+    rows = data.get("rows", [])
     if target not in graph or any(row["keys"][1] not in graph for row in rows):
         raise ValueError("Queries outside graph")
-    suggestions=links(rows,target,incoming[target],10)
-    known={row["keys"][0].casefold().strip() for row in rows}
-    gaps=sorted({term.strip() for term in data.get("competitor_queries",[]) if term.strip() and term.strip().casefold() not in known})
-    return dict(pages=pages,unreached=len(graph)-len(depth),suggestions=suggestions,
-                potential_gaps=gaps[:50],gap_count=len(gaps))
+    suggestions = links(rows, target, incoming[target], 10)
+    known = {row["keys"][0].casefold().strip() for row in rows}
+    gaps = sorted(
+        {
+            term.strip()
+            for term in data.get("competitor_queries", [])
+            if term.strip() and term.strip().casefold() not in known
+        }
+    )
+    return dict(
+        pages=pages,
+        unreached=len(graph) - len(depth),
+        suggestions=suggestions,
+        potential_gaps=gaps[:50],
+        gap_count=len(gaps),
+    )
 
 
 def run_lessons(data):
     from gsc_experiments import lessons
-    return lessons(data["site_url"],data["page"],data["kind"],data.get("days",28))
+
+    return lessons(data["site_url"], data["page"], data["kind"], data.get("days", 28))
 
 
 def run_dashboard(data):
     from gsc_dashboard import dashboard
+
     return dashboard(data)
 
 
 def pilot(data):
     """Score adjudicated evidence without mixing in pending or synthetic cases."""
-    sites,prs,ids=set(),set(),set()
-    real=wrong=missed=settled=tracked=0
-    durations=[]
+    sites, prs, ids = set(), set(), set()
+    real = wrong = missed = settled = tracked = 0
+    durations = []
     for row in data["reviews"]:
-        key=(row["project"],row["pr"])
-        if (not all(isinstance(k,str) and k.strip() for k in key)
-            or key in prs or type(row["seconds"]) not in (float,int)
-            or not 0<=row["seconds"]<1e7):
+        key = (row["project"], row["pr"])
+        if (
+            not all(isinstance(k, str) and k.strip() for k in key)
+            or key in prs
+            or type(row["seconds"]) not in (float, int)
+            or not 0 <= row["seconds"] < 1e7
+        ):
             raise ValueError("Invalid or duplicate PR")
         prs.add(key)
         sites.add(key[0])
         durations.append(row["seconds"])
-        status=row.get("followup","pending")
-        if status not in ("pending","due","measured","not_deployed"):
+        status = row.get("followup", "pending")
+        if status not in ("pending", "due", "measured", "not_deployed"):
             raise ValueError("Invalid milestone")
-        settled+=status in ("due","measured")
-        tracked+=status=="measured"
+        settled += status in ("due", "measured")
+        tracked += status == "measured"
         for label in row["labels"]:
-            uid=(*key,label["id"])
-            verdict=label["verdict"]
-            if (uid in ids or not isinstance(uid[-1],str) or not uid[-1].strip()
-                or verdict not in ("confirmed","false_alarm","intentional","missed")):
+            uid = (*key, label["id"])
+            verdict = label["verdict"]
+            if (
+                uid in ids
+                or not isinstance(uid[-1], str)
+                or not uid[-1].strip()
+                or verdict not in ("confirmed", "false_alarm", "intentional", "missed")
+            ):
                 raise ValueError("Invalid label")
             ids.add(uid)
-            real+=verdict=="confirmed"
-            wrong+=verdict in ("false_alarm","intentional")
-            missed+=verdict=="missed"
-    precision=real/(real+wrong) if real+wrong else None
-    return dict(projects=len(sites),reviews=len(prs),labels=len(ids),confirmed=real,
-                unnecessary_blocks=wrong,missed=missed,precision=precision,
-                recall=real/(real+missed) if real+missed else None,
-                measured_28d=tracked,due_28d=settled,followup_share=tracked/settled if settled else None,
-                p95_seconds=sorted(durations)[math.ceil(len(durations)*.95)-1] if durations else None,
-                sample_target_met=len(sites)>=3 and len(prs)>=30 and len(ids)>=50 and tracked>0,
-                precision_target_met=precision is not None and precision>=.95)
+            real += verdict == "confirmed"
+            wrong += verdict in ("false_alarm", "intentional")
+            missed += verdict == "missed"
+    precision = real / (real + wrong) if real + wrong else None
+    return dict(
+        projects=len(sites),
+        reviews=len(prs),
+        labels=len(ids),
+        confirmed=real,
+        unnecessary_blocks=wrong,
+        missed=missed,
+        precision=precision,
+        recall=real / (real + missed) if real + missed else None,
+        measured_28d=tracked,
+        due_28d=settled,
+        followup_share=tracked / settled if settled else None,
+        p95_seconds=sorted(durations)[math.ceil(len(durations) * 0.95) - 1]
+        if durations
+        else None,
+        sample_target_met=len(sites) >= 3
+        and len(prs) >= 30
+        and len(ids) >= 50
+        and tracked > 0,
+        precision_target_met=precision is not None and precision >= 0.95,
+    )
 
 
-COMMANDS = {"pilot":pilot, "dashboard":run_dashboard, "lessons":run_lessons, "network":network, "provider":run_provider, "watch":run_watch, "workspace": run_workspace, "visibility": run_visibility, "competition": run_competition, "performance": run_performance, "frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
+COMMANDS = {
+    "pilot": pilot,
+    "dashboard": run_dashboard,
+    "lessons": run_lessons,
+    "network": network,
+    "provider": run_provider,
+    "watch": run_watch,
+    "workspace": run_workspace,
+    "visibility": run_visibility,
+    "competition": run_competition,
+    "performance": run_performance,
+    "frameworks": run_frameworks,
+    "sites": run_sites,
+    "portfolio": run_portfolio,
+    "value": run_value,
+    "review": review,
+    "alerts": alerts,
+    "bulk": bulk,
+    "analytics": analytics,
+    "analytics-live": analytics_live,
+    "cohort": cohort,
+    "routes": routes,
+}
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("operation", choices=COMMANDS)
+    parser.add_argument("operation", choices=[*COMMANDS, "release", "verify-release"])
     parser.add_argument("input", type=Path)
-    parser.add_argument("--output",type=Path,help="New private HTML path for dashboard")
+    parser.add_argument(
+        "--output", type=Path, help="New private HTML file or release folder"
+    )
     args = parser.parse_args()
-    if bool(args.output)!=(args.operation=="dashboard"):
-        parser.error("Only dashboard requires --output")
+    if bool(args.output) != (args.operation in ("dashboard", "release")):
+        parser.error("Supply --output only for dashboard and release")
     try:
-        report = COMMANDS[args.operation](json.loads(args.input.read_text(encoding="utf-8-sig")))
+        if args.operation in ("release", "verify-release"):
+            from gsc_release import prepare, verify
+
+            if args.operation == "release":
+                report = prepare(
+                    json.loads(args.input.read_text(encoding="utf-8-sig")), args.output
+                )
+            else:
+                report = verify(args.input)
+            print(json.dumps(report, allow_nan=False))
+            if args.operation == "release" and report["blocking"]:
+                raise SystemExit(1)
+            return
+        report = COMMANDS[args.operation](
+            json.loads(args.input.read_text(encoding="utf-8-sig"))
+        )
         if args.output:
             import os
-            with args.output.open("x",encoding="utf8") as stream:
-                os.chmod(args.output,0o600)
+
+            with args.output.open("x", encoding="utf8") as stream:
+                os.chmod(args.output, 0o600)
                 stream.write(report)
             return
         print(json.dumps(report, allow_nan=False))
-    except (ValueError, TypeError, KeyError, AttributeError, OSError, OverflowError, IndexError, RecursionError):
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        AttributeError,
+        OSError,
+        OverflowError,
+        IndexError,
+        RecursionError,
+    ):
         parser.error("Check private input format and required fields.")
     if args.operation == "watch" and report["new_alerts"]:
         raise SystemExit(1)
     if args.operation in ("review", "performance") and report["blocking"]:
         raise SystemExit(1)
+
 
 if __name__ == "__main__":
     main()

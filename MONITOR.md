@@ -23,3 +23,5 @@ Set `SERPWEFT_WATCH_HOSTS=example.org` on a trusted scheduler, outside PR code. 
 ```
 
 The helper supplies `previous` from the last result. On GitHub Actions use a trusted scheduled workflow and persistent private storage. Exit 1 for new incidents, indexed by page position. Repeated incidents are retained. A late first run marks the earlier checkpoint missed. No service installed. Up to 20 approved public HTTPS pages per check, no redirects, queries or JS. Use `alerts` for settled traffic anomalies and `--sitemap-coverage` for build coverage. This checks directives, not actual index membership.
+
+[Opt-in GitHub Actions example](examples/watch-release.yml) uses no service credentials. Copy into a trusted repository’s workflows and set repository variables `SERPWEFT_WATCH_HOSTS` and `SERPWEFT_WATCH_JSON` for the latest release. Pin checkout to a reviewed full SerpWeft commit before production. Stateless runners use two 15-minute windows. Delayed schedules can miss a window, and manual repeats may duplicate alerts. Use the persistent helper above when deduplication or catch-up matters. Do not put private URLs into a public repository variable.

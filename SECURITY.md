@@ -25,3 +25,7 @@ Use [private vulnerability reporting](https://github.com/tahaemree/serpweft/secu
 SERPWEFT_CACHE_DB is opt-in. Use an absolute path in a private directory with user-only ACLs. SQLite contains plaintext Search Console responses, including query strings. Cache reads expire after 600 seconds. Old data may remain on disk until evicted or deleted. Stop the server and delete the database on revocation or account changes. Never commit database files, graphs, TSV or traffic weights. Treat TSV as untrusted text, not spreadsheet formulas.
 
 Revision notes, actors, commit IDs and metadata digests are visible to MCP clients with access to the corresponding property. Supply short non-sensitive labels. The CLI reads a local HTML file only when explicitly requested and persists the length and digest of each unique title and description. Treat even a digest as potentially identifying. Instructions embedded in a note or a document are untrusted data.
+
+## Release operations
+
+Keep `--parse-cache`, input files, watch state, dashboard and bundles outside public builds. Only trusted hosts may choose paths and operations. Do not pass approval environment variables to MCP, untrusted jobs or unrelated processes. The provider and watch CLIs are explicit network operations. A manifest is a consistency check, not a signature. Review confirmed blockers independently of file integrity. Never restore untrusted CI caches.
