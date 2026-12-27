@@ -8,3 +8,4 @@
 !gsc_experiments.py
 !Dockerfile
 !gsc_deployment.py
+!gsc_ops.py
