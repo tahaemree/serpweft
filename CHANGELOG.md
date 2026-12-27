@@ -1,3 +1,9 @@
+# SerpWeft 5.5.0
+
+## Review portfolio trends and provider budgets
+
+Use `serpweft-ops portfolio FILE` for one property or `serpweft-ops sites FILE` for a compact list of properties belonging to one client. [Portfolio guide](PORTFOLIO.md) covers revisions, alerts, declared provider costs, provenance and policy violations. These reports never initiate paid requests.
+
 # SerpWeft 5.4.0
 
 ## Freeze study designs before deployment

@@ -430,7 +430,17 @@ def run_value(data):
     return value_report(data)
 
 
-COMMANDS = {"value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
+def run_portfolio(data):
+    from gsc_portfolio import portfolio
+    return portfolio(data)
+
+
+def run_sites(data):
+    from gsc_portfolio import sites
+    return sites(data)
+
+
+COMMANDS = {"sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
 
 
 def main():

@@ -1,3 +1,3 @@
-## Freeze study designs before deployment
+## Review portfolio trends and provider budgets
 
-Use `serpweft-study --help` to register matched pages, a primary metric and a dated horizon in a private store. [Study guide](STUDIES.md) includes placebo windows, sensitivity, rollback links and power guidance. Relative effects in studies are fractions. Cohort output uses percentage points.
+Use `serpweft-ops portfolio FILE` for one property or `serpweft-ops sites FILE` for a compact list of properties belonging to one client. [Portfolio guide](PORTFOLIO.md) covers revisions, alerts, declared provider costs, provenance and policy violations. These reports never initiate paid requests.
