@@ -49,9 +49,11 @@ def markup_summary(page_url, html):
     if len(html) > 500000:
         raise ValueError
     metadata = inspect_markup(page_url, html, True, full_metadata=True)[0]["metadata"]
+    for field in ("headings", "resolved_canonical", "robots", "schema_types"):
+        metadata[field] = [json.dumps(metadata[field], sort_keys=True, ensure_ascii=False)]
     return {
         key: {"length": len(values[0]), "sha256": hashlib.sha256(values[0].encode()).hexdigest()}
-        for key in ("titles", "descriptions")
+        for key in ("titles", "descriptions", "headings", "resolved_canonical", "robots", "schema_types")
         if len(values := metadata[key]) == 1
     }
 
@@ -59,7 +61,7 @@ def markup_summary(page_url, html):
 def _revision(fields):
     for name, value in fields.items():
         if name == "summary":
-            if not isinstance(value, dict) or set(value) - {"titles", "descriptions"}:
+            if not isinstance(value, dict) or set(value) - {"titles", "descriptions", "headings", "resolved_canonical", "robots", "schema_types"}:
                 raise ValueError
             for entry in value.values():
                 if (not isinstance(entry, dict) or set(entry) != {"length", "sha256"}
@@ -147,6 +149,7 @@ def snapshot(record, days, measurement):
         "deployment": record,
         "click_delta": change,
         "ctr_pp": measurement["after_minus_before"].get("ctr_percentage_points"),
+        "position_delta": measurement["after_minus_before"].get("position"),
         "impressions_delta": measurement["after_minus_before"].get("impressions"),
         "page_minus_rest_pp": measurement.get("page_minus_rest_pp"),
         "ctr_uncertain": not noise or noise["low_sample"] or noise["weak_signal"],
@@ -174,7 +177,7 @@ def outcome(record, days):
     ):
         raise ValueError
     metrics = {
-        k: data.get(k) for k in ("ctr_pp", "impressions_delta", "page_minus_rest_pp")
+        k: data.get(k) for k in ("ctr_pp", "position_delta", "impressions_delta", "page_minus_rest_pp")
     }
     if any(
         x is not None and (type(x) not in (float, int) or not abs(x) < 1e16)
@@ -234,6 +237,7 @@ def history(site, page, kind, days, limit, records=None, results=None):
         "records": selected,
         "review_before_repeating": [
             r["id"] for r in selected if r["outcome"]["status"] == "down"
+            and (r["outcome"]["click_delta"] < -1 or not r["outcome"]["ctr_uncertain"])
         ],
         "note": "Observed click direction only. Check overlapping releases and seasonality before repeating changes.",
     }
