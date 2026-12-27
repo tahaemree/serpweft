@@ -1,3 +1,7 @@
+# SerpWeft 3.1.1
+
+The offline verifier now compares complete title, description and H1 lists while keeping display previews bounded. Run `python -m unittest test_offline` with stock Python 3.11+. `python scripts/benchmark.py` generates 10,000 small pages and 25,000 synthetic rows locally and reports timing and peak traced Python allocations.
+
 # SerpWeft 3.1.0
 
 SerpWeft is now an independent project with the original Git history and MIT attribution. It connects 30 read-only Search Console tools to Codex, Claude Code and other MCP clients.

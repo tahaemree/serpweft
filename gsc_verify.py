@@ -42,7 +42,7 @@ def scan(folder, base, style="file", exclude=(), cache=None):
         if cache is not None and key in cache:
             report, texts = cache[key]
         else:
-            report, texts = inspect_markup(url, raw.decode("utf-8-sig"), True)
+            report, texts = inspect_markup(url, raw.decode("utf-8-sig"), True, full_metadata=True)
             if cache is not None:
                 cache[key] = (report, texts)
         codes = {item["code"]: 1 for item in report["findings"]}

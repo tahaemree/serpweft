@@ -100,6 +100,7 @@ jobs:
         with:
           version: "0.13.14"
           python-version: "3.13"
+      - run: python -S -m unittest test_offline
       - run: python scripts/prepare_release.py check
       - run: uv build
       - name: Install wheel outside the source tree

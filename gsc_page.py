@@ -129,7 +129,7 @@ class _Page(HTMLParser):
             self.headings.append(text)
 
 
-def inspect_markup(page_url, html, include_metadata=False):
+def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=False):
     page = _Page()
     page.feed(html)
     page.close()
@@ -203,7 +203,7 @@ def inspect_markup(page_url, html, include_metadata=False):
         "resolved_canonical": canonical,
         "robots": sorted(page.robots),
         **{
-            key: [text[:240] for text in items[:3]]
+            key: items if full_metadata else [text[:240] for text in items[:3]]
             for key, items in [
                 ("titles", page.titles),
                 ("descriptions", page.descriptions),
