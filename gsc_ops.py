@@ -412,6 +412,8 @@ def evidence(report, commit, page):
             or report["commit"] != commit or report["focus"]["url"] != page):
         raise ValueError
     findings = report["regressions"]
+    if not isinstance(findings, list) or any(r.get("level") not in ("error", "warning") for r in findings):
+        raise ValueError("Unknown review severity")
     if (type(report["blocking"]) is not int or
             report["blocking"] != sum(r["level"] == "error" for r in findings)):
         raise ValueError
@@ -420,6 +422,9 @@ def evidence(report, commit, page):
         raise ValueError
     raw = json.dumps(report,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
     observed = report["evidence"]
+    if any(type(observed[k]) is not int or not 0 <= observed[k] <= observed["routes"]
+           for k in ("routes", "status_observed", "render_observed")):
+        raise ValueError("Invalid coverage")
     gaps = [k for k in ("status_observed","render_observed") if observed[k] < observed["routes"]]
     return dict(commit=commit, review_sha256=hashlib.sha256(raw).hexdigest(),
                 blocking=report["blocking"], page_codes=codes[:20], incomplete=gaps)
