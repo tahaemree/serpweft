@@ -37,3 +37,18 @@ class Reports(unittest.TestCase):
         self.assertEqual(result["pages"]["https://example.org/"]["events_per_session"],1.5)
         self.assertIn("Organic Search", str(run.call_args))
         self.assertEqual(ops.analytics(dict(data, rows=[["/?secret",2,3]]))["pages"],{})
+
+    def test_bulk(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            csv = Path(tmp)/"in.csv"
+            url = "https://example.org/"
+            data = dict(csv=str(csv), through="2026-01-31", pages={url:"index.html"})
+            csv.write_text("url,clicks\n"+(url+",2\n")*25001 + url+"x,4\n")
+            result = ops.bulk(data)
+            self.assertEqual(result["weights"]["index.html"],50002)
+            self.assertEqual(result["unmatched_clicks"],4)
+            csv.write_text("url,clicks\n"+url+",-1\n")
+            with self.assertRaises(ValueError):
+                ops.bulk(data)
