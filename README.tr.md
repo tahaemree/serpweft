@@ -189,6 +189,8 @@ Değişiklikten önce preview_seo_change kullanın. Araç plan_page_fix ile ciha
 
 PR işinde iki statik derleme oluşturduktan sonra aşağıdaki adımı Python 3.11+ ve Bash ile çalıştırın. Üretimde incelenen commit kimliğini sabitleyin. CLI seçenekleri --sitemap ve --max-affected isteğe bağlıdır. Tek yerel UTF-8 urlset kullanılır. Etki sayısı SEO bulgularındaki ve üst veri özetlerindeki değişiklikleri kapsar. 1 inceleme, 2 girdi hatasıdır.
 
+[SerpWeft SEO Review](https://github.com/tahaemree/serpweft-action) ayrıca JSON, SARIF, iş özeti ve yalnızca uyarı modu sunar. Depoya gömülü Action da kullanılabilir.
+
 ```yaml
 - uses: tahaemree/serpweft@v3.1.0
   with:
