@@ -450,7 +450,12 @@ def run_performance(data):
     return performance(data)
 
 
-COMMANDS = {"performance": run_performance, "frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
+def run_competition(data):
+    from gsc_competition import competition
+    return competition(data)
+
+
+COMMANDS = {"competition": run_competition, "performance": run_performance, "frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
 
 
 def main():
