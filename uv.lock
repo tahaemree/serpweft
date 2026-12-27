@@ -1311,7 +1311,7 @@ wheels = [
 
 [[package]]
 name = "serpweft"
-version = "5.6.0"
+version = "5.7.0"
 source = { editable = "." }
 dependencies = [
     { name = "google-api-python-client" },

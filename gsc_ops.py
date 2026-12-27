@@ -445,7 +445,12 @@ def run_frameworks(data):
     return frameworks(data)
 
 
-COMMANDS = {"frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
+def run_performance(data):
+    from gsc_performance import performance
+    return performance(data)
+
+
+COMMANDS = {"performance": run_performance, "frameworks": run_frameworks, "sites":run_sites, "portfolio": run_portfolio, "value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
 
 
 def main():
@@ -458,5 +463,5 @@ def main():
         print(json.dumps(report, allow_nan=False))
     except (ValueError, TypeError, KeyError, AttributeError, OSError, OverflowError, IndexError, RecursionError):
         parser.error("Check private input format and required fields.")
-    if args.operation == "review" and report["blocking"]:
+    if args.operation in ("review", "performance") and report["blocking"]:
         raise SystemExit(1)
