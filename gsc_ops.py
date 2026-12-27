@@ -425,7 +425,12 @@ def evidence(report, commit, page):
                 blocking=report["blocking"], page_codes=codes[:20], incomplete=gaps)
 
 
-COMMANDS = {"review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
+def run_value(data):
+    from gsc_value import value_report
+    return value_report(data)
+
+
+COMMANDS = {"value": run_value, "review": review, "alerts": alerts, "bulk": bulk, "analytics": analytics, "analytics-live": analytics_live, "cohort": cohort, "routes": routes}
 
 
 def main():

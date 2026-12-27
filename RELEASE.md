@@ -1,3 +1,3 @@
-## Capture JavaScript changes on local builds
+## Prioritize organic landing pages by value
 
-[Optional browser capture](CAPTURE.md) compares the first response and rendered DOM in mobile or desktop Chromium. Run `serpweft-capture --help` to collect local screenshots, redirect evidence and diagnostic counts or import saved artifacts. Playwright remains opt-in.
+Run `serpweft-ops value report.json` to compare landing page changes in sessions, events and optional revenue. The [value guide](VALUE.md) covers opt-in ranking, period checks, incomplete coverage and the host-only `SERPWEFT_VALUE` setting.
