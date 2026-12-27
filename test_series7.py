@@ -6,59 +6,123 @@ from gsc_workspace import workspace
 class Evidence(unittest.TestCase):
     def test_required(self):
         data = clean_base()
-        data["required_evidence"] = ["routes","traffic"]
-        self.assertIn("required_routes",workspace(data)["publish"]["blockers"])
+        data["required_evidence"] = ["routes", "traffic"]
+        self.assertIn("required_routes", workspace(data)["publish"]["blockers"])
         data["review"]["evidence"]["render_observed"] = -1
         with self.assertRaises(ValueError):
             workspace(data)
 
     def test_unmapped(self):
         data = clean_base()
-        row = dict(file="other.html",code="noindex",level="warning")
+        row = dict(file="other.html", code="noindex", level="warning")
         data["review"]["regressions"] = [row]
-        self.assertEqual(workspace(data)["unmapped"],[row])
-        row["level"]="bogus"
+        self.assertEqual(workspace(data)["unmapped"], [row])
+        row["level"] = "bogus"
         with self.assertRaises(ValueError):
             workspace(data)
 
+
 class Indexing(unittest.TestCase):
     def test_refresh_and_dates(self):
-        from gsc_page import inspect_markup,expiration
-        for seconds,code in [(0,'instant'),(4,'review')]:
-            result,_=inspect_markup('https://example.org/',f'<meta http-equiv=Refresh content="{seconds};url=/next">')
-            self.assertIn('meta_refresh_'+code,[x['code'] for x in result['findings']])
-        self.assertEqual(expiration('unavailable_after: 1 Jan 2020 00:00:00 GMT'),'unavailable_after_expired')
-        self.assertIsNone(expiration('unavailable_after: 2099-01-01'))
-        self.assertEqual(expiration('unavailable_after: invalid'),'unavailable_after_invalid')
+        from gsc_page import inspect_markup, expiration
+
+        for seconds, code in [(0, "instant"), (4, "review")]:
+            result, _ = inspect_markup(
+                "https://example.org/",
+                f'<meta http-equiv=Refresh content="{seconds};url=/next">',
+            )
+            self.assertIn(
+                "meta_refresh_" + code, [x["code"] for x in result["findings"]]
+            )
+        self.assertEqual(
+            expiration("unavailable_after: 1 Jan 2020 00:00:00 GMT"),
+            "unavailable_after_expired",
+        )
+        self.assertIsNone(expiration("unavailable_after: 2099-01-01"))
+        self.assertEqual(
+            expiration("unavailable_after: invalid"), "unavailable_after_invalid"
+        )
+
 
 class Impact(unittest.TestCase):
     def test_change(self):
         from test_v600 import FIXTURE
         import json
-        data=json.loads(FIXTURE.read_text())
-        data["changed_files"]=["src/guides/template.tsx"]*2+["other.tsx"]
-        summary=workspace(data)["change_impact"]
-        self.assertEqual(summary["unmapped_files"],["other.tsx"])
-        self.assertGreaterEqual(summary["matched_clicks"],120)
-        self.assertEqual(summary["affected_pages"],len(set(summary["sample"])))
-        data["changed_files"]=["../outside"]
+
+        data = json.loads(FIXTURE.read_text())
+        data["changed_files"] = ["src/guides/template.tsx"] * 2 + ["other.tsx"]
+        summary = workspace(data)["change_impact"]
+        self.assertEqual(summary["unmapped_files"], ["other.tsx"])
+        self.assertGreaterEqual(summary["matched_clicks"], 120)
+        self.assertEqual(summary["affected_pages"], len(set(summary["sample"])))
+        data["changed_files"] = ["../outside"]
         with self.assertRaises(ValueError):
             workspace(data)
+
 
 class Watch(unittest.TestCase):
     def test_watch(self):
         import os
         from unittest.mock import patch
-        from datetime import datetime,timezone,timedelta
+        from datetime import datetime, timezone, timedelta
         from gsc_live import watch
-        now=datetime.now(timezone.utc)
-        data=dict(commit="b"*40,published_at=now.isoformat(),budget=1,pages=[dict(url="https://example.org/",canonical=None,indexable=True)])
-        with patch.dict(os.environ,SERPWEFT_WATCH_HOSTS="example.org"),patch("gsc_live.request",return_value=(503,{},"")) as req:
-            self.assertEqual(watch(data,now)["requests"],0)
-            data["previous"]=watch(data,now+timedelta(minutes=16))
-            self.assertEqual(data["previous"]["new_alerts"],["0:http_503"])
-            self.assertFalse(watch(data,now+timedelta(days=1))["new_alerts"])
-            self.assertEqual(req.call_count,2)
-            data["pages"][0]["url"]="https://other.example/"
+
+        now = datetime.now(timezone.utc)
+        data = dict(
+            commit="b" * 40,
+            published_at=now.isoformat(),
+            budget=1,
+            pages=[dict(url="https://example.org/", canonical=None, indexable=True)],
+        )
+        with (
+            patch.dict(os.environ, SERPWEFT_WATCH_HOSTS="example.org"),
+            patch("gsc_live.request", return_value=(503, {}, "")) as req,
+        ):
+            self.assertEqual(watch(data, now)["requests"], 0)
+            data["previous"] = watch(data, now + timedelta(minutes=16))
+            self.assertEqual(data["previous"]["new_alerts"], ["0:http_503"])
+            self.assertFalse(watch(data, now + timedelta(days=1))["new_alerts"])
+            self.assertEqual(req.call_count, 2)
+            data["pages"][0]["url"] = "https://other.example/"
             with self.assertRaises(ValueError):
-                watch(data,now)
+                watch(data, now)
+
+
+class Providers(unittest.TestCase):
+    def test_consent(self):
+        from gsc_live import provider, ENDPOINTS
+        from unittest.mock import patch
+        import os
+
+        for name, endpoint in ENDPOINTS.items():
+            data = dict(
+                provider=name,
+                target="https://example.org/",
+                as_of="2026-01-01",
+                estimated_cents=10,
+                budget_cents=20,
+            )
+            response = (
+                "q;p;url\nsale;1;https://example.org/"
+                if name == "semrush"
+                else '{"status_code":20000,"lighthouseResult":{}}'
+            )
+            with patch("gsc_live.request", return_value=(200, {}, response)) as get:
+                digest = provider(data)["approval"]
+                data["execute"] = True
+                with self.assertRaises(ValueError):
+                    provider(data)
+                get.assert_not_called()
+                with patch.dict(
+                    os.environ,
+                    {
+                        "SERPWEFT_APPROVE": digest,
+                        "SERPWEFT_" + name.upper() + "_KEY": "PRIVATE",
+                    },
+                ):
+                    self.assertNotIn("PRIVATE", str(provider(data)))
+                    self.assertTrue(get.call_args.args[0].startswith(endpoint))
+                    data["estimated_cents"] = 11
+                    with self.assertRaises(ValueError):
+                        provider(data)
+                self.assertEqual(get.call_count, 1)
