@@ -624,7 +624,13 @@ def run_match(data):
     return match_controls(data)
 
 
+def run_normalize(data):
+    from gsc_live import normalize_provider
+    return normalize_provider(data)
+
+
 COMMANDS = {
+    "normalize": run_normalize,
     "match": run_match,
     "pilot": pilot,
     "dashboard": run_dashboard,

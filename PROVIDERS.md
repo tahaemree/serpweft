@@ -18,3 +18,7 @@ Illustrative estimates only. Check current plan prices, quotas, data permissions
 | [crux](https://developer.chrome.com/docs/crux/guides/crux-api) | URL field record for the same device choices |
 
 Use a site root for the first four. Results contain timestamps and scope. Map authorized rows to the competition contract before comparison. Performance accepts saved Lighthouse and CrUX records. Provider tests simulate responses. No paid account is required by the core tools.
+
+## Offline import
+
+Run `serpweft-ops normalize saved-response.json` on a private SerpWeft provider response containing the endpoint, provider, target, fetched_at and result. The same observations are attached to new responses. A provider-specific metric retains its unit and request scope. An unmapped shape yields no metrics. Confirm field names against your subscription before relying on imported data. Only a supplied DataForSEO cost is reported as USD. Keep reservations separate from actual invoices. No credential is needed for offline normalization.

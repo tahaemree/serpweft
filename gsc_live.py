@@ -406,12 +406,108 @@ def provider(data):
                 raise ValueError
             if name == "pagespeed":
                 result = result["lighthouseResult"]
-        return dict(
+        response = dict(
             plan,
             requests=1,
             budget=reservation,
             fetched_at=datetime.now(timezone.utc).isoformat(),
             result=result,
         )
-    except (http.client.HTTPException, OSError, ValueError, csv.Error, KeyError):
+        return dict(response, observations=normalize_provider(response))
+    except (
+        http.client.HTTPException,
+        OSError,
+        ValueError,
+        csv.Error,
+        KeyError,
+        TypeError,
+        AttributeError,
+    ):
         raise ValueError("Provider request failed") from None
+
+
+def normalize_provider(response):
+    import math
+
+    name = response["provider"]
+    if name not in ENDPOINTS or response.get("endpoint") != ENDPOINTS[name]:
+        raise ValueError("Unknown source")
+    fetched = datetime.fromisoformat(response["fetched_at"])
+    if fetched.tzinfo is None:
+        raise ValueError("Missing observation timezone")
+    scope = {
+        k: response.get(k)
+        for k in ("target", "as_of", "device", "database", "location_code", "language")
+    }
+    result = response["result"]
+    metrics = []
+    reported = None
+
+    def valid(v):
+        return type(v) in (int, float) and 0 <= v <= 1e18 and math.isfinite(v)
+
+    def record(metric, value, unit, **dimensions):
+        if valid(value):
+            metrics.append(dict(metric=metric, value=value, unit=unit, **dimensions))
+
+    if name == "semrush":
+        for item in result[:10]:
+            if (
+                isinstance(item.get("keyword"), str)
+                and isinstance(item.get("url"), str)
+                and item.get("position")
+            ):
+                record(
+                    "organic_position",
+                    item["position"],
+                    "rank",
+                    keyword=item["keyword"],
+                    url=item["url"],
+                )
+    elif name == "ahrefs":
+        record(
+            "domain_rating",
+            (result.get("domain_rating") or {}).get("domain_rating"),
+            "score",
+        )
+    elif name == "seranking":
+        for key in ("backlinks", "refdomains", "referring_domains"):
+            record(key, result.get(key), "count")
+    elif name == "pagespeed":
+        for key, category in result.get("categories", {}).items():
+            if key in ("performance", "accessibility", "seo", "best-practices"):
+                record(key, category.get("score"), "fraction")
+    elif name == "crux":
+        for key, field in result.get("record", {}).get("metrics", {}).items():
+            if key in (
+                "largest_contentful_paint",
+                "interaction_to_next_paint",
+                "cumulative_layout_shift",
+            ):
+                val = field.get("percentiles", {}).get("p75")
+                if isinstance(val, str) and re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", val):
+                    val = float(val)
+                record(
+                    key,
+                    val,
+                    "ratio" if key == "cumulative_layout_shift" else "ms",
+                    percentile=75,
+                )
+    else:
+        if valid(result.get("cost")):
+            reported = result["cost"]
+        for task in result.get("tasks") or []:
+            for group in task.get("result") or []:
+                for item in group.get("items") or []:
+                    organic = (item.get("metrics") or {}).get("organic") or {}
+                    record("ranking_keywords", organic.get("count"), "count")
+                    record("estimated_traffic", organic.get("etv"), "estimate")
+    return dict(
+        schema="serpweft-observations/1",
+        provider=name,
+        scope=scope,
+        fetched_at=fetched.isoformat(),
+        metrics=metrics,
+        reported_cost_usd=reported,
+        status="observed" if metrics else "unmapped",
+    )

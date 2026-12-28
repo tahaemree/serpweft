@@ -226,16 +226,54 @@ class Timing(unittest.TestCase):
             with self.assertRaises(ValueError):
                 capture_pages("http://127.0.0.1:8000", ["/"], settle_ms=delay)
 
+
 class Matching(unittest.TestCase):
     def test_matching(self):
         import json
         from pathlib import Path
         from gsc_study import match_controls
-        data=json.loads((Path(__file__).parent/"examples/match.json").read_text())
-        result=match_controls(data)
-        self.assertEqual(len(result["pairs"]),5)
+
+        data = json.loads((Path(__file__).parent / "examples/match.json").read_text())
+        result = match_controls(data)
+        self.assertEqual(len(result["pairs"]), 5)
         data["pages"].reverse()
-        self.assertEqual(result,match_controls(data))
-        data["pages"][0]["overlap"]=True
-        data["pages"][1]["country"]="US"
-        self.assertEqual(match_controls(data)["status"],"insufficient_pairs")
+        self.assertEqual(result, match_controls(data))
+        data["pages"][0]["overlap"] = True
+        data["pages"][1]["country"] = "US"
+        self.assertEqual(match_controls(data)["status"], "insufficient_pairs")
+
+
+class Observations(unittest.TestCase):
+    def test_measures(self):
+        from gsc_live import normalize_provider, ENDPOINTS
+
+        for name, value in {
+            "pagespeed": {"categories": {"performance": {"score": 0}}},
+            "crux": {
+                "record": {
+                    "metrics": {
+                        "cumulative_layout_shift": {"percentiles": {"p75": "0.04"}}
+                    }
+                }
+            },
+            "semrush": [dict(keyword="x", position=1, url="https://example.org/")],
+            "ahrefs": {"domain_rating": {"domain_rating": 45}},
+            "seranking": {"backlinks": 12},
+            "dataforseo": {
+                "cost": 0.01,
+                "tasks": [
+                    {"result": [{"items": [{"metrics": {"organic": {"count": 5}}}]}]}
+                ],
+            },
+        }.items():
+            with self.subTest(name=name):
+                data = dict(
+                    provider=name,
+                    endpoint=ENDPOINTS[name],
+                    target="https://example.org/",
+                    fetched_at="2026-10-12T12:00Z",
+                    result=value,
+                )
+                self.assertEqual(len(normalize_provider(data)["metrics"]), 1)
+                data["result"] = [] if name == "semrush" else {}
+                self.assertEqual(normalize_provider(data)["status"], "unmapped")
