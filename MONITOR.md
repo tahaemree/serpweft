@@ -39,3 +39,7 @@ Only the scheduled helper sends count summaries when explicitly configured. Set 
 ### Response identity
 
 Set `required_text` to a stable public page marker (1–256 characters, case-insensitive substring of source HTML). A missing marker or likely login, challenge or unsupported client title produces `suspected_interstitial` with `unobserved`. Review the fetch manually. Never change indexing directives based on a blocked response. A legitimate login page can also trigger this heuristic.
+
+### Cross-release incidents
+
+Optionally supply `previous_sitemap` to watch-plan for added and removed URLs. Start fresh state for new batches. Each watch page accepts `clicks`, expected HTML `alternates` (lowercase language to resolved URL), and a list of expected JSON-LD `schema_types`. An empty map or list expects none. Checks compare exact sets. `priority` ranks incident keys by clicks. Archive each watch result privately. Run `serpweft-ops incident-history` with `{"reports":[...]}` in time order. Only fresh observations open or resolve events. Missing, blocked and unreachable pages cannot close an issue. First observed deployment is not proof of cause. URL hashes are pseudonymous. Do not publish them.

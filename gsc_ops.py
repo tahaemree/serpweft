@@ -658,12 +658,14 @@ def run_outcomes(data):
     return business_outcomes(data)
 
 
+from gsc_live import incident_history
 from gsc_visibility import geo_history
 from gsc_verify import content_map
 from gsc_competition import reconcile
 from gsc_evidence import page_summary, devices, inventory
 
 COMMANDS = {
+    "incident-history": incident_history,
     "geo-history": geo_history,
     "content-map": content_map,
     "reconcile": reconcile,
