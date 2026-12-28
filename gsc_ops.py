@@ -605,11 +605,47 @@ def pilot(data):
             real += verdict == "confirmed"
             wrong += verdict in ("false_alarm", "intentional")
             missed += verdict == "missed"
+    rules = {}
+    field_projects = set()
+    field_reviews = field_count = field_hits = field_wrong = field_missed = 0
+    measured_projects = set()
+    for row in data["reviews"]:
+        if row.get("production") is not True or not row["labels"]:
+            continue
+        if not isinstance(row.get("reviewer"), str) or not row["reviewer"].strip():
+            raise ValueError("A reviewer is required for field labels")
+        field_projects.add(row["project"])
+        field_reviews += 1
+        if row.get("followup") == "measured":
+            measured_projects.add(row["project"])
+        for label in row["labels"]:
+            rule = label["rule"]
+            if not isinstance(rule,str) or not rule.strip():
+                raise ValueError("Missing rule")
+            counts = rules.setdefault(rule,dict(confirmed=0,false_alarm=0,intentional=0,missed=0))
+            counts[label["verdict"]] += 1
+            field_count += 1
+            field_hits += label["verdict"]=="confirmed"
+            field_wrong += label["verdict"] in ("false_alarm","intentional")
+            field_missed += label["verdict"]=="missed"
+    for counts in rules.values():
+        tp,fp,fn = counts["confirmed"],counts["false_alarm"]+counts["intentional"],counts["missed"]
+        counts.update(precision_ci95=_wilson(tp,tp+fp), recall_ci95=_wilson(tp,tp+fn),
+                      false_alert_share=fp/(tp+fp) if tp+fp else None,
+                      miss_share=fn/(tp+fn) if tp+fn else None)
+    reviewed = field_hits+field_wrong
+    enough_field = len(field_projects)>=5 and field_reviews>=100 and field_count>=500
+    field_ready = (enough_field and not field_missed and field_hits>=0.95*reviewed
+                   and measured_projects == field_projects and tracked==settled)
     precision = real / (real + wrong) if real + wrong else None
     sufficient = len(sites)>=5 and len(prs)>=100 and len(ids)>=200 and tracked>0
     precision_ok = sufficient and real+wrong>=200 and precision>=0.95
     ready = precision_ok and tracked==settled and not missed
     return dict(
+        field=dict(projects=len(field_projects),reviews=field_reviews,labels=field_count,
+                   measured_projects=len(measured_projects),rules=rules,
+                   precision_ci95=_wilson(field_hits,reviewed),
+                   readiness="review_candidate" if field_ready else "hold" if enough_field else "insufficient_evidence"),
         projects=len(sites),
         reviews=len(prs),
         labels=len(ids),
@@ -703,12 +739,25 @@ COMMANDS = {
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("operation", choices=[*COMMANDS, "release", "verify-release"])
-    parser.add_argument("input", type=Path)
+    parser.add_argument("operation", choices=[*COMMANDS, "release", "verify-release", "doctor"])
+    parser.add_argument("input", type=Path, nargs="?")
     parser.add_argument(
         "--output", type=Path, help="New private HTML file or release folder"
     )
     args = parser.parse_args()
+    if args.operation == "doctor":
+        import sys
+        from importlib.util import find_spec
+        from gsc_release import PRODUCER
+        if args.input or args.output:
+            parser.error("Doctor takes no files")
+        print(json.dumps(dict(version=PRODUCER, python=sys.version.split()[0],
+                    mcp_available=find_spec("mcp") is not None,
+                    playwright_available=find_spec("playwright") is not None,
+                    next_command="serpweft-ops dashboard examples/dashboard.json --output review.html")))
+        return
+    if not args.input:
+        parser.error("Supply an input file")
     if bool(args.output) != (args.operation in ("dashboard", "release")):
         parser.error("Supply --output only for dashboard and release")
     try:
