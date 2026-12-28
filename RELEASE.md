@@ -1,3 +1,3 @@
-## Join crawl exports with authorized ranking evidence
+## Review multilingual intent, coverage and competing pages
 
-Run serpweft-ops reconcile examples/reconcile.json. Pair Screaming Frog Internal HTML rows with saved Semrush and Ahrefs exports. Review unmatched URLs, technical conflicts and provider disagreements independently.
+Run serpweft-ops content-map examples/content-map.json. Inspect Turkish topic gaps, protected names, equivalent terms, overlapping targets and missing links before an edit. These are advisory signals.

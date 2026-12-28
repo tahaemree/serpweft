@@ -1,0 +1,22 @@
+{
+  "locale": "tr-TR",
+  "host": "example.org",
+  "protected": [
+    "İzmir"
+  ],
+  "aliases": {
+    "ücret": "fiyat"
+  },
+  "pages": [
+    {
+      "url": "https://example.org/kahve/",
+      "query": "kahve FİYATLARI",
+      "text": "İzmir kahve fiyatları"
+    },
+    {
+      "url": "https://example.org/rehber/",
+      "query": "kahve ücret",
+      "text": "İzmir kahve rehberi"
+    }
+  ]
+}
