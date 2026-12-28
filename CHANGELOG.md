@@ -1,3 +1,9 @@
+# SerpWeft 10.0.3
+
+## Freeze experiment groups and verify CI provenance
+
+Register clusters inside the study. Pre-trend screening now includes exactly ten percentage points. Strict CI can require both a commit and independent evidence.
+
 # SerpWeft 10.0.2
 
 ## Separate multilingual access screens from articles

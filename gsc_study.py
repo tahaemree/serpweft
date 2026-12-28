@@ -57,7 +57,7 @@ STUDY_REQUIRED_KEYS = {
     "horizon_days",
     "pairs",
 }
-STUDY_OPTIONAL_KEYS = {"rollback_of", "note", "power_plan"}
+STUDY_OPTIONAL_KEYS = {"rollback_of", "note", "power_plan", "clusters"}
 STUDY_ALL_KEYS = STUDY_REQUIRED_KEYS | STUDY_OPTIONAL_KEYS | {"digest"}
 
 DISCLAIMER = (
@@ -385,6 +385,14 @@ def _build_payload(data: dict, registered_on: str | None = None) -> dict:
     if "power_plan" in data and data["power_plan"] is not None:
         payload["power_plan"] = _validate_power_plan(data["power_plan"])
 
+    clusters=data.get("clusters")
+    if clusters is not None:
+        if (not isinstance(clusters,dict) or set(clusters)!={url for pair in pairs for url in pair}
+                or any(not isinstance(k,str) or not re.fullmatch("[a-zA-Z0-9_.-]{1,80}",k)
+                       for k in clusters.values())
+                or any(clusters[a]!=clusters[b] for a,b in pairs)):
+            raise ValueError("Assign every complete pair to a common cluster")
+        payload["clusters"] = dict(clusters)
     return payload
 
 
@@ -1287,13 +1295,9 @@ def business_outcomes(data):
     allowed={url for pair in study["pairs"] for url in pair}
     if not isinstance(pages,dict) or not set(pages)<=allowed:
         raise ValueError("Invalid outcome page")
-    clusters=data.get("clusters")
-    if clusters is not None:
-        if (not isinstance(clusters,dict) or set(clusters)!=allowed
-                or any(not isinstance(k,str) or not re.fullmatch("[a-zA-Z0-9_.-]{1,80}",k)
-                       for k in clusters.values())
-                or any(clusters[a]!=clusters[b] for a,b in study["pairs"])):
-            raise ValueError("Assign every complete pair to a common cluster")
+    clusters=study.get("clusters")
+    if "clusters" in data and data["clusters"] != clusters:
+        raise ValueError("Register cluster assignments before deployment")
     metrics={}
     for metric in ("key_events","revenue_minor"):
         groups={}

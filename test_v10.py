@@ -171,11 +171,18 @@ class Clusters(unittest.TestCase):
         from gsc_study import business_outcomes
         d=json.loads(Path("examples/outcomes.json").read_bytes())
         pairs=d["study"]["pairs"]
-        d["clusters"]={u:"one" for pair in pairs for u in pair}
+        from gsc_study import build_study
+        def register(mapping):
+            params = {k:v for k,v in d["study"].items() if k not in ("digest","schema","registered_on")}
+            params["clusters"] = mapping
+            d["study"] = build_study(params, registered_on=d["study"]["registered_on"])
+            d["study_digest"] = d["study"]["digest"]
+        register({u:"one" for pair in pairs for u in pair})
         result=business_outcomes(d)["metrics"]["revenue_minor"]
         self.assertEqual(result["units"],1)
         self.assertIsNone(result["bootstrap95"])
-        d["clusters"]={u:str(i) for i,pair in enumerate(pairs) for u in pair}
+        register({u:str(i) for i,pair in enumerate(pairs) for u in pair})
+        d["clusters"]=dict(d["study"]["clusters"])
         grouped=business_outcomes(d)["metrics"]["key_events"]
         self.assertEqual(grouped["units"],5)
         self.assertIsNotNone(grouped["bootstrap95"])

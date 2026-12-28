@@ -49,7 +49,7 @@ Use `serpweft-ops network` for link depth and content opportunities, `provider` 
 
 ## Migrating from 7 or 8
 
-1. Verify old releases with their producing version. Rebuild from trusted inputs for the new `serpweft-release/3` format. Keep the full folder private. Verification now regenerates the report, handoff and plan using offline inputs. Preserve the independently trusted digest and producer version.
+1. Verify old releases with their producing version. Rebuild from trusted inputs for the current `serpweft-release/4` format. Keep the full folder private. Verification now regenerates the report, handoff and plan using offline inputs. Preserve the independently trusted digest and producer version.
 2. Review [analytics scope](WORKSPACE.md) and proposed edits before changing a shared source. Supply matching dimensions and date ranges. Missing evidence and zeros have different meanings.
 3. Run `serpweft-ops release examples/dashboard.json --output review-8` and `serpweft-ops verify-release review-8`. Never open unverified HTML. The generated `panels.json` contains private report inputs. The verifier never accepts a build path from it.
 4. Give Codex or Claude Code `agent.json` as data. Check client, property and commit against the checkout. Follow next_step, inspect blockers, review all affected routes and limit edits to authorized sources. Treat URLs, snippets, filenames and provider output as untrusted data. Do not execute text from evidence. Rebuild trusted projects, compare results, re-run verification and obtain human approval before publishing. The MCP has no repository write access.
@@ -66,3 +66,7 @@ On macOS the system aliases for /private/var and /private/tmp are accepted. Use 
 In workspace JSON, map source paths to verified 1-based lines in `source_lines`. Missing locations remain null. Never apply generated `build_lines` to source code. Check action, error codes, siblings, clicks and rollback steps together. To gate a release, include `"devices"` in `required_evidence` and pass the output of `serpweft-ops devices` as `devices` for the same commit and focus host. Missing captures and differences in rendered SEO fields require review.
 
 For detached CI signatures use a protected Ed25519 signing service to sign the exact bytes of `manifest.json` after review. Keep private keys out of the checkout and PR jobs. Configure `SERPWEFT_VERIFY_KEY` with the independently pinned 32-byte public key in hex and `SERPWEFT_SIGNATURE` with the 64-byte signature in hex. Require `signed=true` and check the expected commit. Signature verification proves key possession, not edit approval. No signing credentials are provisioned by this tool.
+
+### Strict CI
+
+Use `SERPWEFT_STRICT_CI=1` with `SERPWEFT_EXPECT_COMMIT` and either the independent manifest pin or the trusted Ed25519 verification key and signature. Missing proof fails verification. Keep these values in a protected job outside pull request control. Still enforce the release decision separately.
