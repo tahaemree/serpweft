@@ -125,7 +125,10 @@ class GitReview(unittest.TestCase):
                 (public/"index.html").write_text("<title>Tea</title>"+meta+"<h1>Tea</h1>")
                 git("add","public")
                 git("commit","-qm",str(i))
-            cmd = [sys.executable,str(script),"--baseline","HEAD~1","--base",BASE,
+            revision = subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,env=env,text=True).strip()
+            (root/"config.json").write_text(json.dumps(dict(client="demo",page=BASE,site_url="sc-domain:example.org",
+                commit=revision, routes=dict(by_url={BASE:"public/index.html"},sources={"index.html":"public/index.html"}))))
+            cmd = [sys.executable,str(script),"--workspace","config.json","--baseline","HEAD~1","--base",BASE,
                    "--page",BASE,"--public","public","--output","result"]
             run = subprocess.run(cmd,cwd=root,capture_output=True,env=env)
             self.assertEqual(run.returncode,1,run.stderr)
@@ -133,6 +136,7 @@ class GitReview(unittest.TestCase):
             report = json.loads((root/"result/review.json").read_text(encoding="utf8"))
             self.assertEqual(report["changed_files"],["public/index.html"])
             self.assertTrue(report["blocking"])
+            self.assertTrue((root/"result/workspace.json").is_file())
             self.assertNotIn("public/index.html",(root/"result/summary.md").read_text(encoding="utf8"))
 
 class Mobile(unittest.TestCase):
@@ -240,3 +244,41 @@ class Business(unittest.TestCase):
         a["current"]["start"]="wrong"
         with self.assertRaises(ValueError):
             value_report(d)
+
+class Handoff(unittest.TestCase):
+    def test_real_diff_overrides_claim(self):
+        from gsc_release import verify
+        import subprocess, sys
+        env = {k:v for k,v in os.environ.items() if not k.startswith(("GIT_", "SERPWEFT_"))}
+        script = Path("gsc_server.py").resolve()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(*args):
+                return subprocess.check_output(["git","-c","user.name=Test","-c","user.email=test@example.org",
+                    "-c","commit.gpgsign=false",*args], cwd=root, env=env, text=True).strip()
+            git("init","-q")
+            (root/"src").mkdir()
+            path = root/"src/test.tsx"
+            def commit(body):
+                path.write_text(body)
+                git("add","src")
+                git("commit","-qm",body)
+                return git("rev-parse","HEAD")
+            d = example("repair-check")
+            d["baseline"] = commit("baseline")
+            for period in ("before","after"):
+                obj = d[period]
+                obj["review"]["baseline"] = d["baseline"]
+                obj["commit"] = obj["review"]["commit"] = commit(period)
+            def run(folder,code):
+                obj["devices"]["commit"] = obj["commit"]
+                (root/"input.json").write_text(json.dumps(d))
+                proc = subprocess.run([sys.executable, str(script), "handoff","input.json",
+                    "--allow-source","src/test.tsx","--output",folder], cwd=root, env=env,capture_output=True)
+                self.assertEqual(proc.returncode,code,proc.stderr)
+                return json.loads(proc.stdout)
+            self.assertEqual(run("good",0)["next_step"],"human_review")
+            self.assertTrue(verify(root/"good/candidate")["verified"])
+            (root/"src/other.tsx").write_text("unlisted")
+            obj["commit"] = obj["review"]["commit"] = commit("extra")
+            self.assertIn("source_scope",run("blocked",1)["reasons"])

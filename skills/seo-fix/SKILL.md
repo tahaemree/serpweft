@@ -45,3 +45,7 @@ Stop on a held or rejected plan. Confirm the exact branch, target, declared sour
 ## Git snapshots
 
 After the host editor commits a scoped change locally, use scripts/pr_check.py from the trusted checkout against the same approved baseline for both comparisons. Read WORKFLOW.md first. Keep changed_files for the actual repair diff separate from the cumulative PR diff. Never enable remote draft creation without the user's explicit authorization. Require device evidence and repair-check before recommending deployment.
+
+## Version 12 handoff
+
+Use V12.md for the two snapshot commands. Have the host supply independently approved source paths. With the candidate checked out, run serpweft handoff on a trusted review pair. Inspect repair.json and the candidate bundle. Stop on any blocker. Never treat integrity verification as deployment approval.

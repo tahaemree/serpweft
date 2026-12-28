@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: tahaemree/serpweft
-          ref: v11.0.0
+          ref: v12.0.0
           persist-credentials: false
       - name: Evaluate scheduled window
         env:

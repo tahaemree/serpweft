@@ -22,10 +22,18 @@ def main():
     parser.add_argument("--public", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--sources", type=Path)
+    parser.add_argument("--workspace", type=Path, help="Host-provided workspace without review")
+    parser.add_argument("--deployment", type=Path, help="Status and rendered HTML by route")
+    parser.add_argument("--prior", type=Path, help="Pre-repair workspace from a previous run")
+    parser.add_argument("--allow-source", action="append")
     parser.add_argument("--draft", nargs=3, metavar=("OWNER/REPO", "BASE_BRANCH", "HEAD_BRANCH"))
     parser.add_argument("--trusted-build", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     _check_path(args.public)
+    if args.prior and not (args.workspace and args.allow_source and args.deployment):
+        parser.error("A repair needs workspace, deployment and allowed source paths")
+    if args.draft and not args.prior:
+        parser.error("Draft creation requires verified repair evidence")
 
     def git(*flags):
         return subprocess.check_output(["git", *flags]).decode("utf8").rstrip("\n")
@@ -39,6 +47,8 @@ def main():
     for path in changed:
         _check_path(path)
     options = {"sources": str(args.sources.resolve())} if args.sources else {}
+    if args.deployment:
+        options["deployment"] = str(args.deployment.resolve())
     with tempfile.TemporaryDirectory() as tmp:
         paths = []
         for sha in (old, new):
@@ -65,6 +75,22 @@ def main():
     summary = render_summary(report)
     (args.output/"summary.md").write_text(summary, encoding="utf8")
     print(json.dumps(dict(commit=new, baseline=old, changed=len(changed), blocking=report["blocking"])))
+    if args.workspace:
+        from gsc_release import handoff, strict_json
+        from gsc_workspace import workspace
+        source = strict_json(args.workspace.read_bytes())
+        if source["commit"] != new or source["page"] != args.page or "review" in source:
+            parser.error("Expected matching fresh workspace inputs")
+        source["review"] = report
+        source["changed_files"] = changed
+        workspace(source)
+        (args.output/"workspace.json").write_text(json.dumps(source, indent=2), encoding="utf8")
+        if args.prior:
+            result = handoff(dict(before=strict_json(args.prior.read_bytes()), after=source, baseline=old),
+                             args.allow_source, args.output/"handoff")
+            print(json.dumps(dict(next_step=result["next_step"], repair_files=len(result["changed_files"]), reasons=result["reasons"])))
+            if result["blocking"]:
+                return 1
     if report["blocking"]:
         return 1
     if args.draft:

@@ -678,6 +678,8 @@ def geo_import(panel, batches):
     index = {}
     dates = set(panel["dates"])
     from itertools import chain
+    if panel.get('authorized') is not True or len(dates) != len(panel['dates']):
+        raise ValueError('Invalid base panel')
     for batch in chain([panel], batches):
         if (batch.get("authorized") is not True or batch["domain"] != panel["domain"]
                 or batch["brand"] != panel["brand"]):
