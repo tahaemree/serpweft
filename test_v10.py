@@ -182,3 +182,15 @@ class Clusters(unittest.TestCase):
         d["clusters"][pairs[0][0]]="other"
         with self.assertRaises(ValueError):
             business_outcomes(d)
+
+class Field(unittest.TestCase):
+    def test_coverage(self):
+        from gsc_ops import pilot
+        rows=[dict(project=str(i%5),pr=str(i),reviewer="owner",production=True,
+                   followup="measured",seconds=3,labels=[dict(id=str(j),rule="title",verdict="confirmed")
+                                                       for j in range(5)]) for i in range(100)]
+        self.assertEqual(pilot(dict(reviews=rows))["field"]["readiness"],"review_candidate")
+        rows[-1]["labels"][0]["verdict"]="missed"
+        self.assertEqual(pilot(dict(reviews=rows))["field"]["readiness"],"hold")
+        rows[-1]["production"]=False
+        self.assertEqual(pilot(dict(reviews=rows))["field"]["labels"],495)

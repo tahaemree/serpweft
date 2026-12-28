@@ -1,3 +1,3 @@
-## Account for shared templates in revenue estimates
+## Inspect repair evidence and pilot readiness
 
-Optional predeclared clusters in outcomes give each independent group equal weight. Intervals require complete observations and at least five independent units. See MEASURE.md.
+Use serpweft-ops doctor for offline setup diagnostics and the Repairs tab to inspect line mappings, shared sources and device coverage. Pilot reports now separate human-reviewed field evidence from the historical sample threshold.

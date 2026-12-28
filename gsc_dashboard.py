@@ -101,7 +101,7 @@ def dashboard(data):
             ["Priority", "Page", "Source", "Clicks", "Key events", "Review"], route_rows
         ),
         "Changes": table(
-            ["Source", "Line", "Finding", "Before", "After", "Level"],
+            ["Source", "Build line", "Finding", "Before", "After", "Level"],
             [
                 (
                     r.get("source") or r.get("file"),
@@ -241,7 +241,14 @@ def dashboard(data):
                 raise ValueError("Different experiment scope")
             result=run_outcomes(study)
             sections["Releases"]+="<h3>Secondary outcomes · "+text(result["currency"])+"</h3>"+table(
-                ["Metric","Pairs","Mean difference","95% interval","Review"],[(k,v["pairs"],v["mean_difference"],v["bootstrap95"],v["status"]) for k,v in result["metrics"].items()])
+                ["Metric","Pairs","Units","Mean difference","95% interval","Review"],[(k,v["pairs"],v["units"],v["mean_difference"],v["bootstrap95"],v["status"]) for k,v in result["metrics"].items()])
+    sections["Repairs"] = (
+        "<h3>Review before editing</h3><p>Next step · " + text(plan["agent_decision"]["next_step"])
+        + "</p>" + table(["Page","Source","Source line","Build lines","Shared pages","Device proof","Check"],
+            [(urlsplit(t["page"]).path,t["source"],t["source_line"],", ".join(map(str,t["build_lines"])) or None,
+              t["sibling_count"],"missing" if not t["devices"] or not t["devices"]["complete"]
+              else "compare" if t["devices"]["fields"] else "observed"," · ".join(t["checks"])) for t in tasks])
+        + "<h3>Evidence gaps</h3>" + table(["Review"],[(g,) for g in plan["evidence_gaps"]]))
     tabs = "".join(
         f'<button aria-pressed="{str(i == 0).lower()}">{name}</button>'
         for i, name in enumerate(sections)

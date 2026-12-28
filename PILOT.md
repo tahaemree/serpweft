@@ -35,3 +35,7 @@ The [expanded manifest](examples/pilot9-manifest.json) covers 528 distinct merge
 A separate public HTTP smoke test returned 131 usable HTML responses from 154 requests. The rest included 19 redirects, two forbidden responses and two processing errors. All 131 intentional title mismatches were detected. In a separate offline lexical test, 129 of 130 title swaps produced advice. The gohugo.io case did not. Unchanged copies produced no advice. These tests do not measure semantic relevance or ranking effects.
 
 A synthetic planning run with 100,000 candidates sharing a source took about 2.24 seconds locally. We checked candidate and sibling counts. This measures a single planning workload, excluding crawling and rendering.
+
+### Field readiness
+
+In `serpweft-ops pilot` set `production: true` only for consented production reviews. Include a private pseudonymous `reviewer` and `rule` on every label. The `field` result counts these reviews separately and reports per-rule false alert share among alerts, miss share among adjudicated positives, and Wilson intervals. A review candidate requires five projects, 100 reviews, 500 labels, at least 95% point precision, no known misses, one measured 28-day cohort per project and no overdue follow-ups. Human attestations are not independently authenticated. Existing readiness summarizes the historical sample only. No score enables automatic deployment.

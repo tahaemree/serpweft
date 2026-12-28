@@ -1,3 +1,9 @@
+# SerpWeft 9.9.0
+
+## Inspect repair evidence and pilot readiness
+
+Use serpweft-ops doctor for offline setup diagnostics and the Repairs tab to inspect line mappings, shared sources and device coverage. Pilot reports now separate human-reviewed field evidence from the historical sample threshold.
+
 # SerpWeft 9.8.0
 
 ## Account for shared templates in revenue estimates
