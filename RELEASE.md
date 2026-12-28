@@ -1,3 +1,3 @@
-## Connect recurring incidents to deployments
+## Account for shared templates in revenue estimates
 
-Monitor HTML alternates and schema types, compare sitemap snapshots and rank incidents by clicks. Run serpweft-ops incident-history on ordered watch reports to group recurring alerts by private URL fingerprint and commit.
+Optional predeclared clusters in outcomes give each independent group equal weight. Intervals require complete observations and at least five independent units. See MEASURE.md.
