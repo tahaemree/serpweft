@@ -27,3 +27,11 @@ The review candidate gate also requires 200 evaluated blocks, at least 95% point
 ## Selecting controls
 
 Use `serpweft-ops match examples/match.json` with the same four consecutive complete pre-release weeks ending at baseline_end for every page. Mark overlap, algorithm_update or prior_decline true to exclude affected pages. Inputs under 40 clicks are excluded. Within the same segment, keep edges with total absolute weekly differences divided by treatment total up to 20%. The assignment maximizes pair count before minimizing aggregate distance. URL sorting makes ties reproducible. These are screening heuristics. Inspect the unmatched population, check holiday effects and register the power plan separately. Five pairs only unlock power review.
+
+## Version 9 validation
+
+The [expanded manifest](examples/pilot9-manifest.json) covers 528 distinct merged PRs with one HTML path per pair, selected for additions and deletions. Follow the reproduction steps above with `examples/pilot9-manifest.json`. The [results](examples/pilot9-results.json) show 1,056 of 1,056 independent noindex and instant redirect injections detected and zero alerts on unchanged controls. Five natural pairs triggered signals. They lack independent labels. Selection favors public HTML examples and excludes many application builds. A 500-case human review and a 28-day outcome study remain open.
+
+A separate public HTTP smoke test returned 131 usable HTML responses from 154 requests. The rest included 19 redirects, two forbidden responses and two processing errors. All 131 intentional title mismatches were detected. In a separate offline lexical test, 129 of 130 title swaps produced advice. The gohugo.io case did not. Unchanged copies produced no advice. These tests do not measure semantic relevance or ranking effects.
+
+A synthetic planning run with 100,000 candidates sharing a source took about 2.24 seconds locally. We checked candidate and sibling counts. This measures a single planning workload, excluding crawling and rendering.

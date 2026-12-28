@@ -8,7 +8,7 @@ function render() {
   put("title", t("Catch SEO bugs before you merge.", "SEO hatalarını yayından önce yakala."))
   put("intro", t("Trace a traffic risk to the source file, check the fix on a fresh build and follow the result for 28 days. Works with Codex and Claude Code.", "Trafiği etkileyebilecek hatayı kaynak dosyada bul, düzeltmeyi yeni derlemede doğrula ve sonucu 28 gün izle. Codex ve Claude Code ile çalışır."))
   put("start", t("Get started →", "Kuruluma geç →"))
-  el("start").href = "https://github.com/tahaemree/serpweft/blob/v8.0.0/README" + t("", ".tr") + ".md"
+  el("start").href = "https://github.com/tahaemree/serpweft/blob/v9.0.0/README" + t("", ".tr") + ".md"
   put("guide", t("Release guide", "Yayın kılavuzu"))
   put("panel", t("Open sample dashboard","Örnek paneli aç"))
   put("security", t("Security", "Güvenlik"))

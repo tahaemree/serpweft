@@ -1,0 +1,4776 @@
+{
+  "pairs": 528,
+  "counts": {
+    "injected": 1056,
+    "detected": 1056,
+    "stable_alerts": 0,
+    "real_with_signal": 5
+  },
+  "results": [
+    {
+      "repo": "mdn/css-examples",
+      "pr": 221,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 213,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 196,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 195,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 194,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 193,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 186,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 183,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 182,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 174,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 173,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 169,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 168,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 167,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 166,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 162,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 161,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 159,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 158,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 156,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 153,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 152,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 150,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 149,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 148,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 144,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 143,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 141,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 139,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 134,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 131,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 130,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 129,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 127,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 126,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 123,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 122,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 119,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 116,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 112,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 111,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 110,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 109,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 107,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 106,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 105,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 104,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 102,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 101,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 98,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 97,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 90,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 86,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 83,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 82,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 81,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 77,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 75,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 74,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 67,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 62,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 61,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 57,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 55,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 50,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 46,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 44,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 41,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 38,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 26,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 25,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 23,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 22,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 15,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 10,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 9,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 8,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 7,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 6,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/css-examples",
+      "pr": 5,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/js-examples",
+      "pr": 6,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/js-examples",
+      "pr": 1,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/web-components-examples",
+      "pr": 86,
+      "observed": [
+        "h1_missing"
+      ],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/web-components-examples",
+      "pr": 77,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/web-components-examples",
+      "pr": 62,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/web-components-examples",
+      "pr": 27,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/web-components-examples",
+      "pr": 20,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/web-components-examples",
+      "pr": 8,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/web-components-examples",
+      "pr": 3,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/html-examples",
+      "pr": 23,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 851,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 849,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 847,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 845,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 836,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 833,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 820,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 816,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 800,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 793,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 788,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 785,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 776,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 775,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 773,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 772,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 768,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 767,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 766,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 765,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 762,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 754,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 752,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 748,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 745,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 743,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 740,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 739,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 734,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 731,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 718,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 715,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 708,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 705,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 704,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 703,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 695,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 694,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 692,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 690,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 679,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 671,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 665,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 660,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 658,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 657,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 656,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 654,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 649,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 643,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 633,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 628,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 627,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 617,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 605,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 600,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 599,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 596,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 575,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 555,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 550,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 543,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 542,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 540,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 535,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 530,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 529,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 526,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 525,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 523,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 521,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 518,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 516,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 506,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 497,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 495,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 493,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 491,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 490,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 484,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 483,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 481,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 470,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 468,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 466,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 460,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 456,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 455,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 452,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 451,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 450,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 443,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 440,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 439,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 437,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 432,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 428,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 427,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 426,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 425,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 424,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 423,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 421,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 417,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 400,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 387,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 370,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 365,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 350,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 339,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 333,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 332,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 331,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 327,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 326,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 323,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 320,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 313,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 310,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 309,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 304,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 294,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 290,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 285,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 284,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 282,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 281,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 257,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 256,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 251,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 249,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 248,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 236,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 231,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 230,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 229,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 223,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 222,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 221,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 210,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 209,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 203,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 201,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 195,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 194,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 190,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 187,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 409,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 404,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 401,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 400,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 393,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 392,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 375,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 374,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 372,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 371,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 360,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 333,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 332,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 329,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 318,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 303,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 295,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 294,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 291,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 280,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 277,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 270,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 269,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 268,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 266,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 264,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 252,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 249,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 247,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 237,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 232,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 230,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 227,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 226,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 217,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 216,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 214,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 213,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 212,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 208,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 206,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 198,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 196,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 194,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 193,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 192,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 189,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 188,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 187,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 186,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 185,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 172,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 169,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 168,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 166,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 165,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 164,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 162,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 158,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 157,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 156,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 131,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 130,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 129,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 128,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 127,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 126,
+      "observed": [
+        "h1_missing"
+      ],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 123,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 122,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 114,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 106,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 102,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 97,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 96,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 92,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 84,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 82,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 76,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 73,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 70,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 58,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 54,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 37,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 28,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 27,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 21,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 18,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 17,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 14,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/dom-examples",
+      "pr": 13,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 1172,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 1147,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 1028,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 1023,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 1016,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 1004,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 984,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 983,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 969,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 936,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 900,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 893,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 868,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 770,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 769,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 768,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 763,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 753,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 715,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 709,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 703,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 701,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 693,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 676,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 645,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 629,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 615,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 614,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 590,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 589,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 588,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 587,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 575,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 574,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 567,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 566,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 565,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 564,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 563,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 562,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 561,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 558,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 553,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 552,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 551,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 550,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 543,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 540,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 535,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 530,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 529,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 522,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 518,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 514,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 509,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 503,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 502,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 499,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 497,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 483,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 478,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 477,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 471,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 469,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 465,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 464,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 461,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 460,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 458,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 455,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 454,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 451,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 444,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 443,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 431,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 430,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 428,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 426,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 421,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 414,
+      "observed": [
+        "description_missing",
+        "h1_missing",
+        "heading_level_skipped",
+        "title_missing"
+      ],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 412,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 409,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 406,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 402,
+      "observed": [
+        "heading_level_skipped"
+      ],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 401,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 400,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 390,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 360,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 359,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 358,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 354,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 345,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 343,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 342,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 337,
+      "observed": [
+        "heading_level_skipped"
+      ],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 330,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 329,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 318,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 304,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 301,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 300,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 298,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 250,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 235,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 227,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 214,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 195,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/beginner-html-site-styled",
+      "pr": 137,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/beginner-html-site-styled",
+      "pr": 72,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/beginner-html-site-styled",
+      "pr": 8,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2917,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2913,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2909,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2873,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2865,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2858,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2852,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2851,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2843,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2818,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2793,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2787,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2786,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2760,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2752,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2736,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2731,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2718,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2688,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2684,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2657,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2649,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2633,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2632,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2606,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2553,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2536,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2535,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2503,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2498,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2492,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2488,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2486,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2480,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2477,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2473,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2468,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2466,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2464,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2459,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2457,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2453,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "w3c/aria",
+      "pr": 2425,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 186,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 183,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 182,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 174,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 173,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 170,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 166,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 159,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 154,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 153,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 152,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 149,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 142,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 139,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 135,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 134,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 131,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 127,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 123,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 117,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 116,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 114,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 113,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 108,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 106,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 103,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 99,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 95,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 94,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 84,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 78,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "mdn/learning-area",
+      "pr": 75,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 174,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 92,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 81,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 77,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 76,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 72,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 67,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 55,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 49,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 47,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 28,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 26,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 22,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 18,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 14,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    },
+    {
+      "repo": "GoogleChrome/samples",
+      "pr": 8,
+      "observed": [],
+      "detected": [
+        "noindex",
+        "meta_refresh_instant"
+      ]
+    }
+  ]
+}
