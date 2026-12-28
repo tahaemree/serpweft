@@ -132,7 +132,11 @@ Findings are deterministically sorted by priority (0–100, heuristic) and cappe
 
 - Third-party rank, volume, difficulty, intent, and authority metrics are vendor estimates, not Google Search Console ground truth or causal predictions.
 - Comparing exports across different providers, locales, devices, or dates introduces bias; review `warnings` before acting.
-- Cost and credit fields reflect caller-reported accounting; SerpWeft never connects to DataForSEO, Ahrefs, or Semrush APIs or manages credentials.
+- Cost and credit fields reflect caller-reported accounting; this offline comparison never calls a provider.
 - Priority scores are deterministic triage heuristics, not traffic or revenue forecasts.
 - Outbound anchor text and link placement quality are not evaluated; verify referring domains manually before outreach.
 - Backlink authority fields (`domain_from_rank`, `DR`, `AS`) are validated on a `0–100` scale; normalize vendor scores that use a wider scale (such as DataForSEO's `0–1000` rank) before import.
+
+## Saved provider bridge
+
+Use `reports` in the competition input alongside own_domain. Each entry requires authorized=true, device (verified from the originating report) and response (saved SerpWeft Semrush response). Optional cost_usd records reported cost. Use the same UTC fetch date, provider, device and market. Querying the domain report supports row_limit 1–1000, default 10. Preview and approve each exact plan, including the estimated cost for every row. Unknown keyword volume stays null in findings. Continue using authorized backlink exports for referring-domain gaps. [Semrush field reference](https://developer.semrush.com/api/v3/seo/domain-reports/).

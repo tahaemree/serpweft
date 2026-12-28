@@ -11,7 +11,7 @@ Illustrative estimates only. Check current plan prices, quotas, data permissions
 | Provider | Operation |
 |---|---|
 | [ahrefs](https://docs.ahrefs.com/en/api/reference/site-explorer) | Domain rating, supply `as_of` YYYY-MM-DD |
-| [semrush](https://developer.semrush.com/api/v3/seo/domain-reports/) | Up to ten organic keywords, two-letter database |
+| [semrush](https://developer.semrush.com/api/v3/seo/domain-reports/) | 10 organic keywords by default, row_limit up to 1000, two-letter database |
 | [seranking](https://seranking.com/api/data/backlinks/) | Host backlink summary |
 | [dataforseo](https://docs.dataforseo.com/v3/dataforseo_labs/google/domain_rank_overview/live/) | Domain overview, base64 login:password, location_code 2840 and language en by default |
 | [pagespeed](https://developers.google.com/speed/docs/insights/v5/reference/pagespeedapi/runpagespeed) | Public page Lighthouse report, device mobile or desktop |

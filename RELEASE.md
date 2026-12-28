@@ -1,3 +1,3 @@
-## Schedule traffic-ranked watch batches and retain alert history
+## Connect authorized rank reports to competition analysis
 
-Generate watch batches with serpweft-ops watch-plan from a local sitemap. Track bounded same-host redirects, keep incident history and opt in to count-only notifications. See [monitoring](MONITOR.md).
+Import saved Semrush reports into competition without credentials. Organic previews now bind row count and selected fields. See [comparison inputs](COMPETITION.md). CI pins Action 2.4.0.
