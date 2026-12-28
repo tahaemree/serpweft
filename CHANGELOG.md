@@ -1,3 +1,9 @@
+# SerpWeft 10.6.0
+
+## Check provider freshness and mapping before analysis
+
+Run `serpweft-ops provider-check examples/provider-check.json` for an offline quality gate across saved provider responses. See PROVIDERS.md.
+
 # SerpWeft 10.5.0
 
 ## Match Turkish forms against declared query terms
