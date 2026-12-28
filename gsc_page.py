@@ -208,6 +208,8 @@ class _Page(HTMLParser):
         self.followed = set()
         self.lines = {}
         self.outside_head = False
+        self.explicit_head = False
+        self.fallback_closed = False
         self.bad_head = False
         self.misplaced = set()
         self.anchor = None
@@ -222,6 +224,15 @@ class _Page(HTMLParser):
         self.skipped_heading = False
 
     def handle_starttag(self, tag, attrs):
+        if tag == "head" and not self.ignored:
+            self.explicit_head = True
+        if (self.explicit_head and not self.outside_head
+                and tag not in ("html", "head", "base", "basefont", "bgsound", "link",
+                                "meta", "noframes", "noscript", "script", "style", "template", "title")):
+            if self.ignored == ["noscript"]:
+                self.fallback_closed = True
+            elif not self.ignored:
+                self.outside_head = True
         if tag in ("template", "svg", "noscript"):
             self.ignored.append(tag)
         if self.ignored:
@@ -309,6 +320,8 @@ class _Page(HTMLParser):
 
     def handle_data(self, data):
         if not self.ignored and not self.in_code and not self.capture:
+            if self.explicit_head and data.strip(" \r\n\t\f"):
+                self.outside_head = True
             self.copy_words += len(data.split())
         if self.anchor is not None and not self.ignored:
             self.anchor.append(data)
@@ -475,6 +488,8 @@ def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=Fals
         add("generic_anchor_text","Name the linked topic in the anchor or accessible label.")
     if page.invalid_links:
         add("uncrawlable_anchor","Use an href pointing to the linked page for navigation.")
+    if page.fallback_closed and page.canonicals:
+        add("canonical_noscript_review", "Check head placement with scripting enabled and disabled.")
     if page.bad_head:
         add("canonical_outside_head", "Move canonical links into the document head.")
     if page.noindex:
