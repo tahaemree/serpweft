@@ -207,6 +207,7 @@ class _Page(HTMLParser):
         self.lines = {}
         self.outside_head = False
         self.bad_head = False
+        self.misplaced = set()
         self.alternates = []
         self.language = None
         self.heading_level = 0
@@ -219,6 +220,17 @@ class _Page(HTMLParser):
             return
         a = {key: value or "" for key, value in attrs}
         line = self.getpos()[0]
+        if self.outside_head:
+            kind = None
+            if tag == "title":
+                kind = "title"
+            elif tag == "link" and "hreflang" in a:
+                kind = "hreflang"
+            elif tag == "meta" and a.get("name","").lower() in ("robots","googlebot"):
+                kind = "robots"
+            if kind:
+                self.misplaced.add(kind)
+                self.lines[kind+"_outside_head"] = line
         if tag == "body":
             self.outside_head = True
         if tag == "link" and "canonical" in a.get("rel", "").lower().split():
@@ -347,13 +359,13 @@ class _Page(HTMLParser):
             self.headings.append(text)
 
 
-def expiration(content):
+def expiration(content, now=None):
     from datetime import datetime, timezone
     from email.utils import parsedate_to_datetime
     match = re.search(r"\bunavailable_after\s*:\s*(.*)", content, re.I)
     if not match:
         return None
-    value = re.split(r",\s*(?=[a-z]+(?:_|,|$))",match[1],flags=re.I)[0].strip()
+    value = re.split(r",\s*(?=[a-z][\w-]*\s*(?::|,|$))",match[1],flags=re.I)[0].strip()
     try:
         try:
             instant = datetime.fromisoformat(value.upper())
@@ -361,7 +373,7 @@ def expiration(content):
             instant = parsedate_to_datetime(value.upper())
         if instant.tzinfo is None:
             instant = instant.replace(tzinfo=timezone.utc)
-        if instant <= datetime.now(timezone.utc):
+        if instant <= (now or datetime.now(timezone.utc)):
             return "unavailable_after_expired"
     except (ValueError, TypeError, OverflowError):
         return "unavailable_after_invalid"
@@ -409,6 +421,8 @@ def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=Fals
             add("hreflang_invalid", "Review duplicate or invalid alternate declarations.")
         else:
             alternates[language] = norm_target
+    for kind in sorted(page.misplaced):
+        add(kind+"_outside_head", "Move this metadata into the document head.")
     if page.bad_head:
         add("canonical_outside_head", "Move canonical links into the document head.")
     if page.noindex:
