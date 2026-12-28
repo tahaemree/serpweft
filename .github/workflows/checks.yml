@@ -42,7 +42,7 @@ jobs:
           base: https://example.org/
           sitemap: new/sitemap.xml
           max-affected: '0'
-      - uses: tahaemree/serpweft-action@7f1f867568efe11d97acb990b092e6337655d6c7 # v2.2.0
+      - uses: tahaemree/serpweft-action@4c82c117b005c62dc81a4b306e436e118854bf8c # v2.3.0
         id: standalone
         with:
           before: old
@@ -63,7 +63,7 @@ jobs:
           sitemap: new/sitemap.xml
           fail-on-regression: 'false'
           check-links: 'true'
-      - uses: tahaemree/serpweft-action@7f1f867568efe11d97acb990b092e6337655d6c7 # v2.2.0
+      - uses: tahaemree/serpweft-action@4c82c117b005c62dc81a4b306e436e118854bf8c # v2.3.0
         id: negative_standalone
         with:
           before: old

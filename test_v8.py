@@ -225,3 +225,17 @@ class Timing(unittest.TestCase):
         for delay in (-1, 5001, True):
             with self.assertRaises(ValueError):
                 capture_pages("http://127.0.0.1:8000", ["/"], settle_ms=delay)
+
+class Matching(unittest.TestCase):
+    def test_matching(self):
+        import json
+        from pathlib import Path
+        from gsc_study import match_controls
+        data=json.loads((Path(__file__).parent/"examples/match.json").read_text())
+        result=match_controls(data)
+        self.assertEqual(len(result["pairs"]),5)
+        data["pages"].reverse()
+        self.assertEqual(result,match_controls(data))
+        data["pages"][0]["overlap"]=True
+        data["pages"][1]["country"]="US"
+        self.assertEqual(match_controls(data)["status"],"insufficient_pairs")

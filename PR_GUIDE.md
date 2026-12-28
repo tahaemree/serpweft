@@ -43,7 +43,7 @@ jobs:
 
       - name: Compare SEO snapshots
         id: seo
-        uses: tahaemree/serpweft-action@7f1f867568efe11d97acb990b092e6337655d6c7
+        uses: tahaemree/serpweft-action@4c82c117b005c62dc81a4b306e436e118854bf8c
         with:
           base: https://example.org/
           before: build-main

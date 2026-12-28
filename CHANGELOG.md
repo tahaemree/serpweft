@@ -1,3 +1,9 @@
+# SerpWeft 7.7.0
+
+## Suggest comparable control pages before registration
+
+Run serpweft-ops match examples/match.json before registering an experiment. Match four aligned weeks within device, country and brand segments. Review exclusions and power before proceeding.
+
 # SerpWeft 7.6.0
 
 ## Compare late DOM changes and viewport captures

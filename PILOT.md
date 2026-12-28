@@ -23,3 +23,7 @@ Allowed labels are confirmed, false_alarm, intentional and missed. Intentional b
 Repeat the command above with [the larger manifest](examples/pilot8-manifest.json). [Results](examples/pilot8-results.json) cover 125 pairs from seven repositories, taking at most 30 per repository from the latest 200 merged PRs with an HTML file containing both additions and deletions. One natural signal awaits adjudication. All 250 seeded signals were caught and 125 unchanged controls produced zero alarms. Never submit these as human labels.
 
 The review candidate gate also requires 200 evaluated blocks, at least 95% point precision, complete follow-up of mature cases and no known misses. Inspect both Wilson 95% intervals and clustering by project before any enforcement decision. The intervals assume independent observations.
+
+## Selecting controls
+
+Use `serpweft-ops match examples/match.json` with the same four consecutive complete pre-release weeks ending at baseline_end for every page. Mark overlap, algorithm_update or prior_decline true to exclude affected pages. Inputs under 40 clicks are excluded. In URL order, select the unused control in the same segment with the smallest sum of absolute weekly differences divided by treatment total, up to 20%. These are screening heuristics. Inspect the unmatched population, check holiday effects and register the power plan separately. Five pairs only unlock power review.

@@ -117,6 +117,57 @@ def _clean_text(value, field: str, max_len: int = 500) -> str:
     return value
 
 
+def match_controls(data):
+    """Greedy pre-period matching. No outcome observations enter this step."""
+    site = data["site_url"]
+    end = _parse_iso_date(data["baseline_end"],"baseline_end")
+    rows = data["pages"]
+    if not _valid_site_url(site) or not isinstance(rows,list) or not 1 <= len(rows) <= 1000:
+        raise ValueError("Invalid matching sample")
+    groups = {"treatment":[], "control":[]}
+    excluded = []
+    seen = set()
+    for row in rows:
+        url, role = row["url"], row["role"]
+        values = row["weekly_clicks"]
+        key = normalize_url(url)
+        if (role not in groups or key in seen or not page_in_property(site,url)
+                or "?" in url or "#" in url or not isinstance(values,list)
+                or len(values)!=4 or any(not _is_int(v) or not 0<=v<=10**12 for v in values)
+                or row["device"] not in ("desktop","mobile","tablet")
+                or not re.fullmatch("[A-Z]{2,3}",row["country"])
+                or type(row["branded"]) is not bool):
+            raise ValueError("Invalid matching row")
+        seen.add(key)
+        flags = [name for name in ("overlap","algorithm_update","prior_decline") if row.get(name,False) is not False]
+        if sum(values)<40:
+            flags.append("low_volume")
+        if flags:
+            excluded.append(dict(url=url,reasons=flags))
+            continue
+        segment=(row["device"],row["country"],row["branded"])
+        groups[role].append((url,segment,values))
+    used, pairs, distances = set(), [], []
+    for url,segment,counts in sorted(groups["treatment"]):
+        options=[]
+        for other,group,baseline in groups["control"]:
+            if group!=segment or other in used:
+                continue
+            distance=sum(abs(a-b) for a,b in zip(counts,baseline))/sum(counts)
+            if distance <= 0.2:
+                options.append((distance,other))
+        if not options:
+            excluded.append(dict(url=url,reasons=["no_comparable_control"]))
+            continue
+        distance,control=min(options)
+        pairs.append([url,control])
+        distances.append(round(distance,4))
+        used.add(control)
+    return dict(site_url=site,baseline_end=end.isoformat(),pairs=_validate_pairs(pairs,site) if pairs else [],
+                distances=distances,excluded=excluded,
+                status="review_power" if len(pairs)>=5 else "insufficient_pairs")
+
+
 def _validate_pairs(pairs, site_url: str) -> list[list[str]]:
     if not isinstance(pairs, list) or not pairs or len(pairs) > MAX_PAIRS:
         raise ValueError(f"pairs must be a non-empty list of up to {MAX_PAIRS} [treatment, control] pairs")
