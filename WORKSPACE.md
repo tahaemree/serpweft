@@ -104,3 +104,7 @@ The advisory matcher tests common Turkish possessive, case and plural combinatio
 ## Source evidence
 
 Each mapped source and change kind uses only this property's records. Inspect exclusion_reasons for rollbacks, overlaps and uncertain observations. Connected deployments within twice the analysis window count as one window. A controlled retest suggestion requires three distinct commits, three separate windows and a positive median click change in a majority of windows. Any eligible negative observation takes precedence. These are descriptive guardrails. Do not assume causation or deploy automatically.
+
+### Repair identities
+
+Repair differences now use [build file, code, URL, severity, occurrence]. Update consumers reading the old pair. Moved, repeated or escalated issues need review. Captures cannot cover another origin or query. Shared template URLs are checked even when unselected. Host project JSON rejects duplicate keys.

@@ -38,3 +38,36 @@ class Http(unittest.TestCase):
         self.assertEqual(report["broken"], [(BASE, BASE+"c")])
         for name in "ab":
             self.assertEqual(report["pages"][BASE+name]["state"], "redirect_loop")
+
+class Repairs(unittest.TestCase):
+    def test_move_duplicate_escalation(self):
+        from gsc_workspace import repair_check
+        for mode in ("move", "repeat", "raise"):
+            d = example("repair-check")
+            a, b = [d[k]["review"] for k in ("before","after")]
+            warn = dict(a["regressions"][0], code="long_title", level="warning")
+            a["regressions"].append(warn)
+            b["regressions"] = [dict(warn)]
+            if mode == "move":
+                b["regressions"][0]["url"] = BASE+"other/"
+            if mode == "repeat":
+                b["regressions"].append(warn)
+            if mode == "raise":
+                b["regressions"][0]["level"] = "error"
+                b["blocking"] = 1
+            self.assertIn("new_regression", repair_check(d)["reasons"])
+
+    def test_shared(self):
+        from gsc_workspace import workspace
+        d = example("repair-check")["after"]
+        d["routes"].update(framework="next", routes=[], shared_templates={"../outside":dict(affected_urls=[])})
+        with self.assertRaises(ValueError):
+            workspace(d)
+
+    def test_project_file(self):
+        from gsc_server import _project_data
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder)/"duplicate.json"
+            file.write_text('{"x":1,"x":2}')
+            with patch.dict(os.environ, SERPWEFT_GRAPH=str(file)), self.assertRaises(ValueError):
+                _project_data("SERPWEFT_GRAPH", {})

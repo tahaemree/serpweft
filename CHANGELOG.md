@@ -1,3 +1,9 @@
+# SerpWeft 11.0.2
+
+## Keep URL and severity in repair evidence
+
+Repair checks now distinguish moved, duplicated and escalated findings. See WORKSPACE.md for the expanded identity fields. MCP project data rejects ambiguous JSON.
+
 # SerpWeft 11.0.1
 
 ## Unify HTTP evidence and follow the observed redirect graph
