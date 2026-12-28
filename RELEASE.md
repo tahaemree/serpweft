@@ -1,3 +1,3 @@
-## Connect authorized rank reports to competition analysis
+## Measure AI citations and brand mentions on matched prompts
 
-Import saved Semrush reports into competition without credentials. Organic previews now bind row count and selected fields. See [comparison inputs](COMPETITION.md). CI pins Action 2.4.0.
+Run serpweft-ops geo examples/geo.json on authorized, independently collected observations. Compare like-for-like prompts and review competitor-only topics, cited pages, brand rates and missing observations. No generated or inferred citations.

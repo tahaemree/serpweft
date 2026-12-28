@@ -160,3 +160,18 @@ class RankReports(unittest.TestCase):
         data["reports"].append(dict(row,device="mobile"))
         with self.assertRaises(ValueError):
             run_competition(data)
+
+class Geo(unittest.TestCase):
+    def test_matched(self):
+        from gsc_visibility import geo
+        import json
+        from pathlib import Path
+        data=json.loads((Path(__file__).parent/"examples/geo.json").read_text())
+        panel=geo(data)["panels"][0]
+        self.assertEqual(panel["citation_delta_pp"],50)
+        self.assertNotIn("campaign",str(panel))
+        data["observations"][2]["model"]="other"
+        self.assertEqual(geo(data)["panels"][0]["matched"],1)
+        data["observations"].append(data["observations"][0])
+        with self.assertRaises(ValueError):
+            geo(data)

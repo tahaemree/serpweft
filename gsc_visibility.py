@@ -523,3 +523,61 @@ def visibility(data):
             "citations_inferred_from_gsc": False,
         },
     }
+
+def geo(data):
+    """Compare independently observed answers. No prompt or response text is needed."""
+    from collections import Counter
+    if data.get("authorized") is not True:
+        raise ValueError("Authorized observations required")
+    own=_text(data["domain"]).lower()
+    if urlsplit(_url("https://"+own)).hostname!=own:
+        raise ValueError("Expected a domain")
+    brand=_text(data["brand"]).casefold()
+    periods=[_date(data[key]) for key in ("previous","current")]
+    if periods[0]>=periods[1]:
+        raise ValueError("Choose consecutive observation dates in order")
+    cohorts={}
+    for row in _list(data["observations"],"observations"):
+        key=tuple(_text(row[k]).casefold() for k in ("source","model","locale","device"))
+        day=_date(row["date"])
+        prompt=_text(row["prompt_id"])
+        pair=cohorts.setdefault(key,({},{}))
+        bucket=pair[periods.index(day)]
+        if prompt in bucket:
+            raise ValueError("Duplicate observation")
+        links=set()
+        for value in _list(row["citations"],"citations"):
+            parsed=urlsplit(_url(value))
+            links.add((parsed.hostname.lower(),parsed._replace(query="",fragment="").geturl()))
+        mentions={_text(m).casefold() for m in _list(row["mentions"],"mentions")}
+        bucket[prompt]=(links,brand in mentions,_text(row["topic"]))
+    panels=[]
+    for key,(before,after) in sorted(cohorts.items()):
+        common=sorted(before.keys() & after.keys())
+        if any(before[k][2]!=after[k][2] for k in common):
+            raise ValueError("Topic changed for a matched prompt")
+        def summarize(rows):
+            pages=Counter()
+            gaps=Counter()
+            cited=mentioned=0
+            for k in common:
+                links,seen,topic=rows[k]
+                ours={url for host,url in links if host==own or host.endswith("."+own)}
+                pages.update(ours)
+                mentioned+=seen
+                cited+=bool(ours)
+                if not ours:
+                    gaps.update({(topic,h) for h,_ in links})
+            return dict(cited=cited,mentions=mentioned,
+                citation_rate=cited/len(common) if common else None,
+                mention_rate=mentioned/len(common) if common else None,
+                cited_pages=dict(sorted(pages.items())),
+                external_only=[dict(topic=t,domain=h,prompts=n) for (t,h),n in sorted(gaps.items(),key=lambda item:(-item[1],item[0]))[:50]])
+        previous,current=summarize(before),summarize(after)
+        panels.append(dict(source=key[0],model=key[1],locale=key[2],device=key[3],
+            matched=len(common),unmatched=len(before.keys() ^ after.keys()),
+            previous=previous,current=current,
+            citation_delta_pp=round(100*(current["citation_rate"]-previous["citation_rate"]),3) if common else None))
+    return dict(domain=own,brand=brand,previous=data["previous"],current=data["current"],panels=panels,
+        status="observed" if any(p["matched"] for p in panels) else "insufficient_data",
+        inferred=False,requests=0)

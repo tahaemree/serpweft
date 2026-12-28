@@ -1,0 +1,63 @@
+{
+  "domain": "example.org",
+  "brand": "Acme",
+  "authorized": true,
+  "previous": "2026-01-01",
+  "current": "2026-02-01",
+  "observations": [
+    {
+      "source": "fictional",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "date": "2026-01-01",
+      "prompt_id": "p0",
+      "topic": "coffee",
+      "mentions": [],
+      "citations": [
+        "https://other.example/"
+      ]
+    },
+    {
+      "source": "fictional",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "date": "2026-01-01",
+      "prompt_id": "p1",
+      "topic": "tea",
+      "mentions": [],
+      "citations": [
+        "https://other.example/"
+      ]
+    },
+    {
+      "source": "fictional",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "date": "2026-02-01",
+      "prompt_id": "p0",
+      "topic": "coffee",
+      "mentions": [
+        "Acme"
+      ],
+      "citations": [
+        "https://example.org/coffee?campaign=x"
+      ]
+    },
+    {
+      "source": "fictional",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "date": "2026-02-01",
+      "prompt_id": "p1",
+      "topic": "tea",
+      "mentions": [],
+      "citations": [
+        "https://other.example/"
+      ]
+    }
+  ]
+}

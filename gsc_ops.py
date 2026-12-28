@@ -648,7 +648,13 @@ def run_watch_plan(data):
     return watch_plan(data)
 
 
+def run_geo(data):
+    from gsc_visibility import geo
+    return geo(data)
+
+
 COMMANDS = {
+    "geo":run_geo,
     "watch-plan":run_watch_plan,
     "normalize": run_normalize,
     "match": run_match,
