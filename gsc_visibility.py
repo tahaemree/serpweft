@@ -581,3 +581,38 @@ def geo(data):
     return dict(domain=own,brand=brand,previous=data["previous"],current=data["current"],panels=panels,
         status="observed" if any(p["matched"] for p in panels) else "insufficient_data",
         inferred=False,requests=0)
+
+def geo_history(data):
+    """Adjacent matched panels and explicit missing waves from authorized inputs."""
+    from collections import defaultdict
+
+    dates = data["dates"]
+    if (not isinstance(dates,list) or not 2 <= len(dates) <= 366
+            or dates != sorted(set(dates)) or any(_date(d).isoformat()!=d for d in dates)):
+        raise ValueError("Expected 2..366 ordered observation dates")
+    waves = {day: [] for day in dates}
+    series = defaultdict(dict)
+    for row in _list(data["observations"],"observations"):
+        key = tuple(_text(row[k]).casefold() for k in ("source","model","locale","device"))
+        identity = (*key, _text(row["prompt_id"]))
+        day = row["date"]
+        if day not in waves or day in series[identity]:
+            raise ValueError("Duplicate or out-of-window observation")
+        if series[identity] and next(iter(series[identity].values())) != row["topic"]:
+            raise ValueError("Topic changed")
+        series[identity][day] = row["topic"]
+        waves[day].append(row)
+    if len(series)*len(dates)>500000:
+        raise ValueError("Narrow the observation window")
+    trend = []
+    for start, end in zip(dates, dates[1:]):
+        window = geo(dict(data, previous=start, current=end, observations=waves[start]+waves[end]))
+        for panel in window["panels"]:
+            before, after = (set(panel[period]["cited_pages"]) for period in ("previous","current"))
+            panel.update(gained_pages=sorted(after-before), lost_pages=sorted(before-after))
+        trend.append(window)
+    gaps = [dict(source=k[0], model=k[1], locale=k[2], device=k[3], prompt_id=k[4],
+                 missing=[day for day in dates if day not in observed])
+            for k,observed in sorted(series.items()) if len(observed)<len(dates)]
+    return dict(windows=trend, gaps=gaps, observations=len(data["observations"]),
+                expected=len(series)*len(dates), requests=0, inferred=False)

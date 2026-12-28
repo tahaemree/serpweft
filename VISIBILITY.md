@@ -123,3 +123,7 @@ These match the constraints documented in `gsc_server.py`:
 ## Paired answer observations
 
 Use `serpweft-ops geo examples/geo.json` with authorized answer observations from any provider, including ChatGPT or Gemini. Supply stable, pseudonymous prompt IDs, consistent topics, actual source, model version, locale, device and calendar dates. Enter explicit mention labels and cited links, including empty lists for observed absences. Never enter full conversations. Missing prompts are excluded from both denominators. Citations and brand mentions are counted once per matched answer. External-only domains can include neutral references. Review these before treating them as competitors. This descriptive panel stays independent of AI referral traffic and GSC impressions.
+
+### Citation history
+
+Run `serpweft-ops geo-history examples/geo-history.json`. Supply 2–366 scheduled ISO dates and append authorized observations from each run. Label sources explicitly, for example ChatGPT, Google AI Mode, Gemini or Perplexity. Retain model, locale, device and stable prompt IDs. The expected count assumes each series observed at least once was scheduled every date. Entirely unobserved prompts cannot be inferred. Inspect matched counts and gaps before comparing mention and citation rates. Changed models form new series. Lost pages are measured only among matched prompts. This import never scrapes engines or calls paid APIs.

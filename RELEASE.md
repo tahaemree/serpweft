@@ -1,3 +1,3 @@
-## Review multilingual intent, coverage and competing pages
+## Follow AI citations across observation dates
 
-Run serpweft-ops content-map examples/content-map.json. Inspect Turkish topic gaps, protected names, equivalent terms, overlapping targets and missing links before an edit. These are advisory signals.
+Run serpweft-ops geo-history examples/geo-history.json. Inspect gained and lost sources for identical prompts and explicit missing observations across the requested schedule.
