@@ -753,3 +753,108 @@ def incident_history(data):
                 if report["commit"] not in commits:
                     commits.append(report["commit"])
     return dict(events=records, unresolved=len(active))
+
+def crawl(data):
+    """Read an explicitly authorized site's public links in bounded breadth-first order."""
+    from collections import defaultdict, deque
+    from time import sleep
+    from gsc_deployment import parse_rules, _robots_disallowed
+
+    host = data["host"]
+    budget, depth = data["budget"], data.get("depth", 3)
+    interval = data.get("delay_ms", 1000)
+    if (data.get("authorized") is not True or host not in os.getenv("SERPWEFT_WATCH_HOSTS","").split(",")
+            or not re.fullmatch(r"[a-z0-9.-]+",host) or type(budget) is not int or not 2 <= budget <= 5000
+            or type(depth) is not int or not 0 <= depth <= 30 or type(interval) is not int
+            or not 500 <= interval <= 60000):
+        raise ValueError("Invalid crawl scope")
+
+    def permitted(url):
+        u=urlsplit(url)
+        return (u.scheme=="https" and u.netloc==host and u.path.startswith("/")
+                and not u.query and not u.fragment and url.isascii() and url.isprintable()
+                and chr(92) not in url and " " not in url)
+
+    seeds=data["seeds"]
+    if not isinstance(seeds,list) or not 1<=len(seeds)<=5000 or not all(map(permitted,seeds)):
+        raise ValueError("Invalid seed")
+    sitemap=set()
+    if "sitemap" in data:
+        plan=watch_plan(dict(sitemap=data["sitemap"],commit=data["commit"],published_at=data["published_at"]))
+        sitemap={p["url"] for b in plan["batches"] for p in b["pages"]}
+        if not all(map(permitted,sitemap)):
+            raise ValueError("Unexpected sitemap host")
+    code,_,body=request("https://"+host+"/robots.txt")
+    if code not in (200,404):
+        raise ValueError("Robots policy unavailable")
+    rules=parse_rules(body if code==200 else "", "serpweft")
+    queue=deque()
+    queued=set()
+    pages={}
+    groups=defaultdict(list)
+    links={}
+    requests=1
+    stopped=None
+    def enqueue(url, level, chain):
+        if url not in queued and len(queued)<50000:
+            queued.add(url)
+            queue.append((url,level,chain))
+    for seed in seeds:
+        enqueue(normalize_url(seed),0,())
+    while queue and requests<budget:
+        url,level,chain=queue.popleft()
+        row=pages[url]=dict(depth=level)
+        if _robots_disallowed(rules,urlsplit(url).path):
+            row["state"]="disallowed"
+            continue
+        sleep(interval/1000)
+        requests+=1
+        try:
+            status,headers,body=request(url)
+            row["status"]=status
+            if status in (401,403,429) or status>=500:
+                stopped=row["state"]="backoff"
+                break
+            if status in (301,302,303,307,308):
+                target=urljoin(url,headers.get("Location",""))
+                row["state"]="redirect_out_of_scope"
+                if permitted(target):
+                    target=normalize_url(target)
+                    row["redirect"]=target
+                    if target in (*chain,url):
+                        row["state"]="redirect_loop"
+                    elif len(chain)>=3:
+                        row["state"]="redirect_limit"
+                    else:
+                        row["state"]="redirect"
+                        enqueue(target,level,(*chain,url))
+                continue
+            if status!=200 or headers.get_content_type()!="text/html":
+                row["state"]="http_error" if status>=400 else "not_html"
+                continue
+            doc=inspect_markup(url,body,True,full_metadata=True)[0]
+            meta=doc["metadata"]
+            if suspected_screen(" ".join(meta["titles"]).casefold(),body):
+                stopped=row["state"]="interstitial"
+                break
+            row.update(state="observed",codes=sorted({x["code"] for x in doc["findings"]}))
+            canonical=meta["resolved_canonical"]
+            if canonical and permitted(canonical):
+                groups[canonical].append(url)
+            targets=sorted(u for u in meta["links"] if permitted(u))
+            if len(targets)>2000:
+                row["truncated"]=True
+            links[url]=targets[:2000]
+            if level<depth:
+                excluded=set(meta["nofollow"])
+                for target in links[url]:
+                    if target not in excluded:
+                        enqueue(target,level+1,())
+        except (OSError, ValueError, http.client.HTTPException):
+            row["state"]="unobserved"
+    broken=[(src,dst) for src,targets in links.items() for dst in targets
+            if pages.get(dst,{}).get("status") in (404,410)]
+    return dict(requests=requests, stop=stopped, pending=len(queue), pages=pages, links=links,
+                queue_limit=len(queued)>=50000, broken=broken,
+                canonical_groups={u:v for u,v in groups.items() if len(v)>1},
+                sitemap_unreached=sorted(sitemap-pages.keys()))

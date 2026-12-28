@@ -1,3 +1,3 @@
-## Compare language, link targets and late DOM changes
+## Crawl authorized public pages within explicit limits
 
-Devices now samples the rendered DOM twice by default. Inspect late fields and cross-device differences separately. Unmeasured or changing results require review.
+Use serpweft-ops crawl on an approved HTTPS host. Budget includes robots and redirects. Review the link graph, canonical groups and unvisited sitemap entries. See MONITOR.md.

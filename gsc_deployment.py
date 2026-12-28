@@ -66,12 +66,16 @@ def _robots_rules(folder):
     path = folder / "robots.txt"
     if not path.exists():
         return []
+    return parse_rules(read(path), "googlebot")
+
+
+def parse_rules(content, agent):
     agents = []
     rules = False
-    has_googlebot = False
-    googlebot_rules = []
+    matched = False
+    specific = []
     star_rules = []
-    for line in read(path).splitlines():
+    for line in content.splitlines():
         key, sep, value = line.split("#", 1)[0].partition(":")
         if not sep:
             continue
@@ -84,16 +88,16 @@ def _robots_rules(folder):
                 agents.append(value.lower())
         elif key in ("allow", "disallow"):
             rules = True
-            if "googlebot" in agents:
-                has_googlebot = True
+            if agent in agents:
+                matched = True
             if not value or not value.startswith(("/", "*")):
                 continue
             rule = (key, _robots_normalize(value))
-            if "googlebot" in agents:
-                googlebot_rules.append(rule)
+            if agent in agents:
+                specific.append(rule)
             if "*" in agents:
                 star_rules.append(rule)
-    return googlebot_rules if has_googlebot else star_rules
+    return specific if matched else star_rules
 
 
 def _robots_disallowed(rules, route):
