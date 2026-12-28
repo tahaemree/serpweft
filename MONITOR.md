@@ -55,3 +55,7 @@ Set `SERPWEFT_WATCH_HOSTS` to your exact public host and run `serpweft-ops crawl
 ```
 
 Only use this for public, read-only sites you may crawl. No credentials. Request budget 2–5000 includes robots and redirects. Minimum interval 500 ms. A missing robots file (404) permits crawling. Other failures to load policy stop the operation. The crawler respects applicable path rules and excludes off-host, query, fragment and nofollow traversal. Access challenges, 429 and server errors stop the batch. Review stop, pending, queue_limit, disallowed and truncated before interpreting results. Limits are 50,000 queued URLs and 2,000 links per page. Include a local `sitemap`, `commit` and `published_at` to list unreached candidates. Limited reachability is not proof of an orphan. Use devices separately on trusted isolated builds for JS and private staging.
+
+### HTTP parity
+
+The observed redirect graph records final_url, with null for cycles. Broken links retain the originally linked URL. Check state and stop before treating a missing destination as healthy. Header canonicals participate in grouping. HTML honors the HTTP charset with UTF-8 as the default.

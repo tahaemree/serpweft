@@ -1,3 +1,3 @@
-## Verify each repaired page before handoff
+## Unify HTTP evidence and follow the observed redirect graph
 
-Start with `serpweft init`. Run `serpweft repair-check examples/repair-check.json` from the checkout. The v11 gate requires stable scope, mapped edited sources and device evidence for resolved findings. See [the migration guide](https://github.com/tahaemree/serpweft/blob/v11.0.0/V11.md).
+Crawl now interprets robots and Link headers like watch. Redirect loops and links ending at 404 or 410 are resolved across already queued URLs.
