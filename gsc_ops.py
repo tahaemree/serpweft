@@ -658,7 +658,10 @@ def run_outcomes(data):
     return business_outcomes(data)
 
 
+from gsc_evidence import page_summary
+
 COMMANDS = {
+    "page-summary": page_summary,
     "outcomes":run_outcomes,
     "geo":run_geo,
     "watch-plan":run_watch_plan,

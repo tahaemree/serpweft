@@ -28,3 +28,21 @@ class HeadScope(unittest.TestCase):
             self.assertEqual(report["counts"]["canonical"], expected)
             self.assertEqual(any(x["code"]=="canonical_noscript_review"
                                  for x in report["findings"]), "noscript" in prefix)
+
+class LargePage(unittest.TestCase):
+    def test_bound_summary(self):
+        from gsc_evidence import page_summary, unpack
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/"index.html"
+            path.write_text("<title>Private</title>" + "x"*500001)
+            url = "https://example.org/"
+            data = page_summary(dict(page_url=url,path=path))
+            self.assertNotIn("Private", str(data))
+            self.assertEqual(unpack(data["summary"],data["summary_sha256"],url)["counts"]["titles"],1)
+            with self.assertRaises(ValueError):
+                unpack(data["summary"],data["summary_sha256"],url+"x")
+            data["summary"]["counts"]["titles"]=0
+            with self.assertRaises(ValueError):
+                unpack(data["summary"],data["summary_sha256"],url)

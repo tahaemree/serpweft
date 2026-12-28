@@ -1,3 +1,3 @@
-## Detect implicit head closure before canonical links
+## Review large HTML without sending it through MCP
 
-Canonical checks now account for body elements and text inside an explicit head. A noscript fallback that can close the head in a script-disabled parser produces a separate review signal. Compare browser results before editing.
+Run serpweft-ops page-summary with a private JSON file containing page_url and path. Send only the returned summary to audit_page_html as html encoded page-summary:SHA256:JSON with the trusted summary_sha256. See WORKSPACE.md.
