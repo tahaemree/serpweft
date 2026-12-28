@@ -106,3 +106,11 @@ class Navigation(unittest.TestCase):
                 "User-agent: *\nDisallow: /app.js",
             ),
         )
+
+class Topics(unittest.TestCase):
+    def test_topic(self):
+        from gsc_verify import _content_advice
+        a=dict(titles=["Coffee brewing guide"],headings=["Coffee"],_copy=dict(words=100))
+        b=dict(titles=["Buy garden tools"],headings=["Coffee"],_copy=dict(words=40))
+        self.assertEqual(set(_content_advice(a,b)),{"titles_topic_shift","intent_shift","copy_loss","title_heading_mismatch"})
+        self.assertFalse(list(_content_advice(a,a)))

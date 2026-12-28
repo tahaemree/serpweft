@@ -212,6 +212,9 @@ class _Page(HTMLParser):
         self.misplaced = set()
         self.anchor = None
         self.weak_links = self.invalid_links = 0
+        self.copy_words = 0
+        self.in_code = False
+        self.anchor_words = set()
         self.resources = set()
         self.alternates = []
         self.language = None
@@ -236,6 +239,8 @@ class _Page(HTMLParser):
             if kind:
                 self.misplaced.add(kind)
                 self.lines[kind+"_outside_head"] = line
+        if tag in ("script","style"):
+            self.in_code = True
         if tag == "body":
             self.outside_head = True
         if tag == "link" and "canonical" in a.get("rel", "").lower().split():
@@ -303,6 +308,8 @@ class _Page(HTMLParser):
                 self.parts = []
 
     def handle_data(self, data):
+        if not self.ignored and not self.in_code and not self.capture:
+            self.copy_words += len(data.split())
         if self.anchor is not None and not self.ignored:
             self.anchor.append(data)
         if self.capture and not self.ignored:
@@ -313,8 +320,11 @@ class _Page(HTMLParser):
             if tag == self.ignored[-1]:
                 self.ignored.pop()
             return
+        if tag in ("script","style"):
+            self.in_code = False
         if tag=="a" and self.anchor is not None:
             label=" ".join(" ".join(self.anchor).casefold().split()).strip(" .!›→")
+            self.anchor_words.update(label.split()[:12])
             if label in {"click here","here","read more","learn more","more","buraya tıkla","devamı","daha fazla"}:
                 self.weak_links+=1
             self.anchor=None
@@ -550,6 +560,7 @@ def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=Fals
         },
     }
     if full_metadata:
+        metadata["_copy"] = {"words":page.copy_words,"anchors":sorted(page.anchor_words)[:128]}
         metadata["resources"] = []
         for raw in sorted(page.resources):
             try:
