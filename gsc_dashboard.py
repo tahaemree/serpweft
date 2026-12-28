@@ -272,6 +272,10 @@ def dashboard(data):
             result=run_outcomes(study)
             sections["Releases"]+="<h3>Secondary outcomes · "+text(result["currency"])+"</h3>"+table(
                 ["Metric","Pairs","Units","Mean difference","95% interval","Review"],[(k,v["pairs"],v["units"],v["mean_difference"],v["bootstrap95"],v["status"]) for k,v in result["metrics"].items()])
+    complete = sum(bool(t["devices"] and t["devices"]["complete"]) for t in tasks)
+    coverage = (f'<label>Device evidence · {complete}/{len(tasks)} tasks '
+                f'<progress value="{complete}" max="{len(tasks)}"></progress></label>'
+                if tasks else "No repair tasks")
     sections["Repairs"] = (
         "<h3>Review before editing</h3><p>Next step · " + text(plan["agent_decision"]["next_step"])
         + "</p>" + table(["Page","Source","Source line","Build lines","Shared pages","Device proof","Check"],
@@ -296,6 +300,7 @@ def dashboard(data):
 <p>{text(plan["risk"]).capitalize()} risk · {text(plan["agent_decision"]["effective"])}</p>
 <div>{text(plan["blockers"][0]["detail"] if plan["blockers"] else "Confirm the evidence before deployment.")}</div></div>
 <div class="plot"><h2>Organic clicks {delta}</h2><div class="chart">{chart}</div></div></div>
+<p>{coverage} · {len(plan["evidence_gaps"])} evidence gaps</p>
 <nav>{tabs}</nav><div class="filter"><input type="search" placeholder="Filter visible rows" aria-label="Filter visible rows"><output></output></div>
 {panes}
 <footer>Local snapshot · {len(tasks)} of {plan["total_candidates"]} tasks · {min(len(edges), 500)} of {len(edges)} links · No automatic publishing</footer></main>

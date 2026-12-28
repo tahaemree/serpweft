@@ -3948,7 +3948,14 @@ def main():
     login.add_argument("--profile", required=True)
     logout = cmds.add_parser("logout", help="Forget a local login")
     logout.add_argument("--profile", required=True)
-    setup = cmds.add_parser("setup", help="Print a client configuration without writing files")
+    starter = cmds.add_parser("init", help="Create a new offline example and dashboard")
+    starter.add_argument("directory", type=Path, nargs="?", default=Path("serpweft-demo"))
+    for operation in ("dashboard", "review", "repair-check", "audit"):
+        action = cmds.add_parser(operation, help="Run a local " + operation)
+        action.add_argument("input", type=Path)
+        if operation == "dashboard":
+            action.add_argument("--output", type=Path, required=True)
+    setup = cmds.add_parser("setup", aliases=["connect"], help="Print a client configuration without writing files")
     setup.add_argument("--client", choices=("codex", "claude", "cursor"), required=True)
     setup.add_argument("--site", required=True)
     setup.add_argument("--profile", required=True)
@@ -4042,7 +4049,37 @@ def main():
             )
         print("Deployment recorded locally.")
         return
-    if args.command == "setup":
+    if args.command in ("review", "dashboard", "repair-check", "audit"):
+        from gsc_ops import main as run_ops
+        command = ["workspace" if args.command == "audit" else args.command, str(args.input)]
+        if args.command == "dashboard":
+            command.extend(["--output", str(args.output)])
+        return run_ops(command)
+    if args.command == "init":
+        from gsc_dashboard import dashboard
+        page = "https://example.org/"
+        commit = "a" * 40
+        focus = dict(url=page, file="index.html")
+        review = dict(commit=commit, profile="balanced", focus=focus, before_pages=1,
+                      evidence=dict(routes=1, status_observed=1, render_observed=0),
+                      after_pages=1, blocking=1, improvements=[], suppressed=[], duplicates=[],
+                      regressions=[dict(**focus, code="noindex", level="error", before=0, after=1)])
+        workspace = dict(client="fictional", site_url="sc-domain:example.org",
+                         page=page, commit=commit, review=review)
+        data = dict(workspace=workspace)
+        html = dashboard(data).replace("Local review", "Fictional example")
+        folder = args.directory
+        try:
+            folder.mkdir(mode=0o700)
+            for name, body in (("workspace.json", json.dumps(workspace, indent=2)),
+                               ("dashboard.json", json.dumps(data, indent=2)), ("index.html", html)):
+                with (folder / name).open("x", encoding="utf8") as stream:
+                    stream.write(body)
+        except OSError:
+            parser.error("Choose a new directory under a writable private folder")
+        print(json.dumps(dict(example=str(folder / "index.html"), requests=0)))
+        return
+    if args.command in ("setup", "connect"):
         from gsc_workspace import _check_site
         try:
             _check_site(args.site)

@@ -746,14 +746,14 @@ COMMANDS = {
 }
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("operation", choices=[*COMMANDS, "release", "verify-release", "doctor"])
     parser.add_argument("input", type=Path, nargs="?")
     parser.add_argument(
         "--output", type=Path, help="New private HTML file or release folder"
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.operation == "doctor":
         import sys
         from importlib.util import find_spec
