@@ -1,3 +1,9 @@
+# SerpWeft 7.0.3
+
+## Align live and offline indexing checks
+
+Live checks now evaluate HTTP canonical and language links alongside HTML. Scoped expiration dates accept RFC commas and trailing directives. Body metadata gets separate diagnostics.
+
 # SerpWeft 7.0.2
 
 ## Keep incompatible analytics out of prioritization

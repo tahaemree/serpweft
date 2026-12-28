@@ -1,3 +1,3 @@
-## Keep incompatible analytics out of prioritization
+## Align live and offline indexing checks
 
-Only score key events when site, organic channel, complete coverage, dates and declared time zones match. Unmatched observations remain visible with explicit gaps. See WORKSPACE.md.
+Live checks now evaluate HTTP canonical and language links alongside HTML. Scoped expiration dates accept RFC commas and trailing directives. Body metadata gets separate diagnostics.

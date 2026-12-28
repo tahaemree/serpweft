@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 from gsc_page import inspect_markup
-from gsc_deployment import _header_noindex
+from gsc_deployment import _header_noindex, deadlines, header_links
 
 
 def request(url, body=None, headers=None):
@@ -63,17 +63,24 @@ def observe(row):
         report, _ = inspect_markup(row["url"], html, True)
         codes = {x["code"] for x in report["findings"]}
         robots = "\n".join(headers.get_all("X-Robots-Tag", []))
+        seen = {}
+        for value in headers.get_all("Link", []):
+            codes.update(header_links(value,report["metadata"],seen))
+        codes.update(deadlines(robots))
         issues = sorted(
             codes
             & {
                 "multiple_canonicals",
+                "unavailable_after_invalid",
+                "header_canonical_conflict",
+                "header_hreflang_conflict",
                 "meta_refresh_instant",
                 "unavailable_after_expired",
             }
         )
         if ("noindex" in codes or _header_noindex(robots)) == row["indexable"]:
             issues.append("index_intent")
-        if report["metadata"]["resolved_canonical"] != row["canonical"]:
+        if (report["metadata"]["resolved_canonical"] or seen.get("canonical")) != row["canonical"]:
             issues.append("canonical")
         if "title" in row and report["metadata"]["titles"] != [row["title"]]:
             issues.append("title")
