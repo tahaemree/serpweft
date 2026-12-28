@@ -1,3 +1,9 @@
+# SerpWeft 11.2.0
+
+## Review exact Git snapshots in one command
+
+scripts/pr_check.py compares clean archived revisions, collects the diff, and writes private evidence plus a bounded PR summary. Draft creation is optional and revision checked. See WORKFLOW.md.
+
 # SerpWeft 11.1.0
 
 ## Merge daily AI observations without losing missing days
