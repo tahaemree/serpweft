@@ -575,6 +575,7 @@ def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=Fals
         },
     }
     if full_metadata:
+        metadata["language"] = (page.language or "").casefold()
         metadata["_copy"] = {"words":page.copy_words,"anchors":sorted(page.anchor_words)[:128]}
         metadata["resources"] = []
         for raw in sorted(page.resources):

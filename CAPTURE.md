@@ -130,3 +130,7 @@ Review each captured device separately with `serpweft-verify --device mobile --d
 ### Device evidence
 
 Use `serpweft-ops devices devices.json` with `{"origin":"http://127.0.0.1:8000","paths":["/"],"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","settle_ms":250}`. Use your build revision. Each of four sessions fetches the source anew. Inspect `*_source_changed` before attributing any difference to JavaScript. Compare parsed, rendered and device deltas. Missing, redirected or non-200 pages block completeness. A complete observation can still contain regressions. This runs trusted local site code and requires Playwright. Use an isolated runner.
+
+### Device stability
+
+The devices operation samples the scripted DOM again after 2,400 ms by default. Supply `settle_ms` between 0 and 5000. Zero disables the second observation and produces unmeasured status. A late SEO change or missing observation blocks completeness. Inspect `*_late_fields`, source instability and the cross-device diff separately. Changed links, nofollow sets, language, alternates and copy counts are reported without raw page text. Two matching samples cannot guarantee future stability. Use smaller batches if the deadline is reached.

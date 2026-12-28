@@ -639,6 +639,8 @@ def workspace(data):
             if complete and any(row[d+"_parsed"]["first_html_sha256"] !=
                                 row[d+"_rendered"]["first_html_sha256"] for d in ("desktop","mobile")):
                 fields = [*fields,"unstable_source"]
+            if complete and any(row.get(d+"_settling") != "stable" for d in ("desktop","mobile")):
+                fields = [*fields,"settling_unconfirmed"]
             device_checks[row["path"]] = dict(complete=complete, fields=fields)
         for target in sorted({page, *affected}):
             parts = urlsplit(target)

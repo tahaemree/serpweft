@@ -626,6 +626,11 @@ def compare_first_html_vs_dom(
         ("resolved_canonical", "resolved_canonical"),
         ("robots", "robots"),
         ("schema_types", "schema_types"),
+        ("language", "lang"),
+        ("alternates", "hreflang"),
+        ("links", "link_targets"),
+        ("nofollow", "nofollow"),
+        ("_copy", "copy_or_anchors"),
     ):
         if first_meta[meta_key] != dom_meta[meta_key]:
             changed_fields.append(label)

@@ -54,7 +54,7 @@ class Devices(unittest.TestCase):
         def capture(origin,paths,device,scripting,**kw):
             body = "<title>"+(device if scripting else "source")+"</title>"
             return {"/":{"html":body}}, {"pages":[dict(path="/",final_path="/",status=200,
-                state="captured",first_html_vs_dom={"first_html_sha256":"a"*64})]}
+                state="captured",timing={"early_vs_late":{"seo_changed":False}},first_html_vs_dom={"first_html_sha256":"a"*64})]}
         with patch("gsc_capture.capture_pages", capture):
             d=devices(dict(commit="a"*40,origin="http://127.0.0.1:8000",paths=["/","/gone"]))
             self.assertEqual(d["blocking"],1)
