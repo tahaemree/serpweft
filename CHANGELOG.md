@@ -1,3 +1,9 @@
+# SerpWeft 10.0.2
+
+## Separate multilingual access screens from articles
+
+Watch recognizes common challenge titles in five languages and retains genuine article checks. See MONITOR.md.
+
 # SerpWeft 10.0.1
 
 ## Verify inventory content and resume by URL

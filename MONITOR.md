@@ -43,3 +43,5 @@ Set `required_text` to a stable public page marker (1–256 characters, case-ins
 ### Cross-release incidents
 
 Optionally supply `previous_sitemap` to watch-plan for added and removed URLs. Start fresh state for new batches. Each watch page accepts `clicks`, expected HTML `alternates` (lowercase language to resolved URL), and a list of expected JSON-LD `schema_types`. An empty map or list expects none. Checks compare exact sets. `priority` ranks incident keys by clicks. Archive each watch result privately. Run `serpweft-ops incident-history` with `{"reports":[...]}` in time order. Only fresh observations open or resolve events. Missing, blocked and unreachable pages cannot close an issue. First observed deployment is not proof of cause. URL hashes are pseudonymous. Do not publish them.
+
+For known English, Turkish, French, Spanish and German challenge titles, the monitor checks the whole label rather than a generic prefix. Sign-in screens also need a form or frame. These rules are intentionally bounded. Configure a stable public marker for custom challenge pages. Review unobserved pages manually.
