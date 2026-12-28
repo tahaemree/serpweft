@@ -116,6 +116,10 @@ def observe(row, *, fetch=None):
         )
         if ("noindex" in codes or _header_noindex(robots)) == row["indexable"]:
             issues.append("index_intent")
+        if "alternates" in row and row["alternates"] != report["metadata"]["alternates"]:
+            issues.append("hreflang")
+        if "schema_types" in row and set(row["schema_types"]) != set(report["metadata"]["schema_types"]):
+            issues.append("structured_data")
         actual = report["metadata"]["resolved_canonical"] or seen.get("canonical")
         expected = row["canonical"]
         if actual != (normalize_url(expected) if expected else None):
@@ -160,6 +164,10 @@ def watch(data, now=None):
             or not url.isprintable()
             or type(row["indexable"]) != bool
             or "canonical" not in row
+            or not isinstance(row.get("alternates", {}), dict)
+            or not isinstance(row.get("schema_types", []), list)
+            or not all(type(k) is str for k in row.get("schema_types", []))
+            or type(row.get("clicks", 0)) is not int or row.get("clicks", 0) < 0
             or ("required_text" in row and (type(row["required_text"]) is not str
                 or not row["required_text"].strip() or len(row["required_text"]) > 256))
         ):
@@ -279,6 +287,10 @@ def watch(data, now=None):
     prior = set(previous.get("incidents", []))
     return dict(
         scope=scope,
+        commit=revision,
+        published_at=data["published_at"],
+        targets=[hashlib.sha256(r["url"].encode()).hexdigest() for r in pages],
+        priority=sorted(incidents, key=lambda key: (-pages[int(key.split(":")[0])].get("clicks",0),key)),
         minute=minute,
         states=result,
         completed=sorted(
@@ -636,10 +648,17 @@ def watch_plan(data):
     if not 1 <= len(urls) <= 50000:
         raise ValueError("Invalid sitemap size")
     pages = [
-        dict(url=u, canonical=u, indexable=True)
+        dict(url=u, canonical=u, indexable=True, clicks=weights.get(u,0))
         for u in sorted(urls, key=lambda u: (-weights.get(u, 0), u))
     ]
+    changes = {}
+    if "previous_sitemap" in data:
+        prior = watch_plan({k:v for k,v in data.items() if k not in ("previous_sitemap","sitemap")}
+                           | {"sitemap":data["previous_sitemap"]})
+        old = {r["url"] for batch in prior["batches"] for r in batch["pages"]}
+        changes = dict(added=sorted(urls-old), removed=sorted(old-urls,key=lambda u:(-weights.get(u,0),u)))
     return dict(
+        sitemap_changes=changes,
         requests=0,
         batches=[
             dict(
@@ -692,3 +711,33 @@ def notify_counts(report):
             server.send_message(msg)
     elif channel:
         raise ValueError("Unknown channel")
+
+def incident_history(data):
+    """Consolidate only observed checkpoints. Absent routes do not prove recovery."""
+    active = {}
+    records = []
+    last = None
+    for report in data["reports"]:
+        stamp = datetime.fromisoformat(report["published_at"]).timestamp() + 60*report["minute"]
+        if last is not None and stamp < last:
+            raise ValueError("Order reports by observation time")
+        last = stamp
+        for target, state in zip(report["targets"], report["states"], strict=True):
+            if state.get("observed_at") != report["minute"]:
+                continue
+            if state["status"] not in ("drift_detected", "verified"):
+                continue
+            codes = set(state["issues"])
+            for key in list(active):
+                if key[0] == target and key[1] not in codes:
+                    active.pop(key)["resolved_on"] = report["commit"]
+            for code in sorted(codes):
+                key = (target,code)
+                if key not in active:
+                    active[key] = dict(target=target,code=code,first_seen=report["commit"],
+                                       resolved_on=None,commits=[])
+                    records.append(active[key])
+                commits = active[key]["commits"]
+                if report["commit"] not in commits:
+                    commits.append(report["commit"])
+    return dict(events=records, unresolved=len(active))

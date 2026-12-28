@@ -146,3 +146,20 @@ class History(unittest.TestCase):
         self.assertEqual(report["windows"][1]["panels"][0]["lost_pages"],["https://example.org/coffee"])
         data["observations"][-1]["model"]="another"
         self.assertEqual(geo_history(data)["windows"][1]["status"],"insufficient_data")
+
+class Incidents(unittest.TestCase):
+    def test_missing_is_not_resolved(self):
+        from gsc_live import incident_history
+        row=dict(url="https://example.org/",indexable=True,canonical=None,
+                 schema_types=["Product"],alternates={"tr":"https://example.org/"})
+        self.assertEqual(observe(row,fetch=lambda _: (200,Message(),"<title>Test</title>")),
+                         ["hreflang","structured_data"])
+        def report(i,status):
+            return dict(published_at="2026-01-01T00:00:00+00:00",minute=i,targets=["x"],
+                        commit=str(i),states=[dict(observed_at=i,status=status,
+                        issues=["hreflang"] if status=="drift_detected" else [])])
+        reports=[report(1,"drift_detected"),report(2,"unreachable"),report(3,"drift_detected")]
+        self.assertEqual(incident_history(dict(reports=reports))["unresolved"],1)
+        event=incident_history(dict(reports=reports+[report(4,"verified")]))["events"][0]
+        self.assertEqual(event["resolved_on"],"4")
+        self.assertEqual(event["commits"],["1","3"])

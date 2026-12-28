@@ -1,3 +1,3 @@
-## Follow AI citations across observation dates
+## Connect recurring incidents to deployments
 
-Run serpweft-ops geo-history examples/geo-history.json. Inspect gained and lost sources for identical prompts and explicit missing observations across the requested schedule.
+Monitor HTML alternates and schema types, compare sitemap snapshots and rank incidents by clicks. Run serpweft-ops incident-history on ordered watch reports to group recurring alerts by private URL fingerprint and commit.
