@@ -470,6 +470,9 @@ def run_performance(data):
 
 def run_competition(data):
     from gsc_competition import competition
+    if "reports" in data:
+        from gsc_competition import import_reports
+        data=import_reports(data)
     return competition(data)
 
 

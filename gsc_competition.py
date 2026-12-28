@@ -413,6 +413,8 @@ def competition(data):
                     "sources": set(),
                 },
             )
+            if vol is not None:
+                entry["volume_known"]=True
             entry["volume"] = max(entry["volume"], vol or 0.0)
             if diff is not None:
                 entry["difficulty"] = (
@@ -525,7 +527,7 @@ def competition(data):
                 "previous_position": prev_pos,
                 "best_competitor_position": best_pos,
                 "competitors": comp_doms,
-                "search_volume": int(e["volume"]),
+                "search_volume": int(e["volume"]) if e.get("volume_known") else None,
                 "difficulty": e["difficulty"],
                 "serp_features": sorted(e["features"]),
                 "sources": sorted(e["sources"]),
@@ -609,3 +611,31 @@ def competition(data):
         "backlink_overlap": {"overlap": overlap_cnt, "gap": gap_cnt, "own_only": own_only_cnt},
         "findings": bounded,
     }
+
+def import_reports(data):
+    from gsc_live import normalize_provider
+    from datetime import datetime,timezone
+    exports=list(data.get("exports",[]))
+    reports=data["reports"]
+    if not isinstance(reports,list) or not 1<=len(reports)<=100:
+        raise ValueError("Expected 1-100 reports")
+    for report in reports:
+        response=report["response"]
+        if report["authorized"] is not True or response["provider"]!="semrush":
+            raise ValueError("Use authorized Semrush responses")
+        normalize_provider(response)
+        stamp=datetime.fromisoformat(response["fetched_at"]).astimezone(timezone.utc)
+        target=_host(response["target"])
+        if not target or not isinstance(response["result"],list) or len(response["result"])>1000:
+            raise ValueError("Invalid rank report")
+        keywords=[]
+        for row in response["result"]:
+            if _host(row["url"])!=target:
+                raise ValueError("Unexpected target")
+            keywords.append(dict(row,domain=target))
+        exports.append(dict(provider="semrush",source="saved domain_organic "+target,
+            authorized=True,locale=response["database"],device=report["device"],
+            as_of=stamp.date().isoformat(),keywords=keywords,cost_usd=report.get("cost_usd")))
+    if len({(e["as_of"],e["locale"],e["device"],e["provider"]) for e in exports})!=1:
+        raise ValueError("Use matching observations")
+    return dict(data,exports=exports)

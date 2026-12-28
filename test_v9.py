@@ -148,3 +148,15 @@ class Monitor(unittest.TestCase):
             with patch("gsc_live.request", return_value=(200, {}, "")) as post:
                 notify_counts(dict(new_alerts=["private"], resolved=[]))
                 self.assertNotIn("private", str(post.call_args))
+
+class RankReports(unittest.TestCase):
+    def test_scope(self):
+        from gsc_ops import run_competition
+        from gsc_live import ENDPOINTS
+        response=dict(provider="semrush",endpoint=ENDPOINTS["semrush"],database="us",target="https://other.org/",fetched_at="2026-01-01T12:00Z",result=[dict(url="https://other.org/",keyword="coffee",position=3)])
+        row=dict(device="desktop",response=response,authorized=True)
+        data=dict(own_domain="example.org",reports=[row])
+        self.assertIsNone(run_competition(data)["findings"][0]["search_volume"])
+        data["reports"].append(dict(row,device="mobile"))
+        with self.assertRaises(ValueError):
+            run_competition(data)

@@ -398,7 +398,12 @@ def provider(data):
         or not re.fullmatch("[a-z]{2}", language)
     ):
         raise ValueError("Invalid market or device")
+    count=data.get("row_limit",10)
+    if type(count) is not int or not 1<=count<=1000:
+        raise ValueError("Invalid row limit")
     plan = dict(
+        row_limit=count if name=="semrush" else None,
+        columns="Ph,Po,Ur,Pp,Nq,Kd,In,Fk" if name=="semrush" else None,
         provider=name,
         target=target,
         endpoint=endpoint,
@@ -439,8 +444,8 @@ def provider(data):
             key=key,
             domain=host,
             database=market,
-            display_limit=10,
-            export_columns="Ph,Po,Ur",
+            display_limit=count,
+            export_columns=plan["columns"],
         )
     elif name == "pagespeed":
         params = dict(url=target, strategy=device, key=key)
@@ -455,11 +460,22 @@ def provider(data):
             raise ValueError
         if name == "semrush":
             rows = csv.reader(io.StringIO(text), delimiter=";")
-            if len(next(rows, [])) != 3:
+            width=len(next(rows,[]))
+            if width not in (3,8):
                 raise ValueError
-            result = [dict(keyword=q, position=int(p), url=url) for q, p, url in rows][
-                :10
-            ]
+            result=[]
+            for fields in rows:
+                if len(fields)!=width:
+                    raise ValueError
+                q,p,url=fields[:3]
+                item=dict(keyword=q,position=int(p),url=url)
+                if width==8:
+                    for key,value in zip(("previous_position","volume","difficulty"),fields[3:6]):
+                        item[key]=float(value) if value and value!="-" else None
+                    item.update(intent=fields[6],serp_features=fields[7])
+                result.append(item)
+                if len(result)==count:
+                    break
         else:
             result = json.loads(text)
             if not isinstance(result, dict) or "error" in result:
@@ -515,7 +531,7 @@ def normalize_provider(response):
             metrics.append(dict(metric=metric, value=value, unit=unit, **dimensions))
 
     if name == "semrush":
-        for item in result[:10]:
+        for item in result[:1000]:
             if (
                 isinstance(item.get("keyword"), str)
                 and isinstance(item.get("url"), str)
