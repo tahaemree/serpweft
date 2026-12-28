@@ -393,6 +393,17 @@ def _reserve(plan):
             ).fetchone()
             if used_day + cost > daily or used_month + cost > monthly:
                 raise ValueError("Provider budget exceeded")
+            if "SERPWEFT_USER_DAILY_CENTS" in os.environ:
+                user = os.getenv("SERPWEFT_BUDGET_USER", "")
+                if not re.fullmatch("[a-zA-Z0-9_-]{1,80}", user):
+                    raise ValueError("Budget identity required")
+                limit = int(os.environ["SERPWEFT_USER_DAILY_CENTS"])
+                db.execute("CREATE TABLE IF NOT EXISTS user_daily(actor TEXT, day TEXT, cents INTEGER, PRIMARY KEY(actor,day))")
+                prior = db.execute("SELECT cents FROM user_daily WHERE actor=? AND day=?", (user, day)).fetchone()
+                total = cost + (prior[0] if prior else 0)
+                if total > limit:
+                    raise ValueError("User budget exceeded")
+                db.execute("INSERT OR REPLACE INTO user_daily VALUES(?,?,?)", (user, day, total))
             db.execute("INSERT INTO reservations VALUES(?,?,?)", (signature, day, cost))
             return dict(
                 reserved_cents=cost,
@@ -604,12 +615,24 @@ def normalize_provider(response):
                 and isinstance(item.get("url"), str)
                 and item.get("position") is not None
             ):
+                extra = {}
+                for key in ("previous_position", "volume", "difficulty", "intent", "serp_features"):
+                    value = item.get(key)
+                    if value is None:
+                        continue
+                    if key in ("intent", "serp_features"):
+                        if not isinstance(value, str) or len(value)>1024 or not value.isprintable():
+                            raise ValueError("Invalid keyword dimension")
+                    elif (not valid(value) or (key=="difficulty" and value>100)
+                          or (key!="difficulty" and value!=int(value))):
+                        raise ValueError("Invalid keyword measure")
+                    extra[key] = value
                 record(
                     "organic_position",
                     item["position"],
                     "rank",
                     keyword=item["keyword"],
-                    url=item["url"],
+                    url=item["url"], **extra,
                 )
     elif name == "ahrefs":
         record(

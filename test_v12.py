@@ -153,3 +153,37 @@ class Mobile(unittest.TestCase):
         page.evaluate.return_value = '<a href="/tea">Tea</a>'
         self.assertIn("/tea", _read_dom_html(page, 512)[0])
         self.assertEqual(_read_dom_html(page, 20)[1],"html_too_large")
+
+class Matrix(unittest.TestCase):
+    def test_series(self):
+        from gsc_competition import provider_matrix
+        from gsc_live import ENDPOINTS
+        d = example("provider-matrix")
+        kw = dict(keyword="tea",url=BASE,position=7,volume=42,previous_position=8,difficulty=15,
+                  intent="i",serp_features="video")
+        for name, result in [("dataforseo", dict(tasks=[dict(result=[dict(items=[dict(metrics=dict(organic=dict(count=4)))])])])),
+                             ("semrush", [kw])]:
+            d["responses"].append(dict(d["responses"][0],provider=name,endpoint=ENDPOINTS[name],result=result))
+        groups = provider_matrix(d)["series"]
+        self.assertEqual(len(groups),3)
+        self.assertEqual(groups[0]["latest_delta"],4)
+        self.assertIsNone(groups[1]["latest_delta"])
+        for k in ("volume","difficulty","intent","previous_position","serp_features"):
+            self.assertEqual(groups[2]["points"][0][k],kw[k])
+
+class Budget(unittest.TestCase):
+    def test_individual_limit(self):
+        from gsc_live import _reserve, _approval
+        import time
+        plan = dict(estimated_cents=4)
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, SERPWEFT_DAILY_CENTS="10",
+                SERPWEFT_MONTHLY_CENTS="20", SERPWEFT_USER_DAILY_CENTS="5",
+                SERPWEFT_LEDGER=str(Path(tmp).resolve()/"cost.db"), SERPWEFT_BUDGET_USER="one"):
+            def reserve(i):
+                os.environ["SERPWEFT_APPROVE"] = _approval(plan,str(int(time.time())+200),str(i)*32)
+                return _reserve(plan)
+            reserve(1)
+            with self.assertRaises(ValueError):
+                reserve(2)
+            os.environ["SERPWEFT_BUDGET_USER"] = "two"
+            self.assertEqual(reserve(3)["daily_remaining"],2)

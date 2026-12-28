@@ -38,3 +38,7 @@ Specify the target host or clean HTTPS target for each envelope. Scores must be 
 ### Daily ingestion
 
 `serpweft-ops geo-track examples/geo-track.json --append examples/geo-day.json --output next.json` merges a daily export into a new private panel. Repeat --append for multiple days. Conflicts stop the import. Exact repeats are idempotent. Calendar gaps between observations are materialized. Schedule `serpweft-ops geo-track next.json` separately for the coverage gate. Keep an explicit expected end date when collection fails entirely. Maintain up to 366 days, 500 scheduled identities and 500,000 panel slots including rivals. Daily sentiment is a supplied brand annotation. Unknown stays unknown. Sum cost_microusd only for priced samples.
+
+### Provider matrix
+
+Run `serpweft-ops provider-matrix examples/provider-matrix.json` on trusted authorized envelopes. Rows stay separate by provider, target, market, device, metric, keyword and URL. Ambiguous timestamps or non-increasing reporting dates suppress deltas. Domain ratings and aggregate traffic cannot supply missing search ranks. Price each request once via checks, never per metric. For user budgets set SERPWEFT_USER_DAILY_CENTS and a host-controlled SERPWEFT_BUDGET_USER on every worker sharing the ledger. Existing global ceilings still apply. Reservations limit approved estimates, not provider invoices.
