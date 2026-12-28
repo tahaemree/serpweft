@@ -908,3 +908,46 @@ def workspace(data):
             "blockers": [b["code"] for b in blockers],
         },
     }
+
+def repair_check(data):
+    """Compare two workspace reviews against a common, independently pinned baseline."""
+    before, after = data["before"], data["after"]
+    if (any(before[k]!=after[k] for k in ("site_url","page","client"))
+            or before["commit"]==after["commit"]
+            or not COMMIT_RE.fullmatch(data["baseline"])
+            or any(d["review"].get("baseline")!=data["baseline"] for d in (before,after))):
+        raise ValueError("Compare distinct builds of one project against one baseline")
+    old = workspace(before)
+    new = workspace(dict(after,required_evidence=sorted(set(after.get("required_evidence",[])) | {"routes","devices"})))
+    reasons = set(new["publish"]["blockers"])
+    if any(p["agent_decision"]["next_step"]=="stop" for p in (old,new)):
+        reasons.add("decision_stop")
+    allowed = set(data["authorized_sources"])
+    for path in allowed:
+        _check_path(path)
+    changed = set(after.get("changed_files",[]))
+    if not changed or changed-allowed or new["change_impact"]["unmapped_files"]:
+        reasons.add("source_scope")
+    if not changed <= {t["source"] for t in old["tasks"] if t["source"]}:
+        reasons.add("unplanned_edit")
+    if old["truncated"] or new["truncated"]:
+        reasons.add("incomplete_tasks")
+    for t in old["tasks"]:
+        if t["source"] in changed and t["sibling_count"]:
+            if not any(n["source"]==t["source"] and n["page"]!=t["page"]
+                       and n["devices"] and n["devices"]["complete"] for n in new["tasks"]):
+                reasons.add("sibling_not_checked")
+    def findings(item):
+        return {(r.get("file") or "",r["code"]) for r in item["review"]["regressions"]}
+    initial, final = findings(before), findings(after)
+    if final-initial:
+        reasons.add("new_regression")
+    if not initial-final:
+        reasons.add("no_verified_improvement")
+    if after["review"].get("suppressed") or after["review"]["after_pages"] < before["review"]["after_pages"]:
+        reasons.add("coverage_reduced")
+    return dict(commit=new["commit"], baseline=data["baseline"], blocking=len(reasons),
+                reasons=sorted(reasons), no_longer_reported=sorted(initial-final),
+                introduced=sorted(final-initial), remaining=sorted(initial&final),
+                next_step="stop" if reasons else "human_review",
+                rollback=new["rollback"], auto_publish=False)

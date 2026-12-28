@@ -679,6 +679,11 @@ def run_normalize(data):
     return normalize_provider(data)
 
 
+def run_repair_check(data):
+    from gsc_workspace import repair_check
+    return repair_check(data)
+
+
 def run_watch_plan(data):
     from gsc_live import watch_plan
     return watch_plan(data)
@@ -701,6 +706,7 @@ from gsc_competition import reconcile
 from gsc_evidence import page_summary, devices, inventory
 
 COMMANDS = {
+    "repair-check": run_repair_check,
     "crawl": crawl,
     "incident-history": incident_history,
     "geo-history": geo_history,
@@ -799,7 +805,7 @@ def main():
         parser.error("Check private input format and required fields.")
     if args.operation == "watch" and report["new_alerts"]:
         raise SystemExit(1)
-    if args.operation in ("review", "performance", "devices") and report["blocking"]:
+    if args.operation in ("review", "performance", "devices", "repair-check") and report["blocking"]:
         raise SystemExit(1)
 
 
