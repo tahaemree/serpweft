@@ -293,3 +293,25 @@ class Dashboard(unittest.TestCase):
         data["operations"]["commit"] = "a" * 40
         with self.assertRaises(ValueError):
             dashboard(data)
+
+
+class Regenerate(unittest.TestCase):
+    def test_changed_digest(self):
+        import hashlib, json, tempfile
+        from pathlib import Path
+        from gsc_release import prepare, verify
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            manifest = prepare(dict(workspace=clean_base()), out)
+            for name in ["agent.json", "report.html", "review.md", "panels.json"]:
+                with self.subTest(name=name):
+                    raw = (out / name).read_bytes()
+                    altered = b'{"build":{}}'
+                    (out / name).write_bytes(altered)
+                    manifest["files"][name] = hashlib.sha256(altered).hexdigest()
+                    (out / "manifest.json").write_text(json.dumps(manifest))
+                    with self.assertRaises(ValueError):
+                        verify(out)
+                    (out / name).write_bytes(raw)
+                    manifest["files"][name] = hashlib.sha256(raw).hexdigest()

@@ -26,7 +26,19 @@ def prepare(data, destination):
             dict(build, commit=source["commit"], page=source["page"])
         )
     plan = workspace(source)
-    details = dashboard({**data, "workspace": source})
+    panels = {
+        key: data[key]
+        for key in (
+            "operations",
+            "trend",
+            "graph",
+            "keywords",
+            "competition",
+            "visibility",
+        )
+        if key in data
+    }
+    details = dashboard({**panels, "workspace": source})
 
     def encode(value):
         return json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
@@ -53,7 +65,28 @@ Changed-file mapping covers {impact["affected_pages"]} pages. {len(impact["unmap
 
 Human review required. This bundle never publishes a change.
 """
+    handoff = dict(
+        schema="serpweft-agent/1",
+        commit=plan["commit"],
+        client=plan["client"],
+        property=plan["site_url"],
+        auto_publish=False,
+        next_step="resolve_blockers"
+        if blockers
+        else "collect_evidence"
+        if plan["evidence_gaps"]
+        else "human_review",
+        blockers=plan["blockers"],
+        gaps=plan["evidence_gaps"],
+        changes=plan["simulation"],
+        tasks=plan["tasks"],
+        remaining=plan["total_candidates"] - len(plan["tasks"]),
+        verification=plan["verification"],
+        rollback=plan["rollback"],
+    )
     payloads = {
+        "agent.json": encode(handoff),
+        "panels.json": encode(panels),
         "workspace.json": encode(source),
         "plan.json": encode(plan),
         "review.md": summary,
@@ -61,7 +94,7 @@ Human review required. This bundle never publishes a change.
     }
     files = {k: hashlib.sha256(v.encode()).hexdigest() for k, v in payloads.items()}
     manifest = dict(
-        schema="serpweft-release/1",
+        schema="serpweft-release/2",
         commit=source["commit"],
         review_sha256=plan["verification"]["review_sha256"],
         files=files,
@@ -83,7 +116,14 @@ Human review required. This bundle never publishes a change.
 
 def verify(folder):
     path = Path(folder)
-    expected = {"workspace.json", "plan.json", "report.html", "review.md"}
+    expected = {
+        "agent.json",
+        "panels.json",
+        "workspace.json",
+        "plan.json",
+        "report.html",
+        "review.md",
+    }
     if path.is_symlink() or {p.name for p in path.iterdir()} != expected | {
         "manifest.json"
     }:
@@ -91,7 +131,7 @@ def verify(folder):
     if any(p.is_symlink() or not p.is_file() for p in path.iterdir()):
         raise ValueError("Unexpected artifact")
     manifest = json.loads((path / "manifest.json").read_bytes())
-    if manifest["schema"] != "serpweft-release/1" or set(manifest["files"]) != expected:
+    if manifest["schema"] != "serpweft-release/2" or set(manifest["files"]) != expected:
         raise ValueError("Invalid manifest")
     for name in expected:
         if (
@@ -99,18 +139,24 @@ def verify(folder):
             != manifest["files"][name]
         ):
             raise ValueError("Changed artifact")
-    plan = workspace(json.loads((path / "workspace.json").read_bytes()))
-    if (
-        plan != json.loads((path / "plan.json").read_bytes())
-        or plan["commit"] != manifest["commit"]
-        or plan["verification"]["review_sha256"] != manifest["review_sha256"]
-        or len(plan["blockers"]) != manifest["blocking"]
-        or manifest["auto_publish"] is not False
-    ):
-        raise ValueError("Inconsistent manifest")
+    panels = json.loads((path / "panels.json").read_bytes())
+    source = json.loads((path / "workspace.json").read_bytes())
+    if not isinstance(panels, dict) or set(panels) - {
+        "operations",
+        "trend",
+        "graph",
+        "keywords",
+        "competition",
+        "visibility",
+    }:
+        raise ValueError("Unknown panel input")
+    with tempfile.TemporaryDirectory() as tmp:
+        regenerated = prepare(dict(panels, workspace=source), Path(tmp) / "check")
+        if regenerated != manifest:
+            raise ValueError("Inconsistent manifest or output")
     return dict(
         verified=True,
-        commit=plan["commit"],
+        commit=manifest["commit"],
         blocking=manifest["blocking"],
         auto_publish=False,
     )

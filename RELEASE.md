@@ -1,3 +1,3 @@
-## Review source changes and monitoring in one private report
+## SerpWeft 8 · Reproducible agent handoff
 
-The dashboard shows before and after values, source lines, scope, watch status, reserved cents and reported USD. Optional operations rows must match the client, property and revision. Windows screenshot capture uses software rendering.
+Create private release bundles with an ordered agent handoff, verified dashboard inputs, source-specific simulations and explicit review gates. Verification rebuilds the outputs. Use the producing version to verify legacy bundles. [Upgrade and workflow](RELEASE_GUIDE.md) · [Interactive demo](https://tahaemree.github.io/serpweft/).
