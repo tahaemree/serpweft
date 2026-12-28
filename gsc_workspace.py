@@ -324,6 +324,8 @@ def _source_lessons(records,urls,kind,days):
     from statistics import median
     reversed_ids={r["rollback_of"] for r in records if r.get("rollback_of")}
     measured=[]
+    batches=[]
+    exclusions={"rollback":0,"overlap":0,"uncertain":0}
     excluded=0
     for row in records:
         if row["page_url"] not in urls or row.get("kind")!=kind:
@@ -333,18 +335,44 @@ def _source_lessons(records,urls,kind,days):
         overlaps=any(r["id"]!=row["id"] and
             (r["page_url"]==row["page_url"] or "template" in (kind,r.get("kind"))) and
             abs((date.fromisoformat(r["deployed_on"])-deployed).days)<=days for r in records)
-        if (overlaps or row.get("rollback_of") or row["id"] in reversed_ids
-                or result.get("status") not in ("up","down","flat")
-                or result.get("click_delta") is None or result.get("ctr_uncertain") is not False):
-            excluded+=1
+        reason = None
+        if row.get("rollback_of") or row["id"] in reversed_ids:
+            reason = "rollback"
+        elif overlaps:
+            reason = "overlap"
+        elif (result.get("status") not in ("up","down","flat")
+              or result.get("click_delta") is None or result.get("ctr_uncertain") is not False):
+            reason = "uncertain"
+        if reason:
+            exclusions[reason] += 1
+            excluded += 1
             continue
         measured.append((row["id"],result["click_delta"]))
+        batches.append((deployed, row.get("commit") or "", result["click_delta"]))
+    # Do not count a bulk rollout as multiple replications.
+    windows = []
+    commits = set()
+    representatives = set()
+    last = None
+    for deployed, commit, delta in sorted(batches):
+        if last is None or (deployed-last).days > 2*days:
+            windows.append([])
+        if commit and commit not in commits:
+            representatives.add(len(windows))
+        windows[-1].append(delta)
+        last = deployed
+        if commit:
+            commits.add(commit)
+    positive = sum(median(group)>0 for group in windows)
+    replicated = len(windows)>=3 and len(representatives)>=3
     declines=sorted(key for key,value in measured if value<0)
     wins=sorted(key for key,value in measured if value>0)
     return dict(measured=len(measured),excluded=excluded,declines=declines[:10],wins=wins[:10],
+        exclusion_reasons=exclusions, windows=len(windows), distinct_commits=len(commits),
+        positive_windows=positive,
         median_click_delta=median(v for _,v in measured) if measured else None,
-        recommendation="review_declines" if declines else "insufficient_evidence" if len(measured)<3
-        else "test_in_controlled_cohort" if len(wins)>len(measured)/2 else "revisit_hypothesis",
+        recommendation="review_declines" if declines else "insufficient_evidence" if not replicated
+        else "test_in_controlled_cohort" if positive>len(windows)/2 else "revisit_hypothesis",
         causal=False)
 
 
@@ -393,6 +421,8 @@ def _parse_experiments(raw, client, site, commit):
         ids.add(rec["id"])
         by_page.setdefault(rec["page_url"], []).append(rec)
         out = rec.get("outcome")
+        if out is not None and not isinstance(out, dict):
+            raise ValueError("Invalid experiment outcome")
         if isinstance(out, dict):
             if out.get("status") not in ("up", "down", "flat", "unmeasured", "invalid"):
                 raise ValueError("Invalid experiment outcome")

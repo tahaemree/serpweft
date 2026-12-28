@@ -1,3 +1,3 @@
-## Track scheduled AI citation panels
+## Distinguish bulk rollouts from repeated evidence
 
-Run `serpweft-ops geo-track examples/geo-track.json` to compare matched citation and mention rates and flag missed collection dates, including never-observed prompts.
+Inspect the Lessons tab for deployment windows, positive windows and distinct commits. Source recommendations now require repeated evidence and retain the decline veto.

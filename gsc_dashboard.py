@@ -123,12 +123,15 @@ def dashboard(data):
             ],
         ),
         "Lessons": table(
-            ["Source", "Measured", "Excluded", "Median click change", "Review"],
+            ["Source", "Measured", "Excluded", "Windows", "Commits", "Positive windows", "Median click change", "Review"],
             [
                 (
                     s["source"],
                     s["lessons"]["measured"],
                     s["lessons"]["excluded"],
+                    s["lessons"]["windows"],
+                    s["lessons"]["distinct_commits"],
+                    s["lessons"]["positive_windows"],
                     s["lessons"]["median_click_delta"],
                     s["lessons"]["recommendation"],
                 )

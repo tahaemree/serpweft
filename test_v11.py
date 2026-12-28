@@ -175,3 +175,19 @@ class Schedule(unittest.TestCase):
         data["schedule"].pop()
         with self.assertRaises(ValueError):
             geo_track(data)
+
+class Memory(unittest.TestCase):
+    def test_replicated(self):
+        from gsc_workspace import _source_lessons
+        rows=[dict(id=str(i),page_url=str(i),kind="title",deployed_on="2026-01-01",
+              commit=str(i)*40,outcome=dict(status="up",click_delta=5,ctr_uncertain=False)) for i in range(3)]
+        def learn():
+            return _source_lessons(rows,{"0","1","2"},"title",28)
+        self.assertEqual(learn()["recommendation"],"insufficient_evidence")
+        rows[1]["deployed_on"]="2026-04-01"
+        rows[2]["deployed_on"]="2026-07-01"
+        self.assertEqual(learn()["recommendation"],"test_in_controlled_cohort")
+        rows[1]["outcome"]["ctr_uncertain"]=True
+        self.assertEqual(learn()["exclusion_reasons"]["uncertain"],1)
+        rows[0]["outcome"].update(status="down",click_delta=-5)
+        self.assertEqual(learn()["recommendation"],"review_declines")
