@@ -1,3 +1,3 @@
-## Review exact Git snapshots in one command
+## Inspect mobile links and international routes
 
-scripts/pr_check.py compares clean archived revisions, collects the diff, and writes private evidence plus a bounded PR summary. Draft creation is optional and revision checked. See WORKFLOW.md.
+Capture open shadow links with a bound on size, use a mobile user agent, check language and region codes and flag relative hreflang targets.

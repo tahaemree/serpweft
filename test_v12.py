@@ -134,3 +134,22 @@ class GitReview(unittest.TestCase):
             self.assertEqual(report["changed_files"],["public/index.html"])
             self.assertTrue(report["blocking"])
             self.assertNotIn("public/index.html",(root/"result/summary.md").read_text(encoding="utf8"))
+
+class Mobile(unittest.TestCase):
+    def test_languages(self):
+        from gsc_page import inspect_markup, search_language
+        for tag in ("en","tr-tr","zh-hant-tw","x-default"):
+            self.assertTrue(search_language(tag))
+        for tag in ("zz-xx","en-uk","en-eu","tr-zz"):
+            self.assertFalse(search_language(tag))
+        doc = inspect_markup(BASE, '<head><link rel="alternate" hreflang="en" href="/en/"></head>')[0]
+        self.assertIn("hreflang_relative", [r["code"] for r in doc["findings"]])
+
+    def test_shadow(self):
+        from gsc_capture import _read_dom_html
+        from unittest.mock import Mock
+        page = Mock()
+        page.content.return_value = "<body></body>"
+        page.evaluate.return_value = '<a href="/tea">Tea</a>'
+        self.assertIn("/tea", _read_dom_html(page, 512)[0])
+        self.assertEqual(_read_dom_html(page, 20)[1],"html_too_large")

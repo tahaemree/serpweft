@@ -207,7 +207,8 @@ def scan(
             for link in sorted({normalize_url(link).partition("?")[0] for link in links}):
                 if not link.startswith(base) or link == url:
                     continue
-                if Path(urlsplit(link).path).suffix.lower() in ("", ".html", ".htm"):
+                if (Path(urlsplit(link).path).suffix.lower() in ("", ".html", ".htm")
+                        or re.search(r"/v?\d+(?:\.\d+)+/?$",urlsplit(link).path)):
                     graph[url]["targets"].append(link)
         codes["_meta"]["lines"] = report.get("lines", {})
         issues[name] = codes

@@ -440,6 +440,37 @@ def link_identity(link, keys):
     return normalize_url(link._replace(query=urlencode(pairs),fragment="").geturl())
 
 
+# ISO 639-1 and ISO 3166-1 alpha-2 for search alternates.
+_LANGUAGES = frozenset("""
+aa ab ae af ak am an ar as av ay az ba be bg bh bi bm bn bo br bs ca ce ch co cr cs cu cv cy
+da de dv dz ee el en eo es et eu fa ff fi fj fo fr fy ga gd gl gn gu gv ha he hi ho hr ht hu hy hz
+ia id ie ig ii ik io is it iu ja jv ka kg ki kj kk kl km kn ko kr ks ku kv kw ky la lb lg li ln lo lt lu lv
+mg mh mi mk ml mn mr ms mt my na nb nd ne ng nl nn no nr nv ny oc oj om or os pa pi pl ps pt qu rm rn ro ru rw
+sa sc sd se sg si sk sl sm sn so sq sr ss st su sv sw ta te tg th ti tk tl tn to tr ts tt tw ty ug uk ur uz
+ve vi vo wa wo xh yi yo za zh zu
+""".split())
+_REGIONS = frozenset("""
+ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz
+ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr
+ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp
+ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms
+mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw
+sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz
+ua ug um us uy uz va vc ve vg vi vn vu wf ws ye yt za zm zw
+""".split())
+
+
+def search_language(tag):
+    if tag == "x-default":
+        return True
+    parts = tag.split("-")
+    if parts.pop(0) not in _LANGUAGES:
+        return False
+    if parts and re.fullmatch("[a-z]{4}", parts[0]):
+        parts.pop(0)
+    return not parts or len(parts) == 1 and parts[0] in _REGIONS
+
+
 def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=False):
     page = _Page()
     page.feed(html)
@@ -478,7 +509,9 @@ def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=Fals
         except ValueError:
             valid = False
             norm_target = ""
-        if not valid or language in alternates or not re.fullmatch(r"x-default|[a-z]{2,3}(?:-[a-z0-9]{2,8})*", language):
+        if valid and not re.match(r'^https?://', href, re.I):
+            add("hreflang_relative", "Use a fully qualified alternate URL.")
+        if not valid or language in alternates or not search_language(language):
             add("hreflang_invalid", "Review duplicate or invalid alternate declarations.")
         else:
             alternates[language] = norm_target
