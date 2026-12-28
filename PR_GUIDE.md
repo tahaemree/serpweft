@@ -115,3 +115,7 @@ Optional flags:
 - **Log visibility:** Enabling `show-details: 'true'` writes suppressed signal codes and sanitized file/source/URL/target hints into workflow run summaries, which are visible to anyone who can read those run logs.
 - **Untrusted data:** Escaping keeps report text inert in GitHub Flavored Markdown and neutralizes workflow command markers, but downstream consumers of `review.json`, `review.sarif`, and any summary output must still treat report strings as untrusted data.
 - **Pinned commits:** Replace `<reviewed-commit-sha>` in the workflow example above with a verified full commit SHA before using it in CI; this guide intentionally omits fabricated SHAs.
+
+### Repair priority
+
+Shared group size counts distinct built files with active findings per mapped source. It is a lower bound. Review the corresponding private `review.md` and Repairs tab for before and after values, source lines, traffic exposure and rollback checks. Do not post private agent bundles in PR comments. Missing source mappings warrant investigation before editing a template.

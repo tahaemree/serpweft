@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "10.2.0"
+PRODUCER = "10.3.0"
 
 
 def strict_json(raw):
@@ -65,6 +65,16 @@ def prepare(data, destination):
     blockers = len(plan["blockers"])
     checks = "\n".join("- " + s for s in plan["verification"]["checks"])
     rollback = "\n".join("- " + s for s in plan["rollback"]["steps"])
+    findings = source["review"]["regressions"]
+    changes = []
+    for item in findings[:20]:
+        code = item["code"]
+        if not code.isascii() or not code.replace("_","").isalnum():
+            code = "review"
+        values = [v if type(v) is int else "unknown" for v in (item.get("before"),item.get("after"))]
+        changes.append(f"| `{code}` | {values[0]} | {values[1]} |")
+    comparison = "\n".join(changes) or "| No reported regression | — | — |"
+    observed = sum(bool(t["devices"] and t["devices"]["complete"]) for t in plan["tasks"])
     summary = f"""# SerpWeft release review
 
 Revision `{plan["commit"]}`
@@ -72,6 +82,14 @@ Revision `{plan["commit"]}`
 **{plan["risk"].upper()}** · {blockers} blockers · {len(plan["evidence_gaps"])} evidence gaps
 
 Changed-file mapping covers {impact["affected_pages"]} pages. {len(impact["unmapped_files"])} changed files lack a route. Check private reports for traffic and scoped source details.
+
+## Repair priority
+
+{len(changes)} of {len(findings)} regressions shown. Device evidence covers {observed} of {len(plan["tasks"])} listed tasks. Check source locations and shared pages in the private Repairs panel. Compare an unchanged sibling after every template edit.
+
+| Finding | Before | After |
+| --- | ---: | ---: |
+{comparison}
 
 ## Verification
 

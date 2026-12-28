@@ -310,6 +310,25 @@ def render_summary(
     if returned_share is not None:
         lines.append(f"Error share of returned traffic: {returned_share:.2%}")
 
+    if regressions:
+        by_source = {}
+        unmapped = 0
+        for finding in regressions:
+            source, page = finding.get("source"), finding.get("file")
+            if isinstance(source,str) and source and isinstance(page,str) and page:
+                by_source.setdefault(source,set()).add(page)
+            else:
+                unmapped += 1
+        shared = [len(routes) for routes in by_source.values() if len(routes)>1]
+        lines.extend(["", "### Repair priority", "",
+            f"Shared sources with regressions · {len(shared)}",
+            f"Largest observed group · {max(shared,default=0)} pages",
+            f"Findings without a source and file pair · {unmapped}"])
+        if shared:
+            lines.append("Check one unaffected sibling per shared template before merging.")
+        if unmapped:
+            lines.append("Confirm source mappings in the private build before editing.")
+
     group_limit = max(0, max_groups)
     sample_limit = max(0, max_samples)
 

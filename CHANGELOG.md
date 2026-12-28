@@ -1,3 +1,9 @@
+# SerpWeft 10.3.0
+
+## Prioritize shared sources in pull request reviews
+
+PR summaries highlight shared regressions and missing mappings without publishing paths. Private review bundles include before and after counts, device coverage and rollback guidance.
+
 # SerpWeft 10.2.0
 
 ## Crawl authorized public pages within explicit limits
