@@ -149,54 +149,101 @@ class Monitor(unittest.TestCase):
                 notify_counts(dict(new_alerts=["private"], resolved=[]))
                 self.assertNotIn("private", str(post.call_args))
 
+
 class RankReports(unittest.TestCase):
     def test_scope(self):
         from gsc_ops import run_competition
         from gsc_live import ENDPOINTS
-        response=dict(provider="semrush",endpoint=ENDPOINTS["semrush"],database="us",target="https://other.org/",fetched_at="2026-01-01T12:00Z",result=[dict(url="https://other.org/",keyword="coffee",position=3)])
-        row=dict(device="desktop",response=response,authorized=True)
-        data=dict(own_domain="example.org",reports=[row])
+
+        response = dict(
+            provider="semrush",
+            endpoint=ENDPOINTS["semrush"],
+            database="us",
+            target="https://other.org/",
+            fetched_at="2026-01-01T12:00Z",
+            result=[dict(url="https://other.org/", keyword="coffee", position=3)],
+        )
+        row = dict(device="desktop", response=response, authorized=True)
+        data = dict(own_domain="example.org", reports=[row])
         self.assertIsNone(run_competition(data)["findings"][0]["search_volume"])
-        data["reports"].append(dict(row,device="mobile"))
+        data["reports"].append(dict(row, device="mobile"))
         with self.assertRaises(ValueError):
             run_competition(data)
+
 
 class Geo(unittest.TestCase):
     def test_matched(self):
         from gsc_visibility import geo
         import json
         from pathlib import Path
-        data=json.loads((Path(__file__).parent/"examples/geo.json").read_text())
-        panel=geo(data)["panels"][0]
-        self.assertEqual(panel["citation_delta_pp"],50)
-        self.assertNotIn("campaign",str(panel))
-        data["observations"][2]["model"]="other"
-        self.assertEqual(geo(data)["panels"][0]["matched"],1)
+
+        data = json.loads((Path(__file__).parent / "examples/geo.json").read_text())
+        panel = geo(data)["panels"][0]
+        self.assertEqual(panel["citation_delta_pp"], 50)
+        self.assertNotIn("campaign", str(panel))
+        data["observations"][2]["model"] = "other"
+        self.assertEqual(geo(data)["panels"][0]["matched"], 1)
         data["observations"].append(data["observations"][0])
         with self.assertRaises(ValueError):
             geo(data)
+
 
 class Outcomes(unittest.TestCase):
     def test_windows(self):
         import json
         from pathlib import Path
         from gsc_study import business_outcomes
-        data=json.loads((Path(__file__).parent/"examples/outcomes.json").read_text())
-        result=business_outcomes(data)
-        self.assertEqual(result["metrics"]["revenue_minor"]["mean_difference"],100)
+
+        data = json.loads(
+            (Path(__file__).parent / "examples/outcomes.json").read_text()
+        )
+        result = business_outcomes(data)
+        self.assertEqual(result["metrics"]["revenue_minor"]["mean_difference"], 100)
         data["pages"].popitem()
-        self.assertEqual(business_outcomes(data)["metrics"]["key_events"]["status"],"insufficient_data")
-        data["overlap"]=True
+        self.assertEqual(
+            business_outcomes(data)["metrics"]["key_events"]["status"],
+            "insufficient_data",
+        )
+        data["overlap"] = True
         with self.assertRaises(ValueError):
             business_outcomes(data)
+
 
 class History(unittest.TestCase):
     def test_deployed(self):
         from gsc_workspace import _source_lessons
-        row=dict(id="a",page_url=URL,kind="title",deployed_on="2026-01-01",outcome=dict(status="down",click_delta=-4,ctr_uncertain=False))
-        self.assertEqual(_source_lessons([row],{URL},"title",28)["declines"],["a"])
-        self.assertFalse(_source_lessons([row],{URL},"content",28)["measured"])
-        other=dict(row,id="b",deployed_on="2026-01-02")
-        self.assertEqual(_source_lessons([row,other],{URL},"title",7)["excluded"],2)
-        other.update(rollback_of="a",deployed_on="2026-06-01")
-        self.assertEqual(_source_lessons([row,other],{URL},"title",7)["excluded"],2)
+
+        row = dict(
+            id="a",
+            page_url=URL,
+            kind="title",
+            deployed_on="2026-01-01",
+            outcome=dict(status="down", click_delta=-4, ctr_uncertain=False),
+        )
+        self.assertEqual(_source_lessons([row], {URL}, "title", 28)["declines"], ["a"])
+        self.assertFalse(_source_lessons([row], {URL}, "content", 28)["measured"])
+        other = dict(row, id="b", deployed_on="2026-01-02")
+        self.assertEqual(
+            _source_lessons([row, other], {URL}, "title", 7)["excluded"], 2
+        )
+        other.update(rollback_of="a", deployed_on="2026-06-01")
+        self.assertEqual(
+            _source_lessons([row, other], {URL}, "title", 7)["excluded"], 2
+        )
+
+
+class Multi(unittest.TestCase):
+    def test_portfolio(self):
+        import json
+        from pathlib import Path
+        from gsc_dashboard import dashboard
+
+        p = json.loads(
+            (Path(__file__).parent / "examples/portfolio-dashboard.json").read_text()
+        )
+        html = dashboard(p)
+        self.assertEqual(html.count("<article "), 2)
+        self.assertNotIn("script-src 'unsafe-inline'", html)
+        p["projects"] *= 2
+        with self.assertRaises(ValueError):
+            dashboard(p)

@@ -1,3 +1,3 @@
-## Use comparable outcomes in source-specific agent plans
+## Prioritize multiple projects in a private dashboard
 
-For each proposed edit review related tests of the same kind on currently mapped routes. Overlapping, uncertain and reversed changes are excluded. Prior declines require an explicit review. Suggestions never authorize publishing.
+Use serpweft-ops dashboard examples/portfolio-dashboard.json --output portfolio.html to switch between projects, filter by risk and sort evidence. Portfolio reports include every selected client. Keep them internal.

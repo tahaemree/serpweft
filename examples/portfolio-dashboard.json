@@ -1,0 +1,198 @@
+{
+  "projects": [
+    {
+      "workspace": {
+        "client": "acme-web",
+        "site_url": "sc-domain:example.org",
+        "page": "https://example.org/guides/coffee/",
+        "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "max_pages": 10,
+        "review": {
+          "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "profile": "balanced",
+          "focus": {
+            "url": "https://example.org/guides/coffee/",
+            "file": "guides/coffee/index.html"
+          },
+          "before_pages": 3,
+          "after_pages": 3,
+          "blocking": 1,
+          "regressions": [
+            {
+              "file": "guides/coffee/index.html",
+              "url": "https://example.org/guides/coffee/",
+              "code": "noindex",
+              "level": "error",
+              "before": 0,
+              "after": 1,
+              "line": 4,
+              "source": "src/guides/template.tsx"
+            },
+            {
+              "file": "guides/tea/index.html",
+              "url": "https://example.org/guides/tea/",
+              "code": "long_title",
+              "level": "warning",
+              "before": 0,
+              "after": 1,
+              "line": 2,
+              "source": "src/guides/template.tsx"
+            }
+          ],
+          "improvements": [],
+          "suppressed": [],
+          "duplicates": [],
+          "evidence": {
+            "routes": 3,
+            "status_observed": 3,
+            "render_observed": 3
+          },
+          "impact": {
+            "affected_pages": 2,
+            "sample": [
+              "guides/coffee/index.html",
+              "guides/tea/index.html"
+            ],
+            "at_risk_share": 0.7,
+            "regressed_clicks": 120,
+            "regressed_share": 0.6,
+            "matched_clicks": 200,
+            "unweighted_errors": 0,
+            "unmatched_clicks": 20,
+            "returned_clicks": 220,
+            "through": "2026-06-28",
+            "capped": false
+          }
+        },
+        "routes": {
+          "by_url": {
+            "https://example.org/": "src/home/page.tsx",
+            "https://example.org/guides/coffee/": "src/guides/template.tsx",
+            "https://example.org/guides/tea/": "src/guides/template.tsx"
+          },
+          "sources": {
+            "index.html": "src/home/page.tsx",
+            "guides/coffee/index.html": "src/guides/template.tsx",
+            "guides/tea/index.html": "src/guides/template.tsx"
+          },
+          "unknown": []
+        },
+        "traffic": {
+          "weights": {
+            "index.html": 60,
+            "guides/coffee/index.html": 120,
+            "guides/tea/index.html": 20
+          },
+          "through": "2026-06-28",
+          "returned_clicks": 220,
+          "unmatched_clicks": 20,
+          "capped": false,
+          "source": "bulk",
+          "from": "2026-06-01",
+          "timezone": "America/Los_Angeles",
+          "site_url": "sc-domain:example.org"
+        },
+        "business": {
+          "origin": "https://example.org",
+          "start": "2026-06-01",
+          "end": "2026-06-28",
+          "coverage": {
+            "capped": false,
+            "thresholded": false,
+            "other": false
+          },
+          "pages": {
+            "https://example.org/guides/coffee/": {
+              "sessions": 120,
+              "key_events": 6,
+              "events_per_session": 0.05
+            },
+            "https://example.org/guides/tea/": {
+              "sessions": 20,
+              "key_events": 1,
+              "events_per_session": 0.05
+            }
+          },
+          "timezone": "America/Los_Angeles",
+          "site_url": "sc-domain:example.org",
+          "channel": "Organic Search"
+        },
+        "performance": {
+          "through": "2026-06-28",
+          "pages": {
+            "https://example.org/guides/coffee/": {
+              "lcp_ms": 4200,
+              "inp_ms": 180,
+              "cls": 0.05,
+              "status": "poor"
+            },
+            "https://example.org/guides/tea/": {
+              "lcp_ms": 2100,
+              "inp_ms": 140,
+              "cls": 0.04,
+              "status": "good"
+            }
+          }
+        },
+        "experiments": {
+          "days": 28,
+          "records": [
+            {
+              "id": "coffee-01",
+              "site_url": "sc-domain:example.org",
+              "page_url": "https://example.org/guides/coffee/",
+              "deployed_on": "2026-05-01",
+              "kind": "template",
+              "issue": "ctr",
+              "commit": "1234567",
+              "outcome": {
+                "status": "down",
+                "click_delta": -15,
+                "ctr_uncertain": false
+              }
+            }
+          ],
+          "review_before_repeating": [
+            "coffee-01"
+          ]
+        },
+        "publish": {
+          "decision": "pending",
+          "approved_by": null,
+          "note": "Hold until noindex, LCP regression and prior decline are reviewed."
+        },
+        "changed_files": [
+          "src/guides/template.tsx"
+        ],
+        "change_types": {
+          "src/guides/template.tsx": "template"
+        }
+      }
+    },
+    {
+      "workspace": {
+        "client": "demo-store",
+        "site_url": "sc-domain:example.org",
+        "page": "https://example.org/guides/coffee/",
+        "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "review": {
+          "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "focus": {
+            "url": "https://example.org/guides/coffee/",
+            "file": "guides/coffee/index.html"
+          },
+          "blocking": 0,
+          "regressions": [],
+          "evidence": {
+            "routes": 2,
+            "status_observed": 2,
+            "render_observed": 2
+          },
+          "impact": {
+            "affected_pages": 1
+          }
+        }
+      }
+    }
+  ]
+}
