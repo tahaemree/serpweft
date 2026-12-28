@@ -1,3 +1,3 @@
-## Measure AI citations and brand mentions on matched prompts
+## Evaluate controlled conversion and revenue outcomes
 
-Run serpweft-ops geo examples/geo.json on authorized, independently collected observations. Compare like-for-like prompts and review competitor-only topics, cited pages, brand rates and missing observations. No generated or inferred citations.
+Use serpweft-ops outcomes examples/outcomes.json to compare registered page pairs. The report checks study scope, tests pre-period differences and shows bootstrap intervals for key events and revenue. See [measurement](MEASURE.md).
