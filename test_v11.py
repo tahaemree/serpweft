@@ -161,3 +161,17 @@ class Providers(unittest.TestCase):
         self.assertEqual(result["blocking"],5)
         self.assertNotIn("secret",str(result))
         self.assertNotIn("example.org",str(result))
+
+class Schedule(unittest.TestCase):
+    def test_missing_and_comparison(self):
+        from gsc_visibility import geo_track
+        data=json.loads(Path("examples/geo-track.json").read_text())
+        result=geo_track(data)
+        self.assertEqual(result["missing"],0)
+        self.assertEqual(result["competitors"][0]["windows"][0]["panels"][0]["citation_delta_pp"],100)
+        data["observations"]=data["observations"][3:]
+        result=geo_track(data)
+        self.assertEqual((result["missing"],len(result["gaps"])),(3,2))
+        data["schedule"].pop()
+        with self.assertRaises(ValueError):
+            geo_track(data)

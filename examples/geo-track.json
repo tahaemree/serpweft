@@ -1,0 +1,171 @@
+{
+  "authorized": true,
+  "domain": "example.org",
+  "brand": "Example",
+  "competitors": [
+    {
+      "domain": "example.net",
+      "brand": "Rival"
+    }
+  ],
+  "schedule": [
+    {
+      "source": "ChatGPT",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "prompt_id": "p1",
+      "topic": "hosting"
+    },
+    {
+      "source": "Gemini",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "prompt_id": "p1",
+      "topic": "hosting"
+    },
+    {
+      "source": "Perplexity",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "prompt_id": "p1",
+      "topic": "hosting"
+    },
+    {
+      "source": "Google AI Mode",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "prompt_id": "p1",
+      "topic": "hosting"
+    }
+  ],
+  "dates": [
+    "2026-01-01",
+    "2026-01-02"
+  ],
+  "observations": [
+    {
+      "source": "ChatGPT",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "prompt_id": "p1",
+      "topic": "hosting",
+      "date": "2026-01-01",
+      "mentions": [
+        "Example"
+      ],
+      "citations": [
+        "https://example.org/"
+      ]
+    },
+    {
+      "source": "ChatGPT",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "prompt_id": "p1",
+      "topic": "hosting",
+      "date": "2026-01-02",
+      "mentions": [
+        "Rival"
+      ],
+      "citations": [
+        "https://example.net/"
+      ]
+    },
+    {
+      "source": "Gemini",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "prompt_id": "p1",
+      "topic": "hosting",
+      "date": "2026-01-01",
+      "mentions": [
+        "Example"
+      ],
+      "citations": [
+        "https://example.org/"
+      ]
+    },
+    {
+      "source": "Gemini",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "prompt_id": "p1",
+      "topic": "hosting",
+      "date": "2026-01-02",
+      "mentions": [
+        "Rival"
+      ],
+      "citations": [
+        "https://example.net/"
+      ]
+    },
+    {
+      "source": "Perplexity",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "prompt_id": "p1",
+      "topic": "hosting",
+      "date": "2026-01-01",
+      "mentions": [
+        "Example"
+      ],
+      "citations": [
+        "https://example.org/"
+      ]
+    },
+    {
+      "source": "Perplexity",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "prompt_id": "p1",
+      "topic": "hosting",
+      "date": "2026-01-02",
+      "mentions": [
+        "Rival"
+      ],
+      "citations": [
+        "https://example.net/"
+      ]
+    },
+    {
+      "source": "Google AI Mode",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "prompt_id": "p1",
+      "topic": "hosting",
+      "date": "2026-01-01",
+      "mentions": [
+        "Example"
+      ],
+      "citations": [
+        "https://example.org/"
+      ]
+    },
+    {
+      "source": "Google AI Mode",
+      "model": "demo",
+      "locale": "tr-TR",
+      "device": "mobile",
+      "prompt_id": "p1",
+      "topic": "hosting",
+      "date": "2026-01-02",
+      "mentions": [
+        "Rival"
+      ],
+      "citations": [
+        "https://example.net/"
+      ]
+    }
+  ]
+}
