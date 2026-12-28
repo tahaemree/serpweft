@@ -1,3 +1,3 @@
-## Resume scheduled monitoring and deduplicate incidents
+## Compare business outcomes on registered cohorts
 
-The pulse command persists scheduling and events in SQLite. Conditional requests reuse ETags. Host backoff respects Retry-After. See MONITOR.md for scheduler setup.
+Add independent CRM and Search Console aggregates to outcomes. Value reports accept aligned AI referral context without crediting conversions to a prompt. See MEASURE.md.

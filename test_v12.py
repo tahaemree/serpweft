@@ -211,3 +211,32 @@ class Monitoring(unittest.TestCase):
             self.assertEqual(pulse(d,now=220)["deferred_until"],340)
             self.assertEqual(pulse(d,now=300)["requests"],0)
             self.assertEqual(pulse(d,now=340)["events"][0]["event"],"resolved")
+
+class Business(unittest.TestCase):
+    def test_matched(self):
+        from gsc_study import business_outcomes
+        d = example("outcomes")
+        for key, metric in (("crm","qualified_leads"),("gsc","clicks")):
+            d[key] = {k:d[k] for k in ("site_url","windows","study_digest","commit","device","locale","channel")}
+            d[key].update(authorized=True,complete=True,search_type="web",
+                pages={url:{p:{metric:1} for p in ("pre1","pre2","post")} for url in d["pages"]})
+        results = business_outcomes(d)["metrics"]
+        self.assertEqual(results["clicks"]["mean_difference"],0)
+        self.assertEqual(results["qualified_leads"]["missing"],0)
+        d["crm"]["locale"]="wrong"
+        with self.assertRaises(ValueError):
+            business_outcomes(d)
+
+    def test_referrals(self):
+        from gsc_value import value_report
+        from test_v530 import _sample_data
+        d = _sample_data()
+        a = d["ai_referrals"] = dict(authorized=True,complete=True,timezone="UTC")
+        for i,k in enumerate(("previous","current")):
+            r = d["ga4"][k]
+            a[k] = dict(start=r["start"],end=r["end"],
+                        pages={url:dict(ai_sessions=i,all_sessions=4) for url in r["pages"]})
+        self.assertEqual(value_report(d)["tasks"][0]["ai_referrals"]["share_delta_pp"],25)
+        a["current"]["start"]="wrong"
+        with self.assertRaises(ValueError):
+            value_report(d)
