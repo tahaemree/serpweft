@@ -619,7 +619,13 @@ def pilot(data):
     )
 
 
+def run_match(data):
+    from gsc_study import match_controls
+    return match_controls(data)
+
+
 COMMANDS = {
+    "match": run_match,
     "pilot": pilot,
     "dashboard": run_dashboard,
     "lessons": run_lessons,
