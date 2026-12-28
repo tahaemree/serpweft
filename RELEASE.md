@@ -1,3 +1,3 @@
-## Respect release decisions and verify bundle provenance
+## Maximize valid experiment matches before minimizing distance
 
-Agent tasks carry explicit decisions, impact, unmapped findings and permitted next actions. Set SERPWEFT_MANIFEST_SHA256 from a trusted independent source for pinned verification. Regenerate bundles with the same producer version.
+Control selection now optimizes pair count first and pre-period distance second. Exhaustive comparisons with an independent oracle cover all 512 three-by-three eligibility graphs.
