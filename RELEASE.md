@@ -1,3 +1,3 @@
-## Flag topic drift without blocking deliberate rewrites
+## Schedule traffic-ranked watch batches and retain alert history
 
-The offline comparison adds non-blocking content_advice for lexical drift, intent changes, heading and title divergence, lost copy and competing titles. The evidence is heuristic. No text is sent to an external model.
+Generate watch batches with serpweft-ops watch-plan from a local sitemap. Track bounded same-host redirects, keep incident history and opt in to count-only notifications. See [monitoring](MONITOR.md).

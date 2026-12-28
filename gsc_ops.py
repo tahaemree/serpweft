@@ -640,7 +640,13 @@ def run_normalize(data):
     return normalize_provider(data)
 
 
+def run_watch_plan(data):
+    from gsc_live import watch_plan
+    return watch_plan(data)
+
+
 COMMANDS = {
+    "watch-plan":run_watch_plan,
     "normalize": run_normalize,
     "match": run_match,
     "pilot": pilot,

@@ -9,7 +9,7 @@ import re
 import socket
 import ssl
 from datetime import datetime, timezone
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urljoin, urljoin
 
 from gsc_page import inspect_markup, normalize_url
 from gsc_deployment import _header_noindex, deadlines, header_links
@@ -55,9 +55,34 @@ def request(url, body=None, headers=None):
             conn.close()
 
 
-def observe(row):
+def observe(row, *, fetch=None):
+    fetch = fetch or request
     try:
-        status, headers, html = request(row["url"])
+        current = row["url"]
+        visited = {current}
+        status, headers, html = fetch(current)
+        for _ in range(row.get("max_redirects", 0)):
+            if status not in (301, 302, 303, 307, 308):
+                break
+            target = urljoin(current, headers.get("Location", ""))
+            u = urlsplit(target)
+            if (
+                u.scheme != "https"
+                or u.netloc != urlsplit(current).netloc
+                or u.query
+                or u.fragment
+                or not u.path
+                or not target.isascii()
+                or not target.isprintable()
+                or chr(92) in target
+            ):
+                return ["redirect_out_of_scope"]
+            if target in visited:
+                return ["redirect_loop"]
+            visited.add(target)
+            current = target
+            status, headers, html = fetch(current)
+        row = dict(row, url=current)
         if status != 200:
             return ["http_" + str(status)]
         report, _ = inspect_markup(row["url"], html, True, full_metadata=True)
@@ -88,6 +113,8 @@ def observe(row):
             issues.append("canonical")
         if "title" in row and report["metadata"]["titles"] != [row["title"]]:
             issues.append("title")
+        if len(visited) > 1 and current != row.get("expected_final"):
+            issues.append("unexpected_redirect")
         return issues
     except (OSError, ValueError, http.client.HTTPException):
         return ["unobserved"]
@@ -126,6 +153,14 @@ def watch(data, now=None):
             or "canonical" not in row
         ):
             raise ValueError("Invalid watch target")
+    if any(
+        type(p.get("max_redirects", 0)) is not int
+        or not 0 <= p.get("max_redirects", 0) <= 3
+        for p in pages
+    ):
+        raise ValueError("Invalid redirect bound")
+    if sum(1 + p.get("max_redirects", 0) for p in pages) > budget:
+        raise ValueError("Budget must cover redirect hops")
     previous = data.get("previous", {})
     scope = hashlib.sha256(
         json.dumps(
@@ -179,8 +214,18 @@ def watch(data, now=None):
         state.pop("retry_at", None)
         attempt = old["attempt"] + 1 if same else 1
         requests += 1
-        issues = observe(row)
-        if any(code.startswith("http_") for code in issues):
+        if row.get("max_redirects"):
+
+            def counted(url):
+                nonlocal requests
+                requests += 1
+                return request(url)
+
+            requests -= 1
+            issues = observe(row, fetch=counted)
+        else:
+            issues = observe(row)
+        if any(code.startswith(("http_", "redirect_")) for code in issues):
             issues = sorted(
                 set(issues)
                 | {
@@ -235,6 +280,14 @@ def watch(data, now=None):
         incidents=incidents,
         new_alerts=sorted(set(incidents) - prior),
         resolved=sorted(prior - set(incidents)),
+        history=(
+            previous.get("history", [])
+            + (
+                [dict(minute=minute, requests=requests, incidents=incidents)]
+                if requests
+                else []
+            )
+        )[-100:],
     )
 
 
@@ -522,3 +575,93 @@ def normalize_provider(response):
         reported_cost_usd=reported,
         status="observed" if metrics else "unmapped",
     )
+
+
+def watch_plan(data):
+    from pathlib import Path
+    from gsc_verify import _sitemap_root
+
+    root = _sitemap_root(Path(data["sitemap"]))
+    if root.tag.split("}")[-1] != "urlset":
+        raise ValueError("Use one local urlset")
+    allowed = os.getenv("SERPWEFT_WATCH_HOSTS", "").split(",")
+    weights = data.get("clicks", {})
+    if any(type(v) is not int or v < 0 for v in weights.values()):
+        raise ValueError("Invalid clicks")
+    urls = set()
+    for node in root.findall("{*}url"):
+        url = (node.findtext("{*}loc") or "").strip()
+        u = urlsplit(url)
+        if (
+            u.scheme != "https"
+            or not u.hostname
+            or u.hostname not in allowed
+            or u.netloc != u.hostname
+            or not u.path
+            or u.query
+            or u.fragment
+            or chr(92) in url
+            or not url.isascii()
+            or not url.isprintable()
+        ):
+            raise ValueError("Sitemap outside allowed hosts")
+        urls.add(url)
+    if not 1 <= len(urls) <= 50000:
+        raise ValueError("Invalid sitemap size")
+    pages = [
+        dict(url=u, canonical=u, indexable=True)
+        for u in sorted(urls, key=lambda u: (-weights.get(u, 0), u))
+    ]
+    return dict(
+        requests=0,
+        batches=[
+            dict(
+                commit=data["commit"],
+                published_at=data["published_at"],
+                budget=len(pages[i : i + 20]),
+                pages=pages[i : i + 20],
+            )
+            for i in range(0, len(pages), 20)
+        ],
+    )
+
+
+def notify_counts(report):
+    """Explicit scheduler opt-in. Never send URLs, titles, identifiers or evidence."""
+    new = len(report["new_alerts"])
+    resolved = len(report["resolved"])
+    if not new and not resolved:
+        return
+    text = f"SerpWeft · {new} new alerts · {resolved} resolved"
+    channel = os.getenv("SERPWEFT_NOTIFY")
+    if channel in ("slack", "discord"):
+        endpoint = os.environ["SERPWEFT_WEBHOOK"]
+        host, key = {
+            "slack": ("hooks.slack.com", "text"),
+            "discord": ("discord.com", "content"),
+        }[channel]
+        if urlsplit(endpoint).hostname != host:
+            raise ValueError("Invalid notification destination")
+        if not 200 <= request(endpoint, {key: text})[0] < 300:
+            raise ValueError("Notification failed")
+    elif channel == "email":
+        import smtplib
+        from email.message import EmailMessage
+
+        msg = EmailMessage()
+        msg["Subject"] = "SerpWeft watch"
+        msg["From"] = os.environ["SERPWEFT_MAIL_FROM"]
+        msg["To"] = os.environ["SERPWEFT_MAIL_TO"]
+        msg.set_content(text)
+        with smtplib.SMTP_SSL(
+            os.environ["SERPWEFT_SMTP_HOST"],
+            465,
+            timeout=10,
+            context=ssl.create_default_context(),
+        ) as server:
+            server.login(
+                os.environ["SERPWEFT_SMTP_USER"], os.environ["SERPWEFT_SMTP_PASSWORD"]
+            )
+            server.send_message(msg)
+    elif channel:
+        raise ValueError("Unknown channel")
