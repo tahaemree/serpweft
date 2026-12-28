@@ -709,7 +709,7 @@ def main():
             else:
                 report = verify(args.input)
             print(json.dumps(report, allow_nan=False))
-            if args.operation == "release" and report["blocking"]:
+            if args.operation == "release" and (report["blocking"] or report["decision"] in ("rejected","hold")):
                 raise SystemExit(1)
             return
         report = COMMANDS[args.operation](

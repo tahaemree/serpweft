@@ -1,3 +1,3 @@
-## Prioritize multiple projects in a private dashboard
+## SerpWeft 9 · From source review to measured outcomes
 
-Use serpweft-ops dashboard examples/portfolio-dashboard.json --output portfolio.html to switch between projects, filter by risk and sort evidence. Portfolio reports include every selected client. Keep them internal.
+The CLI, release bundle and read-only MCP preview now share approval decisions, source history, lexical advisories and follow-up checkpoints. Recompute optional GEO, rank and study evidence offline. [Migration and quick start](V9.md) · [Private portfolio](WORKSPACE.md) · [Validation](PILOT.md).

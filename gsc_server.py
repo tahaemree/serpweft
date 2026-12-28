@@ -3301,6 +3301,9 @@ def _workspace_preview(site, page, report):
     return {
         "review_sha256": result["verification"]["review_sha256"],
         "risk": result["risk"],
+        "agent_decision": result["agent_decision"],
+        "content_advice":result["content_advice"][:10],
+        "advice_count":len(result["content_advice"]),
         "simulation": result["simulation"][:10],
         "simulation_count": len(result["simulation"]),
         "tasks": result["tasks"][:10],

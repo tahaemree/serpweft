@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "8.9.0"
+PRODUCER = "9.0.0"
 
 
 def strict_json(raw):
@@ -46,6 +46,7 @@ def prepare(data, destination):
     panels = {
         key: data[key]
         for key in (
+            "analysis",
             "operations",
             "trend",
             "graph",
@@ -82,27 +83,19 @@ Changed-file mapping covers {impact["affected_pages"]} pages. {len(impact["unmap
 
 Human review required. This bundle never publishes a change.
 """
-    decision = plan["publish"]["effective"]
-    stopped = decision in {"rejected", "hold"}
+    decision = plan["agent_decision"]
     handoff = dict(
         publish=plan["publish"],
         change_impact=impact,
         unmapped=plan["unmapped"],
         decision_reason=plan["publish"]["note"],
         required_approval=True,
-        allowed_actions=["inspect"] if stopped else ["inspect", "propose", "verify"],
-        schema="serpweft-agent/1",
+        **decision,
+        content_advice=plan["content_advice"],
+        schema="serpweft-agent/2",
         commit=plan["commit"],
         client=plan["client"],
         property=plan["site_url"],
-        auto_publish=False,
-        next_step="stop"
-        if stopped
-        else "resolve_blockers"
-        if blockers
-        else "collect_evidence"
-        if plan["evidence_gaps"]
-        else "human_review",
         blockers=plan["blockers"],
         gaps=plan["evidence_gaps"],
         changes=plan["simulation"],
@@ -121,12 +114,13 @@ Human review required. This bundle never publishes a change.
     }
     files = {k: hashlib.sha256(v.encode()).hexdigest() for k, v in payloads.items()}
     manifest = dict(
-        schema="serpweft-release/2",
+        schema="serpweft-release/3",
         producer=PRODUCER,
         commit=source["commit"],
         review_sha256=plan["verification"]["review_sha256"],
         files=files,
         blocking=blockers,
+        decision=decision["effective"],
         auto_publish=False,
     )
     payloads["manifest.json"] = encode(manifest)
@@ -165,7 +159,7 @@ def verify(folder):
     manifest = strict_json(raw)
     if manifest.get("producer") != PRODUCER:
         raise ValueError("Use the producing SerpWeft version")
-    if manifest["schema"] != "serpweft-release/2" or set(manifest["files"]) != expected:
+    if manifest["schema"] != "serpweft-release/3" or set(manifest["files"]) != expected:
         raise ValueError("Invalid manifest")
     for name in expected:
         if (
@@ -176,6 +170,7 @@ def verify(folder):
     panels = strict_json((path / "panels.json").read_bytes())
     source = strict_json((path / "workspace.json").read_bytes())
     if not isinstance(panels, dict) or set(panels) - {
+        "analysis",
         "operations",
         "trend",
         "graph",
@@ -195,5 +190,6 @@ def verify(folder):
         pinned=pin is not None,
         commit=manifest["commit"],
         blocking=manifest["blocking"],
+        decision=manifest["decision"],
         auto_publish=False,
     )

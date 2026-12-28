@@ -776,6 +776,16 @@ def workspace(data):
         else "pending"
     )
     risk = "high" if blockers else "unknown" if gaps else "limited"
+    advice=review.get("content_advice",[])
+    if not isinstance(advice,list):
+        raise ValueError("Invalid content advice")
+    for item in advice:
+        _check_path(item["file"])
+        if not re.fullmatch("[a-z_]{1,64}",item["code"]):
+            raise ValueError("Invalid content signal")
+    stop=effective in ("rejected","hold")
+    next_step=("stop" if stop else "resolve_blockers" if blockers else
+               "collect_evidence" if gaps else "human_review")
     impact = review.get("impact") if isinstance(review.get("impact"), dict) else {}
     return {
         "schema": "serpweft-workspace/1",
@@ -802,6 +812,10 @@ def workspace(data):
         "unmapped": unmapped,
         "risk": risk,
         "blockers": blockers,
+        "agent_decision":dict(effective=effective,next_step=next_step,
+             allowed_actions=["inspect"] if stop else ["inspect","propose","verify"],
+             followup_days=[7,14,28],auto_publish=False),
+        "content_advice":advice,
         "simulation": simulations,
         "tasks": bounded,
         "total_candidates": len(tasks),

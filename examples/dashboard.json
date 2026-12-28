@@ -60,7 +60,13 @@
         "returned_clicks": 220,
         "through": "2026-06-28",
         "capped": false
-      }
+      },
+      "content_advice": [
+        {
+          "file": "guides/coffee/index.html",
+          "code": "titles_topic_shift"
+        }
+      ]
     },
     "routes": {
       "by_url": {
@@ -289,5 +295,95 @@
         "reported_cost_usd": 0.05
       }
     ]
+  },
+  "analysis": {
+    "client": "acme-web",
+    "site_url": "sc-domain:example.org",
+    "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "geo": {
+      "domain": "example.org",
+      "brand": "Acme",
+      "authorized": true,
+      "previous": "2026-01-01",
+      "current": "2026-02-01",
+      "observations": [
+        {
+          "source": "fictional",
+          "model": "demo",
+          "locale": "tr-TR",
+          "device": "mobile",
+          "date": "2026-01-01",
+          "prompt_id": "p0",
+          "topic": "coffee",
+          "mentions": [],
+          "citations": [
+            "https://other.example/"
+          ]
+        },
+        {
+          "source": "fictional",
+          "model": "demo",
+          "locale": "tr-TR",
+          "device": "mobile",
+          "date": "2026-01-01",
+          "prompt_id": "p1",
+          "topic": "tea",
+          "mentions": [],
+          "citations": [
+            "https://other.example/"
+          ]
+        },
+        {
+          "source": "fictional",
+          "model": "demo",
+          "locale": "tr-TR",
+          "device": "mobile",
+          "date": "2026-02-01",
+          "prompt_id": "p0",
+          "topic": "coffee",
+          "mentions": [
+            "Acme"
+          ],
+          "citations": [
+            "https://example.org/coffee?campaign=x"
+          ]
+        },
+        {
+          "source": "fictional",
+          "model": "demo",
+          "locale": "tr-TR",
+          "device": "mobile",
+          "date": "2026-02-01",
+          "prompt_id": "p1",
+          "topic": "tea",
+          "mentions": [],
+          "citations": [
+            "https://other.example/"
+          ]
+        }
+      ]
+    },
+    "competition": {
+      "own_domain": "example.org",
+      "as_of": "2026-05-10",
+      "exports": [
+        {
+          "provider": "semrush",
+          "source": "fictional",
+          "authorized": true,
+          "as_of": "2026-05-10",
+          "locale": "us",
+          "device": "desktop",
+          "keywords": [
+            {
+              "keyword": "espresso ratios",
+              "domain": "other.example",
+              "position": 4,
+              "volume": 220
+            }
+          ]
+        }
+      ]
+    }
   }
 }

@@ -247,3 +247,23 @@ class Multi(unittest.TestCase):
         p["projects"] *= 2
         with self.assertRaises(ValueError):
             dashboard(p)
+
+class Integrated(unittest.TestCase):
+    def test_scope_and_hold(self):
+        import tempfile,json
+        from pathlib import Path
+        from gsc_release import prepare,verify
+        from gsc_dashboard import dashboard
+        data=json.loads((Path(__file__).parent/"examples/dashboard.json").read_text())
+        self.assertIn("Matched prompt observations",dashboard(data))
+        data["workspace"]["publish"]["decision"]="hold"
+        with tempfile.TemporaryDirectory() as folder:
+            bundle=Path(folder)/"trial"
+            prepare(data,bundle)
+            self.assertEqual(verify(bundle)["decision"],"hold")
+            agent=json.loads((bundle/"agent.json").read_bytes())
+            self.assertEqual(agent["next_step"],"stop")
+            self.assertTrue(agent["content_advice"])
+        data["analysis"]["geo"]["domain"]="another.example"
+        with self.assertRaises(ValueError):
+            dashboard(data)

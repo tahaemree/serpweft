@@ -35,6 +35,7 @@ def dashboard(data):
         "competition",
         "visibility",
         "graph",
+        "analysis",
         "operations",
     ):
         if key in data and (
@@ -214,6 +215,33 @@ def dashboard(data):
         + "<h3>Rollback</h3>"
         + "".join("<p>" + text(s) + "</p>" for s in plan["rollback"]["steps"]),
     }
+    if "analysis" in data:
+        from gsc_ops import run_competition,run_geo,run_outcomes
+        evidence=data["analysis"]
+        if evidence.get("commit")!=plan["commit"] or set(evidence)-{"client","site_url","commit","geo","competition","outcomes"}:
+            raise ValueError("Invalid analysis scope")
+        domain=site.removeprefix("sc-domain:") if site.startswith("sc-domain:") else urlsplit(site).hostname
+        if "geo" in evidence:
+            result=run_geo(evidence["geo"])
+            if result["domain"]!=domain:
+                raise ValueError("Different brand property")
+            sections["AI visibility"]+="<h3>Matched prompt observations</h3>"+table(
+                ["Service","Model","Locale","Device","Pairs","Missing","Cited","Mentions","Change (pp)"],
+                [(p["source"],p["model"],p["locale"],p["device"],p["matched"],p["unmatched"],
+                  p["current"]["cited"],p["current"]["mentions"],p["citation_delta_pp"]) for p in result["panels"]])
+        if "competition" in evidence:
+            if evidence["competition"]["own_domain"]!=domain:
+                raise ValueError("Different competition property")
+            result=run_competition(evidence["competition"])
+            sections["Search"]+="<h3>Authorized opportunities</h3>"+table(
+                ["Signal","Query or domain","Volume","Priority"],[(r.get("kind"),r.get("target"),r.get("search_volume"),r.get("priority")) for r in result["findings"][:100]])
+        if "outcomes" in evidence:
+            study=evidence["outcomes"]
+            if study["site_url"]!=site or study["commit"]!=plan["commit"]:
+                raise ValueError("Different experiment scope")
+            result=run_outcomes(study)
+            sections["Releases"]+="<h3>Secondary outcomes · "+text(result["currency"])+"</h3>"+table(
+                ["Metric","Pairs","Mean difference","95% interval","Review"],[(k,v["pairs"],v["mean_difference"],v["bootstrap95"],v["status"]) for k,v in result["metrics"].items()])
     tabs = "".join(
         f'<button aria-pressed="{str(i == 0).lower()}">{name}</button>'
         for i, name in enumerate(sections)
@@ -228,7 +256,7 @@ def dashboard(data):
 <header><b>SerpWeft</b><span>Local review</span><code>{text(plan["client"])}</code></header>
 <main><div class="heading"><div><h1>{text(site.removeprefix("sc-domain:"))}</h1><p>Build <code>{text(plan["commit"][:12])}</code> · {text(plan["total_candidates"])} candidate pages</p></div><button id="print">Print report</button></div>
 <div class="overview"><div class="decision"><strong>{len(plan["blockers"])} blockers</strong>
-<p>{text(plan["risk"]).capitalize()} risk</p>
+<p>{text(plan["risk"]).capitalize()} risk · {text(plan["agent_decision"]["effective"])}</p>
 <div>{text(plan["blockers"][0]["detail"] if plan["blockers"] else "Confirm the evidence before deployment.")}</div></div>
 <div class="plot"><h2>Organic clicks {delta}</h2><div class="chart">{chart}</div></div></div>
 <nav>{tabs}</nav><div class="filter"><input type="search" placeholder="Filter visible rows" aria-label="Filter visible rows"><output></output></div>
@@ -310,7 +338,7 @@ def portfolio_dashboard(projects):
     <div class="heading"><h1>Project review</h1><button id="print">Print report</button></div>
     <p>{len(projects)} projects · {blocked} with blockers · No automatic publishing</p>
     <div class="filter"><label>Project <select id="project">{"".join(options)}</select></label>
-    <label>Risk <select id="risk"><option value="all">All levels</option><option>high</option><option>medium</option><option>low</option></select></label>
+    <label>Risk <select id="risk"><option value="all">All levels</option><option>high</option><option>unknown</option><option>limited</option></select></label>
     <output aria-live="polite"></output></div>{"".join(sections)}</main>"""
         + SCRIPT
     )
