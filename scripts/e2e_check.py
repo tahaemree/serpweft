@@ -25,10 +25,10 @@ async def check():
             prompt = await client.get_prompt("seo_fix")
             assert "plan_page_fix" in prompt.messages[0].content.text
             tools = (await client.list_tools()).tools
-            assert all(t.annotations.readOnlyHint and t.outputSchema for t in tools)
-            assert sum(bool(t.outputSchema.get("properties")) for t in tools) >= 5
+            assert all(t.annotations.read_only_hint and t.output_schema for t in tools)
+            assert sum(bool(t.output_schema.get("properties")) for t in tools) >= 5
             caps = await client.call_tool("get_capabilities", {})
-            assert caps.structuredContent["allowed_property_count"] == 0
+            assert caps.structured_content["allowed_property_count"] == 0
             assert json.loads(caps.content[0].text)["allowed_property_count"] == 0
             for name, args in [
                 ("list_properties", {}),
@@ -36,7 +36,7 @@ async def check():
                 ("prioritize_pages", {"site_url": "sc-domain:invalid.example"}),
             ]:
                 result = await client.call_tool(name, args)
-                assert result.isError and "GSC_ALLOWED_SITES" in result.content[0].text
+                assert result.is_error and "GSC_ALLOWED_SITES" in result.content[0].text
             assert {"audit_page_html", "plan_page_fix", "measure_page_change"} <= {
                 t.name for t in tools
             }
@@ -52,8 +52,8 @@ async def check():
                     "html": "<title>Public</title><meta name=robots content=noindex>",
                 },
             )
-            assert not audit.isError
-            assert "noindex" in {f["code"] for f in audit.structuredContent["findings"]}
+            assert not audit.is_error
+            assert "noindex" in {f["code"] for f in audit.structured_content["findings"]}
             preview = await client.call_tool(
                 "preview_seo_change",
                 {
@@ -63,7 +63,7 @@ async def check():
                     "source_files": ["../private"],
                 },
             )
-            assert preview.isError and "relative" in preview.content[0].text
+            assert preview.is_error and "relative" in preview.content[0].text
             print("Offline structured HTML and preview checks passed.")
 
 

@@ -173,7 +173,7 @@ class Efficiency(unittest.IsolatedAsyncioTestCase):
         m._display_rows(table, result["rows"], 100, "tsv")
         self.assertLess(len(table["rows_tsv"]), .6 * len(json.dumps(result["rows"])))
         tools = await m.mcp.list_tools()
-        self.assertTrue(all(t.outputSchema["properties"] for t in tools))
+        self.assertTrue(all(t.output_schema["properties"] for t in tools))
 
     async def test_restart_isolation(self):
         with tempfile.TemporaryDirectory() as d:

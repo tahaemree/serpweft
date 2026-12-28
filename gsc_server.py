@@ -30,7 +30,7 @@ import google.auth.exceptions
 import google_auth_httplib2
 from googleapiclient.errors import HttpError
 from googleapiclient.http import build_http
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
 import gsc_auth
@@ -38,7 +38,7 @@ import gsc_page
 import gsc_opportunities as opps
 import gsc_experiments as experiments
 
-class SerpWeft(FastMCP):
+class SerpWeft(MCPServer):
     """Document stable fields without dropping optional metrics from the response."""
     async def list_tools(self):
         tools=await super().list_tools()
@@ -83,11 +83,11 @@ class SerpWeft(FastMCP):
         for tool in tools:
             if tool.name in globals():
                 tool.description = (tool.description or "").split("\n")[0][:150]
-                tool.inputSchema.pop("title", None)
-                for prop in tool.inputSchema.get("properties", {}).values():
+                tool.input_schema.pop("title", None)
+                for prop in tool.input_schema.get("properties", {}).values():
                     prop.pop("title", None)
             schema = fields.get(tool.name, {"site_url": "string"})
-            tool.outputSchema = {
+            tool.output_schema = {
                 "type": "object",
                 "properties": {
                     k: v if isinstance(v, dict) else {"type": v} for k, v in schema.items()
@@ -114,7 +114,7 @@ DATA_STATE = os.getenv("GSC_DATA_STATE", "all").lower().strip()
 if DATA_STATE not in ("all", "final"):
     raise ValueError("GSC_DATA_STATE must be all or final.")
 
-READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True)
+READ = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=True)
 
 
 def structured_tool(fn):
@@ -204,17 +204,17 @@ def _site_not_found_error(site_url: str) -> str:
 def _tool_error(message: str) -> CallToolResult:
     """Return a failed tool result that keeps the hand-written message.
 
-    A plain ``return "Error: ..."`` is a successful MCP result (``isError`` false),
-    so clients cannot tell a failure from data. Raising would set ``isError``, but
-    FastMCP prefixes the text with ``Error executing tool <name>:``. Returning
+    A plain ``return "Error: ..."`` is a successful MCP result (``is_error`` false),
+    so clients cannot tell a failure from data. Raising would set ``is_error``, but
+    MCPServer prefixes the text with ``Error executing tool <name>:``. Returning
     ``CallToolResult`` sets the flag and leaves the message unchanged.
 
     Keep the legacy result field available for error consumers.
     """
     return CallToolResult(
         content=[TextContent(type="text", text=message)],
-        structuredContent={"result": message, "status": "error"},
-        isError=True,
+        structured_content={"result": message, "status": "error"},
+        is_error=True,
     )
 
 
@@ -2778,7 +2778,7 @@ async def plan_page_fix(
     devices: str | None = None,
     include_ai: bool = False,
 ) -> dict[str, Any]:
-    """Compare matched queries for two settled 28-day windows. Optional device and AI shares add two reads each. Deep mode requests 25000 queries. Verify source before edits."""
+    """Compare queries across two settled 28-day windows. Device and AI shares cost two reads each. Deep mode fetches 25000 queries. Verify source before edits."""
     if not gsc_page.page_in_property(site_url, page_url):
         return _tool_error("Use an absolute page URL within this web property.")
     try:
@@ -3416,7 +3416,7 @@ async def generate_seo_backlog(
     countries: str | None = None,
     devices: str | None = None,
 ) -> dict[str, Any]:
-    """Combine five settled Google requests into prioritized, deduplicated project investigations. Does not open issues or edit files."""
+    """Prioritize findings from five settled Google requests. No file or issue writes."""
     if not 1 <= limit <= 50:
         return _tool_error("Use a limit between 1 and 50.")
     try:

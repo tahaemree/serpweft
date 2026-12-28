@@ -45,7 +45,7 @@ class SerpWeftTests(unittest.IsolatedAsyncioTestCase):
                         "2026-05-31",
                         limit=-1,
                     )
-                ).isError
+                ).is_error
             )
             service.assert_not_called()
             p = await m.plan_page_fix(SITE, PAGE)
@@ -136,7 +136,7 @@ class SerpWeftTests(unittest.IsolatedAsyncioTestCase):
         m = _load_module({"GSC_MAX_SESSION_CALLS": "1"})
         self.assertGreaterEqual(
             sum(
-                bool(t.outputSchema.get("properties")) for t in await m.mcp.list_tools()
+                bool(t.output_schema.get("properties")) for t in await m.mcp.list_tools()
             ),
             5,
         )

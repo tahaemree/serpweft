@@ -15,15 +15,15 @@ class TestAccess(unittest.IsolatedAsyncioTestCase):
         m = _load_module({"GSC_ALLOW_WRITE": "true", "GSC_ALLOW_DESTRUCTIVE": "true"})
         with patch.object(m, "get_gsc_service") as api:
             for tool in await m.mcp.list_tools():
-                self.assertTrue(tool.annotations.readOnlyHint)
-                self.assertFalse(tool.annotations.destructiveHint)
+                self.assertTrue(tool.annotations.read_only_hint)
+                self.assertFalse(tool.annotations.destructive_hint)
                 if tool.name in ("get_capabilities", "list_properties", "doctor"):
                     continue
-                self.assertIn("site_url", tool.inputSchema["required"])
-                args = {k: "test" for k in tool.inputSchema["required"]}
+                self.assertIn("site_url", tool.input_schema["required"])
+                args = {k: "test" for k in tool.input_schema["required"]}
                 args["site_url"] = "https://example.com/another/"
                 result = await m.mcp.call_tool(tool.name, args)
-                self.assertTrue(result.isError, tool.name)
+                self.assertTrue(result.is_error, tool.name)
                 self.assertIn("not permitted", _text(result))
             api.assert_not_called()
         names = {t.name for t in await m.mcp.list_tools()}
@@ -45,10 +45,10 @@ class TestAccess(unittest.IsolatedAsyncioTestCase):
             m = _load_module({"GSC_ALLOWED_SITES": value})
             with patch.object(m, "get_gsc_service") as api:
                 self.assertTrue(
-                    (await m.get_site_details("sc-domain:example.com")).isError
+                    (await m.get_site_details("sc-domain:example.com")).is_error
                 )
                 if not value:
-                    self.assertTrue((await m.list_properties()).isError)
+                    self.assertTrue((await m.list_properties()).is_error)
                 api.assert_not_called()
 
     async def test_filtered_properties_and_masked_errors(self):
@@ -66,7 +66,7 @@ class TestAccess(unittest.IsolatedAsyncioTestCase):
             api.side_effect = ValueError("fake_secret_token")
             failed = await m.get_search_analytics("sc-domain:example.com")
             self.assertNotIn("fake_secret_token", str(failed))
-            self.assertTrue(failed.isError)
+            self.assertTrue(failed.is_error)
 
     async def test_network_mode_is_ignored(self):
         m = _load_module()
@@ -238,7 +238,7 @@ class TestPriorities(unittest.IsolatedAsyncioTestCase):
         with patch.object(
             m, "get_gsc_service", return_value=_routed_service(lambda body: {})
         ):
-            self.assertTrue((await m.prioritize_pages("sc-domain:example.com")).isError)
+            self.assertTrue((await m.prioritize_pages("sc-domain:example.com")).is_error)
             self.assertTrue(
-                (await m.prioritize_pages("sc-domain:example.com", 0)).isError
+                (await m.prioritize_pages("sc-domain:example.com", 0)).is_error
             )

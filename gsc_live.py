@@ -11,7 +11,7 @@ import ssl
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
-from gsc_page import inspect_markup
+from gsc_page import inspect_markup, normalize_url
 from gsc_deployment import _header_noindex, deadlines, header_links
 
 
@@ -60,7 +60,8 @@ def observe(row):
         status, headers, html = request(row["url"])
         if status != 200:
             return ["http_" + str(status)]
-        report, _ = inspect_markup(row["url"], html, True)
+        report, _ = inspect_markup(row["url"], html, True, full_metadata=True)
+        report["metadata"]["url"] = normalize_url(row["url"])
         codes = {x["code"] for x in report["findings"]}
         robots = "\n".join(headers.get_all("X-Robots-Tag", []))
         seen = {}
@@ -74,15 +75,16 @@ def observe(row):
                 "unavailable_after_invalid",
                 "header_canonical_conflict",
                 "header_hreflang_conflict",
+                "header_link_invalid",
                 "meta_refresh_instant",
                 "unavailable_after_expired",
             }
         )
         if ("noindex" in codes or _header_noindex(robots)) == row["indexable"]:
             issues.append("index_intent")
-        if (report["metadata"]["resolved_canonical"] or seen.get("canonical")) != row[
-            "canonical"
-        ]:
+        actual = report["metadata"]["resolved_canonical"] or seen.get("canonical")
+        expected = row["canonical"]
+        if actual != (normalize_url(expected) if expected else None):
             issues.append("canonical")
         if "title" in row and report["metadata"]["titles"] != [row["title"]]:
             issues.append("title")
@@ -178,6 +180,15 @@ def watch(data, now=None):
         attempt = old["attempt"] + 1 if same else 1
         requests += 1
         issues = observe(row)
+        if any(code.startswith("http_") for code in issues):
+            issues = sorted(
+                set(issues)
+                | {
+                    code
+                    for code in old["issues"]
+                    if not code.startswith("http_") and code != "unobserved"
+                }
+            )
         unavailable = any(
             code in ("unobserved", "http_429") or code.startswith("http_5")
             for code in issues

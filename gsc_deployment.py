@@ -125,17 +125,24 @@ def blocked(folder):
 def header_links(value, meta, seen):
     issues = set()
     for target, params in re.findall(r"<([^>]+)>([^<]*)",value):
-        rel = re.search(r"""(?:^|;)\s*rel\s*=\s*["']?([^;"', ]+)""",params,re.I)
-        if not rel or rel[1].lower() not in ("canonical","alternate"):
+        attrs = {k.lower(): (quoted or single or plain) for k,quoted,single,plain in
+                 re.findall(r""";\s*([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^;,\s]+))""",params)}
+        relations = attrs.get("rel","").lower().split()
+        lang = attrs.get("hreflang","").lower()
+        if "canonical" not in relations and not ("alternate" in relations and lang):
             continue
-        link = normalize_url(urljoin(meta["url"],target))
-        if rel[1].lower() == "canonical":
-            previous = seen.setdefault("canonical",link)
-            if previous != link or link != (meta.get("resolved_canonical") or meta["url"]):
+        try:
+            link = normalize_url(urljoin(meta["url"],target))
+            if urlsplit(link).scheme not in ("http","https") or not urlsplit(link).hostname:
+                raise ValueError
+        except ValueError:
+            issues.add("header_link_invalid")
+            continue
+        if "canonical" in relations:
+            if seen.setdefault("canonical",link) != link or (meta.get("resolved_canonical") or link) != link:
                 issues.add("header_canonical_conflict")
-        else:
-            lang = re.search(r"""(?:^|;)\s*hreflang\s*=\s*["']?([\w-]+)""",params,re.I)
-            if lang and seen.setdefault(lang[1].lower(),meta["alternates"].get(lang[1].lower(),link)) != link:
+        if "alternate" in relations and lang:
+            if seen.setdefault("lang:"+lang,meta["alternates"].get(lang,link)) != link:
                 issues.add("header_hreflang_conflict")
     return issues
 

@@ -10,10 +10,10 @@ class Series(unittest.IsolatedAsyncioTestCase):
             _load_module({"SERPWEFT_INSPECTION_BUDGET": "-1"})
         m = _load_module()
         with patch.object(m, "get_gsc_service") as api:
-            self.assertTrue((await m.get_search_analytics(SITE, dimensions="wat")).isError)
+            self.assertTrue((await m.get_search_analytics(SITE, dimensions="wat")).is_error)
             result = await m.get_advanced_search_analytics(SITE, dimensions="brandedClassification",
                                                            filter_dimension="query", filter_expression="x")
-            self.assertTrue(result.isError)
+            self.assertTrue(result.is_error)
             api.assert_not_called()
 
     async def test_scheduler(self):
