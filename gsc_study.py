@@ -117,8 +117,49 @@ def _clean_text(value, field: str, max_len: int = 500) -> str:
     return value
 
 
+def _optimal_controls(costs):
+    """Rectangular Hungarian assignment. A skipped pair costs more than all valid edges together."""
+    if not costs or not costs[0]:
+        return {}
+    n, m = len(costs), len(costs[0])
+    if n > m:
+        transposed=_optimal_controls(list(zip(*costs)))
+        return {i:j for j,i in transposed.items()}
+    u, v = [0.0]*(n+1), [0.0]*(m+1)
+    owner, prev = [0]*(m+1), [0]*(m+1)
+    for index in range(1,n+1):
+        owner[0]=index
+        j=0
+        slack=[float("inf")]*(m+1)
+        used=[False]*(m+1)
+        while owner[j]:
+            used[j]=True
+            i=owner[j]
+            delta=float("inf")
+            for k in range(1,m+1):
+                if used[k]:
+                    continue
+                value=costs[i-1][k-1]
+                gap=(n+1 if value is None else value)-u[i]-v[k]
+                if gap<slack[k]:
+                    slack[k],prev[k]=gap,j
+                if slack[k]<delta or (slack[k]==delta and not owner[k]):
+                    delta,next_j=slack[k],k
+            for k in range(m+1):
+                if used[k]:
+                    u[owner[k]]+=delta
+                    v[k]-=delta
+                else:
+                    slack[k]-=delta
+            j=next_j
+        while j:
+            owner[j]=owner[prev[j]]
+            j=prev[j]
+    return {i-1:j-1 for j,i in enumerate(owner) if j and i and costs[i-1][j-1] is not None}
+
+
 def match_controls(data):
-    """Greedy pre-period matching. No outcome observations enter this step."""
+    """Optimal pre-period matching. No outcome observations enter this step."""
     site = data["site_url"]
     end = _parse_iso_date(data["baseline_end"],"baseline_end")
     rows = data["pages"]
@@ -147,22 +188,25 @@ def match_controls(data):
             continue
         segment=(row["device"],row["country"],row["branded"])
         groups[role].append((url,segment,values))
-    used, pairs, distances = set(), [], []
-    for url,segment,counts in sorted(groups["treatment"]):
-        options=[]
-        for other,group,baseline in groups["control"]:
-            if group!=segment or other in used:
-                continue
+    pairs, distances = [], []
+    treatment=sorted(groups["treatment"])
+    controls=sorted(groups["control"])
+    costs=[]
+    for url,segment,counts in treatment:
+        row=[]
+        for other,group,baseline in controls:
             distance=sum(abs(a-b) for a,b in zip(counts,baseline))/sum(counts)
-            if distance <= 0.2:
-                options.append((distance,other))
-        if not options:
+            row.append(distance if group==segment and distance<=0.2 else None)
+        costs.append(row)
+    assignment=_optimal_controls(costs)
+    for i,(url,_,_) in enumerate(treatment):
+        if i not in assignment:
             excluded.append(dict(url=url,reasons=["no_comparable_control"]))
             continue
-        distance,control=min(options)
-        pairs.append([url,control])
-        distances.append(round(distance,4))
-        used.add(control)
+        j=assignment[i]
+        pairs.append([url,controls[j][0]])
+        distances.append(round(costs[i][j],4))
+    excluded.sort(key=lambda item:item["url"])
     return dict(site_url=site,baseline_end=end.isoformat(),pairs=_validate_pairs(pairs,site) if pairs else [],
                 distances=distances,excluded=excluded,
                 status="review_power" if len(pairs)>=5 else "insufficient_pairs")
