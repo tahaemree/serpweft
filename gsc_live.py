@@ -966,3 +966,113 @@ def provider_check(data):
             pass
         checks.append(item)
     return dict(checks=checks, requests=0, blocking=sum(c["status"] != "observed" for c in checks))
+
+def pulse(data, *, now=None):
+    """One bounded scheduler tick. Keep retry deadlines and open incidents across runs."""
+    import sqlite3
+    import time
+    from contextlib import closing
+    from email.utils import parsedate_to_datetime
+    from pathlib import Path
+    from gsc_deployment import parse_rules, _robots_disallowed
+
+    host, rows = data["host"], data["pages"]
+    state = Path(os.environ["SERPWEFT_PULSE_DB"])
+    interval = data.get("interval_seconds", 3600)
+    budget = data.get("budget", 5)
+    if (data.get("authorized") is not True or host not in os.getenv("SERPWEFT_WATCH_HOSTS","").split(",")
+            or not re.fullmatch("[a-z0-9.-]+", host) or not state.is_absolute() or state.is_symlink()
+            or not isinstance(rows,list) or not 1 <= len(rows) <= 5000
+            or type(interval) is not int or not 60 <= interval <= 604800
+            or type(budget) is not int or not 2 <= budget <= 20):
+        raise ValueError("Invalid monitoring scope")
+    jobs = {}
+    for row in rows:
+        url = row["url"]
+        parts = urlsplit(url)
+        if (parts.scheme != "https" or parts.netloc != host or not parts.path or parts.query or parts.fragment
+                or not url.isascii() or not url.isprintable() or chr(92) in url or " " in url
+                or type(row["indexable"]) is not bool or "canonical" not in row or row.get("max_redirects")
+                or url in jobs or type(row.get("priority",0)) is not int):
+            raise ValueError("Invalid monitored page")
+        jobs[url] = hashlib.sha256(json.dumps({k:v for k,v in row.items() if k!="priority"},
+                                              sort_keys=True).encode()).hexdigest()
+    timestamp = int(time.time() if now is None else now)
+    report = dict(requests=0, events=[], checked=[], deferred_until=None, blocked=[], new_alerts=0)
+    def defer(headers):
+        value = headers.get("Retry-After","")
+        try:
+            return max(timestamp + 60, timestamp + int(value) if value.isdecimal()
+                       else int(parsedate_to_datetime(value).timestamp()))
+        except (ValueError, TypeError, OverflowError, OSError):
+            return timestamp + 900
+
+    with closing(sqlite3.connect(state)) as db, db:
+        os.chmod(state, 0o600)
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("CREATE TABLE IF NOT EXISTS jobs(url TEXT PRIMARY KEY, fingerprint TEXT, due INTEGER, etag TEXT, issues TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS pauses(host TEXT PRIMARY KEY, until INTEGER)")
+        db.execute("CREATE TABLE IF NOT EXISTS events(ts INTEGER, url TEXT, event TEXT, issue TEXT)")
+        paused = db.execute("SELECT until FROM pauses WHERE host=?", (host,)).fetchone()
+        due = []
+        for row in rows:
+            url = row["url"]
+            saved = db.execute("SELECT fingerprint,due,etag,issues FROM jobs WHERE url=?", (url,)).fetchone()
+            if not saved or saved[0]!=jobs[url]:
+                saved = (jobs[url],0,None,saved[3] if saved else "[]")
+            if saved[1] <= timestamp:
+                due.append((saved[1], -row.get("priority",0), url, row, saved))
+        report["pending"] = len(due)
+        if paused and paused[0] > timestamp:
+            report["deferred_until"] = paused[0]
+            return report
+        if not due:
+            return report
+
+        def pause(headers):
+            until = defer(headers)
+            db.execute("INSERT OR REPLACE INTO pauses VALUES(?,?)",(host,until))
+            report["deferred_until"] = until
+
+        def fetch(url, headers):
+            report["requests"] += 1
+            try:
+                return request(url,headers=headers)
+            except (OSError,ValueError,http.client.HTTPException):
+                return 503, {}, ""
+
+        status, headers, body = fetch("https://"+host+"/robots.txt", {})
+        if status not in (200,404):
+            pause(headers)
+            return report
+        rules = parse_rules(body if status==200 else "", "serpweft")
+        for _, _, url, row, saved in sorted(due):
+            if report["requests"] >= budget:
+                break
+            if _robots_disallowed(rules,urlsplit(url).path):
+                report["blocked"].append(url)
+                continue
+            time.sleep(1)
+            status, headers, body = fetch(url, {"If-None-Match":saved[2]} if saved[2] else {})
+            old = set(json.loads(saved[3]))
+            if status==304 and saved[2]:
+                current, tag = old, saved[2]
+            elif status in (401,403,429,304) or status>=500:
+                pause(headers)
+                break
+            else:
+                current = set(observe(row,fetch=lambda _: (status,headers,body)))
+                if "unobserved" in current or (status==200 and headers.get_content_type()!="text/html"):
+                    pause(headers)
+                    break
+                tag = headers.get("ETag") if status==200 else None
+            for event, changes in (("opened",current-old), ("resolved",old-current)):
+                for issue in sorted(changes):
+                    db.execute("INSERT INTO events VALUES(?,?,?,?)",(timestamp,url,event,issue))
+                    report["events"].append(dict(url=url,event=event,issue=issue,ts=timestamp))
+                    report["new_alerts"] += int(event=="opened")
+            db.execute("INSERT OR REPLACE INTO jobs VALUES(?,?,?,?,?)",
+                       (url,jobs[url],timestamp+interval,tag,json.dumps(sorted(current))))
+            report["checked"].append(dict(url=url,status=status,issues=sorted(current)))
+            report["pending"] -= 1
+    return report

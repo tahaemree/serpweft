@@ -59,3 +59,9 @@ Only use this for public, read-only sites you may crawl. No credentials. Request
 ### HTTP parity
 
 The observed redirect graph records final_url, with null for cycles. Broken links retain the originally linked URL. Check state and stop before treating a missing destination as healthy. Header canonicals participate in grouping. HTML honors the HTTP charset with UTF-8 as the default.
+
+## Durable monitoring
+
+Copy examples/pulse.json privately. Configure an approved host in SERPWEFT_WATCH_HOSTS, set authorized only with permission, and point SERPWEFT_PULSE_DB at an absolute SQLite file in a private directory per project. Schedule `serpweft-ops pulse private.json` every minute on an always-on runner. Use one runner per DB. Each invocation reads the supplied active queue and persists progress, pauses, validators and event history. Use the events table for the timeline. Retain or remove old databases according to project policy.
+
+New or changed expectations go first, then overdue pages, with larger priority breaking ties. Budget includes robots.txt. A 304 retains existing findings. HTTP 429 or service failures pause the host using Retry-After or a 15-minute fallback. No redirects followed. Exit 1 signals new alerts, disallowed paths or deferral. Inspect pending and checked even on exit 0. An unchanged open incident does not re-alert. The process does not install a scheduler.

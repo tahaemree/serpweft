@@ -187,3 +187,27 @@ class Budget(unittest.TestCase):
                 reserve(2)
             os.environ["SERPWEFT_BUDGET_USER"] = "two"
             self.assertEqual(reserve(3)["daily_remaining"],2)
+
+class Monitoring(unittest.TestCase):
+    def test_resume(self):
+        from gsc_live import pulse
+        h = Message()
+        h["ETag"] = '"v1"'
+        h["Content-Type"] = "text/html"
+        h["Retry-After"] = "120"
+        responses = iter([(200,h,'<meta name="robots" content="noindex">'),(304,h,""),(429,h,""),(200,h,"<p>ok</p>")])
+        def get(url,headers):
+            if url.endswith("robots.txt"):
+                return 404,h,""
+            item = next(responses)
+            if item[0]==304:
+                self.assertEqual(headers["If-None-Match"],'"v1"')
+            return item
+        d = dict(SCOPE,pages=[dict(url=BASE,indexable=True,canonical=None)],interval_seconds=60)
+        with tempfile.TemporaryDirectory() as tmp, patch("time.sleep"),patch("gsc_live.request",get),patch.dict(
+                os.environ,SERPWEFT_PULSE_DB=str(Path(tmp).resolve()/"jobs.db"),SERPWEFT_WATCH_HOSTS="example.org"):
+            self.assertEqual(pulse(d,now=100)["new_alerts"],1)
+            self.assertEqual(pulse(d,now=160)["events"],[])
+            self.assertEqual(pulse(d,now=220)["deferred_until"],340)
+            self.assertEqual(pulse(d,now=300)["requests"],0)
+            self.assertEqual(pulse(d,now=340)["events"][0]["event"],"resolved")
