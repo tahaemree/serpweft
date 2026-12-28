@@ -16,3 +16,15 @@ class ResponseIdentity(unittest.TestCase):
         row["required_text"] = "Products"
         self.assertIn("unobserved", probe("Login"))
         self.assertEqual(probe("PRODUCTS"), ["index_intent"])
+
+class HeadScope(unittest.TestCase):
+    def test_implicit(self):
+        from gsc_page import inspect_markup
+        link = '<link rel="canonical" href="/">'
+        for prefix, expected in [("<div>", 0), ("text", 0), ("<title>OK</title>", 1),
+                                 ("<template><div></div></template>", 1),
+                                 ("<noscript><img></noscript>", 1)]:
+            report, _ = inspect_markup("https://example.org/", "<head>"+prefix+link)
+            self.assertEqual(report["counts"]["canonical"], expected)
+            self.assertEqual(any(x["code"]=="canonical_noscript_review"
+                                 for x in report["findings"]), "noscript" in prefix)
