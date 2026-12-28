@@ -49,3 +49,46 @@ def unpack(summary, expected, url):
     return dict(counts=summary["counts"], sha256=summary["sha256"],
                 findings=[dict(code=k, occurrences=v) for k,v in sorted(summary["codes"].items())],
                 scope="Supplied summary. Verify its digest independently before use.")
+
+def devices(data):
+    import re
+    from gsc_capture import capture_pages, compare_first_html_vs_dom, validate_origin
+
+    origin = validate_origin(data["origin"])[0]
+    paths = data["paths"]
+    if (not re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", data["commit"])
+            or not paths or not isinstance(paths, list) or len(paths) != len(set(paths))):
+        raise ValueError("Expected a commit and distinct routes")
+    rows = {path: {"path": path, "missing": []} for path in paths}
+    desktop = {}
+    for device in ("desktop", "mobile"):
+        parsed = {}
+        for scripting in (False, True):
+            mode = device + ("_rendered" if scripting else "_parsed")
+            build, diag = capture_pages(origin, paths, device=device, scripting=scripting,
+                                        settle_ms=data.get("settle_ms", 0) if scripting else 0)
+            records = {p["path"]: p for p in diag["pages"]}
+            for path, row in rows.items():
+                record = records.get(path, {})
+                body = build.get(path, {}).get("html")
+                delta = record.get("first_html_vs_dom") or {}
+                if (record.get("state") != "captured" or record.get("status") != 200
+                        or record.get("final_path") != path or not body
+                        or not delta.get("first_html_sha256")):
+                    row["missing"].append(mode)
+                    continue
+                row[mode] = delta
+                if not scripting:
+                    parsed[path] = body
+                    continue
+                if path in parsed:
+                    row[device+"_script"] = compare_first_html_vs_dom(
+                        origin+path, parsed[path], body)
+                    row[device+"_source_changed"] = (
+                        row[device+"_parsed"]["first_html_sha256"] != delta["first_html_sha256"])
+                if device == "desktop":
+                    desktop[path] = body
+                elif path in desktop:
+                    row["device_diff"] = compare_first_html_vs_dom(origin+path, desktop[path], body)
+    return dict(commit=data["commit"], origin=origin, pages=list(rows.values()),
+                blocking=sum(bool(r["missing"]) for r in rows.values()))

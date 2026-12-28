@@ -658,9 +658,10 @@ def run_outcomes(data):
     return business_outcomes(data)
 
 
-from gsc_evidence import page_summary
+from gsc_evidence import page_summary, devices
 
 COMMANDS = {
+    "devices": devices,
     "page-summary": page_summary,
     "outcomes":run_outcomes,
     "geo":run_geo,
@@ -739,7 +740,7 @@ def main():
         parser.error("Check private input format and required fields.")
     if args.operation == "watch" and report["new_alerts"]:
         raise SystemExit(1)
-    if args.operation in ("review", "performance") and report["blocking"]:
+    if args.operation in ("review", "performance", "devices") and report["blocking"]:
         raise SystemExit(1)
 
 

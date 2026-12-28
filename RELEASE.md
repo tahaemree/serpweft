@@ -1,3 +1,3 @@
-## Review large HTML without sending it through MCP
+## Compare source, parsed and rendered pages across devices
 
-Run serpweft-ops page-summary with a private JSON file containing page_url and path. Send only the returned summary to audit_page_html as html encoded page-summary:SHA256:JSON with the trusted summary_sha256. See WORKSPACE.md.
+Run serpweft-ops devices with a trusted loopback origin, commit and paths. Four isolated captures compare desktop and mobile with scripting off and on. Missing observations return exit 1. See CAPTURE.md.

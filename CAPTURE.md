@@ -126,3 +126,7 @@ Two input shapes are accepted:
 Use `serpweft-capture` after installation. Install `playwright>=1.48` separately with `python -m pip install playwright` and `python -m playwright install chromium`, or set `SERPWEFT_BROWSER_CHANNEL` to `chrome` or `msedge` to use an installed browser. [Browser setup](https://playwright.dev/python/docs/browsers). Only capture trusted local builds on an isolated runner with external egress disabled. Browser routing is not an isolation boundary. Do not load authenticated profiles or publish diagnostics, rendered HTML or screenshots without reviewing them.
 
 Review each captured device separately with `serpweft-verify --device mobile --deployment mobile.json ...`. Counts on render losses describe the original set and surviving items, not new additions. Static line labels fall back to line 1 when the removed element cannot be located. A link loss in balanced mode is a prompt to confirm navigation intent. Captures never execute arbitrary public pages.
+
+### Device evidence
+
+Use `serpweft-ops devices devices.json` with `{"origin":"http://127.0.0.1:8000","paths":["/"],"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","settle_ms":250}`. Use your build revision. Each of four sessions fetches the source anew. Inspect `*_source_changed` before attributing any difference to JavaScript. Compare parsed, rendered and device deltas. Missing, redirected or non-200 pages block completeness. A complete observation can still contain regressions. This runs trusted local site code and requires Playwright. Use an isolated runner.
