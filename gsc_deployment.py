@@ -191,6 +191,8 @@ def _has_render_content(html):
         return False
     stripped = re.sub(r"<!DOCTYPE[^>]*>", "", stripped, flags=re.I)
     stripped = re.sub(r"</?(?:html|head|body)(?:\s[^>]*)?>", "", stripped, flags=re.I)
+    if re.fullmatch(r"""\s*<(?:div|main)\s+[^>]*id\s*=\s*["']?(?:root|app|__next|__nuxt)["']?[^>]*>\s*</(?:div|main)>\s*""",stripped,re.I):
+        return False
     return bool(stripped.strip())
 
 
@@ -272,6 +274,17 @@ def check(args, result, old, new):
     for route, filename in routes.items():
         if _robots_disallowed(after_rules, route) and ("noindex" in new[filename] or _header_noindex(data.get(route,{}).get("robots",""))):
             findings.append({"code":"robots_blocks_noindex","file":filename})
+    for route, filename in routes.items():
+        meta = new[filename]["_meta"]
+        if any(_robots_disallowed(after_rules,asset) for asset in meta.get("resources",())):
+            findings.append({"code":"render_resource_blocked","file":filename})
+        canonical=meta.get("resolved_canonical")
+        if canonical and urlsplit(canonical).netloc==urlsplit(meta["url"]).netloc:
+            target=urlsplit(canonical).path or "/"
+            dest=data.get(target,{})
+            if ((dest.get("status") or 0)>=300 or _header_noindex(dest.get("robots",""))
+                    or (target in routes and "noindex" in new[routes[target]] and target!=route)):
+                findings.append({"code":"canonical_target_unavailable","file":filename})
     renders = {}
     for path, row in data.items():
         if "html" in row and path in routes:
@@ -314,6 +327,8 @@ def check(args, result, old, new):
                     if report["metadata"][key] != page["_meta"][key]:
                         issue("render_" + key + "_mismatch")
                 for finding in report["findings"]:
+                    if finding["code"]=="noindex" and "noindex" not in page and _robots_disallowed(after_rules,path) and not _header_noindex(row.get("robots","")):
+                        issue("robots_blocks_noindex")
                     if finding["code"] in ("noindex","invalid_json_ld","canonical_differs","multiple_canonicals","canonical_outside_head","meta_refresh_instant","unavailable_after_expired") and finding["code"] not in page:
                         issue("render_" + finding["code"])
         if status not in (301,302,307,308):

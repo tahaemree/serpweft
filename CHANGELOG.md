@@ -1,3 +1,9 @@
+# SerpWeft 8.2.0
+
+## Detect weak anchors and incomplete JavaScript renders
+
+Inspect generic link text, JavaScript-only navigation, empty app roots, blocked scripts and styles, rendered noindex and canonical destination status. These signals warrant review in context.
+
 # SerpWeft 8.1.0
 
 ## Index shared routes and reuse unchanged local parses

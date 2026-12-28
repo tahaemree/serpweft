@@ -80,3 +80,29 @@ class Links(unittest.TestCase):
                         + (["?color=red"] if policy else [])
                     },
                 )
+
+
+class Navigation(unittest.TestCase):
+    def test_anchors(self):
+        html = '<a href="/about"><span>Click here</span></a><a onclick="nav()">Next</a>'
+        r, _ = inspect_markup("https://example.org/", html)
+        self.assertTrue(
+            {"generic_anchor_text", "uncrawlable_anchor"}
+            <= {x["code"] for x in r["findings"]}
+        )
+
+    def test_render(self):
+        from test_capture7 import check_page
+
+        self.assertIn(
+            "render_incomplete", check_page("<title>X</title>", '<div id="root"></div>')
+        )
+        self.assertIn(
+            "render_resource_blocked",
+            check_page(
+                '<script src="/app.js"></script>',
+                "<p>ok</p>",
+                "",
+                "User-agent: *\nDisallow: /app.js",
+            ),
+        )
