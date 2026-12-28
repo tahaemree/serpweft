@@ -63,7 +63,10 @@ def _validate_source_path(path):
 
 class ParseCache(dict):
     """Trusted local, single-writer cache. Never load an untrusted PR artifact."""
-    def __init__(self,path):
+    def __init__(self,path,trust_stats=False):
+        self.trust_stats = trust_stats
+        self.stats = {}
+        self.next_stats = {}
         super().__init__()
         self.path=path
         self.used=set()
@@ -76,6 +79,8 @@ class ParseCache(dict):
             if stored.get("format")!="serpweft-parse-1":
                 raise ValueError("Not a parse cache")
             if stored["version"]==self.version:
+                if trust_stats:
+                    self.stats = stored.get("stats",{})
                 for url,digest,report,texts in stored["rows"]:
                     meta=report["metadata"]
                     meta["robots"]=[tuple(row) for row in meta["robots"]]
@@ -93,14 +98,14 @@ class ParseCache(dict):
 
     def save(self):
         import tempfile
-        if not self.dirty and len(self)==len(self.used) and self.path.exists():
+        if self.stats==self.next_stats and not self.dirty and len(self)==len(self.used) and self.path.exists():
             return
         rows=[[url,digest.hex(),report,texts] for (url,digest),(report,texts) in self.items()
               if (url,digest) in self.used]
         with tempfile.NamedTemporaryFile(mode="w",dir=self.path.parent,encoding="utf8",delete=False) as stream:
             tmp=Path(stream.name)
             try:
-                json.dump(dict(format="serpweft-parse-1",version=self.version,rows=rows),stream,default=sorted)
+                json.dump(dict(format="serpweft-parse-1",version=self.version,rows=rows,stats=self.next_stats),stream,default=sorted)
             except Exception:
                 stream.close()
                 tmp.unlink(missing_ok=True)
@@ -146,15 +151,31 @@ def scan(
         if url in routes:
             raise ValueError("duplicate route")
         routes.add(url)
-        raw = path.read_bytes()
-        key = (url, hashlib.sha256(",".join(sorted(query_keys())).encode()+b"\0"+raw).digest())
-        reusable = cache is not None and b"unavailable_after" not in raw.lower() and b"&#" not in raw
-        if reusable and key in cache:
-            report, texts = cache[key]
+        policy = ",".join(sorted(query_keys()))
+        fast = isinstance(cache,ParseCache) and cache.trust_stats
+        key = None
+        if fast:
+            st = path.stat()
+            identity = str(path.absolute())
+            signature = [st.st_size,st.st_mtime_ns,st.st_ctime_ns,st.st_dev,st.st_ino,policy]
+            saved = cache.stats.get(identity)
+            if saved and saved[:-1]==signature:
+                key = (url,bytes.fromhex(saved[-1]))
+        if key is not None and key in cache:
+            report,texts = cache[key]
+            cache.next_stats[identity] = saved
         else:
-            report, texts = inspect_markup(url, raw.decode("utf-8-sig"), True, full_metadata=True)
-            if reusable:
-                cache[key] = (report, texts)
+            raw = path.read_bytes()
+            key = (url,hashlib.sha256(policy.encode()+b"\0"+raw).digest())
+            reusable = cache is not None and b"unavailable_after" not in raw.lower() and b"&#" not in raw
+            if reusable and key in cache:
+                report,texts = cache[key]
+            else:
+                report,texts = inspect_markup(url,raw.decode("utf-8-sig"),True,full_metadata=True)
+                if reusable:
+                    cache[key] = (report,texts)
+            if reusable and fast:
+                cache.next_stats[identity] = signature+[key[1].hex()]
         codes = {item["code"]: 1 for item in report["findings"]}
         counts = report["counts"]
         if "missing_alt" in codes:
@@ -556,6 +577,7 @@ def exposure(result, data, sources):
 def analyze(argv=None, focus=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--max-risk-share", type=float, help="Maximum changed share of matched weights (0-1)")
+    parser.add_argument("--trust-file-stats",action="store_true",help="Local iteration only. Recheck content before release.")
     parser.add_argument("--parse-cache",type=Path,help="Trusted private parse cache outside builds")
     parser.add_argument("--device", choices=("desktop", "mobile"))
     for field in ("deployment", "redirects", "headers"):
@@ -619,7 +641,9 @@ def analyze(argv=None, focus=None):
         norm_base = normalize_url(args.base)
         if args.parse_cache and any(args.parse_cache.resolve().is_relative_to(p.resolve()) for p in (args.before,args.after)):
             raise ValueError("Use a private cache outside builds")
-        cache = ParseCache(args.parse_cache) if args.parse_cache else {}
+        if args.trust_file_stats and not args.parse_cache:
+            raise ValueError("Specify --parse-cache")
+        cache = ParseCache(args.parse_cache,args.trust_file_stats) if args.parse_cache else {}
         graphs = [{}, {}] if args.graph else [None, None]
         reachabilities = [{}, {}] if args.graph else [None, None]
         old, new = [

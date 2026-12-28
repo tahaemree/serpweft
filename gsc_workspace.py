@@ -450,7 +450,7 @@ def workspace(data):
     for f, u in file_to_url.items():
         url_to_file.setdefault(u, f)
     focus_source = by_url.get(page) or sources.get(focus_file)
-    siblings = sorted(u for u, s in by_url.items() if focus_source and s == focus_source and u != page)
+    siblings = {u for u, s in by_url.items() if focus_source and s == focus_source and u != page}
     unmapped = []
     errors, warnings, site_codes = {}, {}, set()
     for item in findings:
@@ -643,7 +643,7 @@ def workspace(data):
         biz = business["pages"].get(url) if business else None
         pf = perf["pages"].get(url) if perf else None
         dec = page_declines.get(url, [])
-        sib_n = sum(1 for u, s in by_url.items() if src and s == src and u != url)
+        sib_n = len(src_urls.get(src, ())) - int(by_url.get(url) == src) if src else 0
         role = (
             "focus"
             if url == page
