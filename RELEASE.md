@@ -1,3 +1,3 @@
-## Crawl authorized public pages within explicit limits
+## Prioritize shared sources in pull request reviews
 
-Use serpweft-ops crawl on an approved HTTPS host. Budget includes robots and redirects. Review the link graph, canonical groups and unvisited sitemap entries. See MONITOR.md.
+PR summaries highlight shared regressions and missing mappings without publishing paths. Private review bundles include before and after counts, device coverage and rollback guidance.

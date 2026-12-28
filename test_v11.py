@@ -107,3 +107,11 @@ class Crawl(unittest.TestCase):
             self.assertEqual(r["pages"][base+"private"]["state"],"disallowed")
             with self.assertRaises(ValueError):
                 crawl(dict(d,seeds=["https://other.example/"]))
+
+class PullRequest(unittest.TestCase):
+    def test_hidden_shared(self):
+        from review import render_summary
+        findings=[dict(file=f"{i}.html",code="noindex",level="error",source="private.ts") for i in range(2)]
+        summary=render_summary(dict(regressions=findings))
+        self.assertIn("Largest observed group · 2 pages",summary)
+        self.assertNotIn("private.ts",summary)
