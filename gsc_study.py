@@ -1298,15 +1298,27 @@ def business_outcomes(data):
     clusters=study.get("clusters")
     if "clusters" in data and data["clusters"] != clusters:
         raise ValueError("Register cluster assignments before deployment")
+    sources = {"key_events":pages, "revenue_minor":pages}
+    for key, field in (("crm","qualified_leads"), ("gsc","clicks")):
+        if key not in data:
+            continue
+        source = data[key]
+        if (source["authorized"] is not True or source["complete"] is not True
+                or any(source[k]!=data[k] for k in ("site_url","windows","study_digest","commit","device","locale"))
+                or not isinstance(source["pages"],dict) or not set(source["pages"]) <= allowed
+                or (key=="crm" and source["channel"]!="Organic Search")
+                or (key=="gsc" and source["search_type"]!=study["search_type"])):
+            raise ValueError("Mismatched secondary series")
+        sources[field] = source["pages"]
     metrics={}
-    for metric in ("key_events","revenue_minor"):
+    for metric, pages in sources.items():
         groups={}
         deltas,placebos=[],[]
         for left,right in study["pairs"]:
             differences=[]
             for period in ("pre1","pre2","post"):
                 values=[pages.get(url,{}).get(period,{}).get(metric) for url in (left,right)]
-                if any(x is not None and (type(x) is not int or abs(x)>10**15 or (metric=="key_events" and x<0)) for x in values):
+                if any(x is not None and (type(x) is not int or abs(x)>10**15 or (metric!="revenue_minor" and x<0)) for x in values):
                     raise ValueError("Invalid outcome")
                 if None in values:
                     break

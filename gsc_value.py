@@ -713,9 +713,33 @@ def value_report(data):
             if action == "review":
                 action = "review_value"
 
+        ai_context = None
+        if "ai_referrals" in data:
+            export = data["ai_referrals"]
+            if (export["authorized"] is not True or export["complete"] is not True or not aligned
+                    or export["timezone"] != raw_gsc.get("timezone") or not export["timezone"]):
+                raise ValueError("Unaligned referral periods")
+            samples = []
+            for name in ("previous","current"):
+                wave = export[name]
+                if any(wave[k]!=raw_gsc[name][k] for k in ("start","end")):
+                    raise ValueError("Referral dates differ")
+                item = wave["pages"].get(url)
+                if item is None:
+                    samples.append(None)
+                    continue
+                count, total = item["ai_sessions"],item["all_sessions"]
+                if type(count) is not int or type(total) is not int or not 0<=count<=total<=10**15:
+                    raise ValueError("Invalid referral denominator")
+                samples.append(dict(ai_sessions=count, all_sessions=total, share=count/total if total else None))
+            shares = [s["share"] if s else None for s in samples]
+            ai_context = dict(previous=samples[0],current=samples[1],
+                              share_delta_pp=round((shares[1]-shares[0])*100,4) if None not in shares else None,
+                              causal=False)
         use_context = order == "business_context" and aligned
 
         enriched = {
+            **({"ai_referrals": ai_context} if ai_context else {}),
             "page": url,
             "priority": task["priority"],
             "signals": signals,
