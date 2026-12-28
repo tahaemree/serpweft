@@ -78,3 +78,32 @@ class Render(unittest.TestCase):
         diff=compare_first_html_vs_dom("https://example.org/",base,new)
         self.assertTrue({"lang","link_targets","hreflang"} <= set(diff["changed_fields"]))
         self.assertFalse(compare_first_html_vs_dom("https://example.org/",base,base)["seo_changed"])
+
+class Crawl(unittest.TestCase):
+    def test_limit_and_graph(self):
+        from unittest.mock import patch
+        from email.message import Message
+        from gsc_live import crawl
+        base="https://example.org/"
+        def fetch(url):
+            response=Message()
+            response["Content-Type"]="text/html"
+            if url.endswith("robots.txt"):
+                return 200,response,"User-agent: SerpWeft\nDisallow: /private"
+            if url==base:
+                return 200,response,"".join(f'<a href="{u}">go</a>' for u in
+                    ("/a","/private","/z","https://other.example/"))
+            if url==base+"a":
+                return 404,response,""
+            if url==base+"z":
+                return 429,response,""
+            raise AssertionError(url)
+        d=dict(authorized=True,host="example.org",budget=5,seeds=[base])
+        with patch.dict(os.environ,SERPWEFT_WATCH_HOSTS="example.org"),patch("time.sleep"),patch("gsc_live.request",fetch):
+            r=crawl(d)
+            self.assertEqual(r["stop"],"backoff")
+            self.assertEqual(r["requests"],4)
+            self.assertEqual(r["broken"],[(base,base+"a")])
+            self.assertEqual(r["pages"][base+"private"]["state"],"disallowed")
+            with self.assertRaises(ValueError):
+                crawl(dict(d,seeds=["https://other.example/"]))

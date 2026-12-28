@@ -45,3 +45,13 @@ Set `required_text` to a stable public page marker (1–256 characters, case-ins
 Optionally supply `previous_sitemap` to watch-plan for added and removed URLs. Start fresh state for new batches. Each watch page accepts `clicks`, expected HTML `alternates` (lowercase language to resolved URL), and a list of expected JSON-LD `schema_types`. An empty map or list expects none. Checks compare exact sets. `priority` ranks incident keys by clicks. Archive each watch result privately. Run `serpweft-ops incident-history` with `{"reports":[...]}` in time order. Only fresh observations open or resolve events. Missing, blocked and unreachable pages cannot close an issue. First observed deployment is not proof of cause. URL hashes are pseudonymous. Do not publish them.
 
 For known English, Turkish, French, Spanish and German challenge titles, the monitor checks the whole label rather than a generic prefix. Sign-in screens also need a form or frame. These rules are intentionally bounded. Configure a stable public marker for custom challenge pages. Review unobserved pages manually.
+
+### Authorized public crawl
+
+Set `SERPWEFT_WATCH_HOSTS` to your exact public host and run `serpweft-ops crawl input.json`. Example input for a host you control:
+
+```json
+{"host":"example.org","authorized":true,"seeds":["https://example.org/"],"budget":25,"depth":2,"delay_ms":1000}
+```
+
+Only use this for public, read-only sites you may crawl. No credentials. Request budget 2–5000 includes robots and redirects. Minimum interval 500 ms. A missing robots file (404) permits crawling. Other failures to load policy stop the operation. The crawler respects applicable path rules and excludes off-host, query, fragment and nofollow traversal. Access challenges, 429 and server errors stop the batch. Review stop, pending, queue_limit, disallowed and truncated before interpreting results. Limits are 50,000 queued URLs and 2,000 links per page. Include a local `sitemap`, `commit` and `published_at` to list unreached candidates. Limited reachability is not proof of an orphan. Use devices separately on trusted isolated builds for JS and private staging.
