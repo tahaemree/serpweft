@@ -194,3 +194,32 @@ class Field(unittest.TestCase):
         self.assertEqual(pilot(dict(reviews=rows))["field"]["readiness"],"hold")
         rows[-1]["production"]=False
         self.assertEqual(pilot(dict(reviews=rows))["field"]["labels"],495)
+
+class Workflow(unittest.IsolatedAsyncioTestCase):
+    async def test_summary_tool(self):
+        import json
+        from test_gsc_server import _load_module
+        from gsc_evidence import digest
+        tool=_load_module()
+        url="https://example.com/"
+        s=dict(schema="page/1",page_url=url,counts={"titles":1},codes={},sha256="a"*64)
+        raw="page-summary:"+digest(s)+":"+json.dumps(s)
+        result=await tool.audit_page_html("sc-domain:example.com",url,raw)
+        self.assertEqual(result["counts"]["titles"],1)
+        self.assertTrue((await tool.audit_page_html("sc-domain:example.com",url,raw+"x")).is_error)
+
+    def test_integrated(self):
+        from gsc_release import prepare, verify
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        import json,os
+        data=json.loads(Path("examples/dashboard.json").read_bytes())
+        with TemporaryDirectory() as folder:
+            dest=Path(folder)/"review"
+            self.assertEqual(prepare(data,dest)["schema"],"serpweft-release/4")
+            for label in ("Content coverage","Citation changes","Ranking and crawl conflicts","Repairs"):
+                self.assertIn(label,(dest/"report.html").read_text(encoding="utf8"))
+            with patch.dict(os.environ,SERPWEFT_EXPECT_COMMIT="a"*40):
+                with self.assertRaises(ValueError):
+                    verify(dest)

@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "9.9.0"
+PRODUCER = "10.0.0"
 
 
 def strict_json(raw):
@@ -92,7 +92,7 @@ Human review required. This bundle never publishes a change.
         required_approval=True,
         **decision,
         content_advice=plan["content_advice"],
-        schema="serpweft-agent/2",
+        schema="serpweft-agent/3",
         commit=plan["commit"],
         client=plan["client"],
         property=plan["site_url"],
@@ -102,6 +102,7 @@ Human review required. This bundle never publishes a change.
         tasks=plan["tasks"],
         remaining=plan["total_candidates"] - len(plan["tasks"]),
         verification=plan["verification"],
+        evidence_status=plan["evidence_status"],
         rollback=plan["rollback"],
     )
     payloads = {
@@ -114,7 +115,7 @@ Human review required. This bundle never publishes a change.
     }
     files = {k: hashlib.sha256(v.encode()).hexdigest() for k, v in payloads.items()}
     manifest = dict(
-        schema="serpweft-release/3",
+        schema="serpweft-release/4",
         producer=PRODUCER,
         commit=source["commit"],
         review_sha256=plan["verification"]["review_sha256"],
@@ -168,9 +169,12 @@ def verify(folder):
     if pin is not None and digest != pin.lower():
         raise ValueError("Unexpected manifest digest")
     manifest = strict_json(raw)
+    expected_commit = os.getenv("SERPWEFT_EXPECT_COMMIT")
+    if expected_commit is not None and expected_commit != manifest["commit"]:
+        raise ValueError("Wrong build revision")
     if manifest.get("producer") != PRODUCER:
         raise ValueError("Use the producing SerpWeft version")
-    if manifest["schema"] != "serpweft-release/3" or set(manifest["files"]) != expected:
+    if manifest["schema"] != "serpweft-release/4" or set(manifest["files"]) != expected:
         raise ValueError("Invalid manifest")
     for name in expected:
         if (

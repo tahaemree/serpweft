@@ -625,11 +625,21 @@ def workspace(data):
             if row["path"] in device_checks:
                 raise ValueError("Duplicate capture")
             complete = not row["missing"] and all(
-                row.get(d+"_"+mode, {}).get("first_html_sha256")
-                and row[d+"_"+mode].get("dom_sha256")
-                for d in ("mobile","desktop") for mode in ("parsed","rendered"))
-            device_checks[row["path"]] = dict(complete=complete,
-                fields=row.get("device_diff",{}).get("changed_fields",[]))
+                re.fullmatch("[a-f0-9]{64}", row.get(d+"_"+mode, {}).get(k,"") or "")
+                for d in ("mobile","desktop") for mode in ("parsed","rendered")
+                for k in ("first_html_sha256","dom_sha256"))
+            diff = row.get("device_diff", {})
+            if complete:
+                complete = (diff.get("first_html_sha256")==row["desktop_rendered"]["dom_sha256"]
+                            and diff.get("dom_sha256")==row["mobile_rendered"]["dom_sha256"]
+                            and type(diff.get("seo_changed")) is bool)
+            fields = diff.get("changed_fields",[])
+            if complete and diff["seo_changed"] and not fields:
+                fields = ["findings"]
+            if complete and any(row[d+"_parsed"]["first_html_sha256"] !=
+                                row[d+"_rendered"]["first_html_sha256"] for d in ("desktop","mobile")):
+                fields = [*fields,"unstable_source"]
+            device_checks[row["path"]] = dict(complete=complete, fields=fields)
         for target in sorted({page, *affected}):
             parts = urlsplit(target)
             result = device_checks.get(parts.path or "/", {})
@@ -837,6 +847,7 @@ def workspace(data):
             "impact_affected_pages": impact.get("affected_pages"),
         },
         "evidence_status": {
+            "devices": bool(device_checks) and "devices_incomplete" not in gaps,
             "routes": bool(by_url),
             "traffic": bool(traffic and traffic["weights"]),
             "business": bool(business and business["pages"]),

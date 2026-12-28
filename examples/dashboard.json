@@ -170,6 +170,9 @@
     ],
     "change_types": {
       "src/guides/template.tsx": "template"
+    },
+    "source_lines": {
+      "src/guides/template.tsx": 36
     }
   },
   "trend": {
@@ -382,6 +385,154 @@
               "volume": 220
             }
           ]
+        }
+      ]
+    },
+    "geo_history": {
+      "domain": "example.org",
+      "brand": "Acme",
+      "authorized": true,
+      "observations": [
+        {
+          "source": "fictional",
+          "model": "demo",
+          "locale": "tr-TR",
+          "device": "mobile",
+          "date": "2026-01-01",
+          "prompt_id": "p0",
+          "topic": "coffee",
+          "mentions": [],
+          "citations": [
+            "https://other.example/"
+          ]
+        },
+        {
+          "source": "fictional",
+          "model": "demo",
+          "locale": "tr-TR",
+          "device": "mobile",
+          "date": "2026-01-01",
+          "prompt_id": "p1",
+          "topic": "tea",
+          "mentions": [],
+          "citations": [
+            "https://other.example/"
+          ]
+        },
+        {
+          "source": "fictional",
+          "model": "demo",
+          "locale": "tr-TR",
+          "device": "mobile",
+          "date": "2026-02-01",
+          "prompt_id": "p0",
+          "topic": "coffee",
+          "mentions": [
+            "Acme"
+          ],
+          "citations": [
+            "https://example.org/coffee?campaign=x"
+          ]
+        },
+        {
+          "source": "fictional",
+          "model": "demo",
+          "locale": "tr-TR",
+          "device": "mobile",
+          "date": "2026-02-01",
+          "prompt_id": "p1",
+          "topic": "tea",
+          "mentions": [],
+          "citations": [
+            "https://other.example/"
+          ]
+        },
+        {
+          "source": "fictional",
+          "model": "demo",
+          "locale": "tr-TR",
+          "device": "mobile",
+          "date": "2026-03-01",
+          "prompt_id": "p0",
+          "topic": "coffee",
+          "mentions": [],
+          "citations": [
+            "https://other.example/"
+          ]
+        }
+      ],
+      "dates": [
+        "2026-01-01",
+        "2026-02-01",
+        "2026-03-01"
+      ]
+    },
+    "reconcile": {
+      "host": "example.org",
+      "exports": [
+        {
+          "provider": "screamingfrog",
+          "authorized": true,
+          "as_of": "2026-04-20",
+          "country": "tr",
+          "device": "mobile",
+          "rows": [
+            {
+              "Address": "https://example.org/coffee/",
+              "Status Code": "200",
+              "Indexability": "Non-Indexable"
+            }
+          ]
+        },
+        {
+          "provider": "semrush",
+          "authorized": true,
+          "as_of": "2026-04-20",
+          "country": "tr",
+          "device": "mobile",
+          "rows": [
+            {
+              "Keyword": "kahve",
+              "Position": "5",
+              "URL": "https://example.org/coffee/"
+            }
+          ]
+        },
+        {
+          "provider": "ahrefs",
+          "authorized": true,
+          "as_of": "2026-04-20",
+          "country": "tr",
+          "device": "mobile",
+          "rows": [
+            {
+              "Keyword": "kahve",
+              "Current position": 7,
+              "Current URL": "https://example.org/coffee/"
+            }
+          ]
+        }
+      ]
+    },
+    "content_map": {
+      "locale": "tr-TR",
+      "host": "example.org",
+      "protected": [
+        "İzmir"
+      ],
+      "aliases": {
+        "ücret": "fiyat"
+      },
+      "pages": [
+        {
+          "url": "https://example.org/kahve/",
+          "query": "kahve FİYATLARI",
+          "text": "İzmir kahve fiyatları"
+        },
+        {
+          "url": "https://example.org/rehber/",
+          "query": "kahve ücret",
+          "text": "İzmir kahve rehberi"
         }
       ]
     }
