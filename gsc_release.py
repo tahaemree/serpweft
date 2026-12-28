@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "9.2.0"
+PRODUCER = "9.3.0"
 
 
 def strict_json(raw):
@@ -153,6 +153,17 @@ def verify(folder):
         raise ValueError("Unexpected artifact")
     raw = (path / "manifest.json").read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
+    public = os.getenv("SERPWEFT_VERIFY_KEY")
+    signature = os.getenv("SERPWEFT_SIGNATURE")
+    if public is not None or signature is not None:
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        if not public or not signature:
+            raise ValueError("Both key and signature required")
+        try:
+            Ed25519PublicKey.from_public_bytes(bytes.fromhex(public)).verify(bytes.fromhex(signature), raw)
+        except InvalidSignature as exc:
+            raise ValueError("Invalid manifest signature") from exc
     pin = os.getenv("SERPWEFT_MANIFEST_SHA256")
     if pin is not None and digest != pin.lower():
         raise ValueError("Unexpected manifest digest")
@@ -188,6 +199,7 @@ def verify(folder):
         producer=PRODUCER,
         manifest_sha256=digest,
         pinned=pin is not None,
+        signed=public is not None,
         commit=manifest["commit"],
         blocking=manifest["blocking"],
         decision=manifest["decision"],

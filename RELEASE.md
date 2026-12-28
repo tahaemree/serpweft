@@ -1,3 +1,3 @@
-## Resume large local SEO inventories in bounded batches
+## Bind repair plans to device evidence and signed manifests
 
-Run serpweft-ops inventory on an immutable HTML build. A private SQLite checkpoint stores compact evidence per URL. Resume until complete and verify the build separately before release. See WORKSPACE.md.
+Workspace tasks separate generated lines from declared source locations. Require devices for focus and affected pages. Optionally verify a detached Ed25519 signature from trusted CI. See RELEASE_GUIDE.md.

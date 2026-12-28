@@ -79,3 +79,26 @@ class Inventory(unittest.TestCase):
             (root/"a.html").write_text("changed")
             with self.assertRaises(ValueError):
                 inventory(data)
+
+class Repair(unittest.TestCase):
+    def test_provenance(self):
+        from gsc_release import prepare, verify
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        import json, os
+        d=json.loads(Path("examples/dashboard.json").read_text(encoding="utf8"))
+        d["workspace"]["required_evidence"]=["devices"]
+        with TemporaryDirectory() as folder:
+            path=Path(folder)/"proof"
+            prepare(d,path)
+            plan=json.loads((path/"plan.json").read_bytes())
+            self.assertIn("required_devices",plan["publish"]["blockers"])
+            key=Ed25519PrivateKey.generate()
+            with patch.dict(os.environ,SERPWEFT_VERIFY_KEY=key.public_key().public_bytes_raw().hex(),
+                            SERPWEFT_SIGNATURE=key.sign((path/"manifest.json").read_bytes()).hex()):
+                self.assertTrue(verify(path)["signed"])
+                os.environ["SERPWEFT_SIGNATURE"]="00"*64
+                with self.assertRaises(ValueError):
+                    verify(path)

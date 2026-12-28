@@ -8,6 +8,7 @@ from gsc_ops import evidence
 from gsc_page import page_in_property
 
 TOP_KEYS = {
+    "devices", "source_lines",
     "client",
     "site_url",
     "page",
@@ -483,6 +484,14 @@ def workspace(data):
     siblings = {u for u, s in by_url.items() if focus_source and s == focus_source and u != page}
     unmapped = []
     errors, warnings, site_codes = {}, {}, set()
+    source_lines = data.get("source_lines", {})
+    if not isinstance(source_lines, dict):
+        raise ValueError("Expected source line mapping")
+    for path, line in source_lines.items():
+        _check_path(path)
+        if type(line) is not int or line < 1:
+            raise ValueError("Invalid source line")
+    built_lines = {}
     for item in findings:
         code = item.get("code")
         if not _str(code, 100):
@@ -491,6 +500,8 @@ def workspace(data):
             site_codes.add(code)
         target_url = item.get("url") or file_to_url.get(item.get("file"))
         if target_url:
+            if type(item.get("line")) is int and item["line"] > 0:
+                built_lines.setdefault(target_url, set()).add(item["line"])
             bucket = errors if item["level"] == "error" else warnings
             bucket.setdefault(target_url, set()).add(code)
 
@@ -603,8 +614,30 @@ def workspace(data):
         blockers.append({"code": code, "scope": scope, "page": target, "detail": detail})
 
     required = data.get("required_evidence", [])
-    if not isinstance(required, list) or any(x not in ("routes","traffic","business","performance","experiments") for x in required):
+    if not isinstance(required, list) or any(x not in ("routes","traffic","business","performance","experiments","devices") for x in required):
         raise ValueError("Unknown evidence requirement")
+    device_checks = {}
+    if "devices" in data or "devices" in required:
+        proof = data.get("devices", {"pages":[], "commit":commit})
+        if proof["commit"] != commit:
+            raise ValueError("Stale capture")
+        for row in proof["pages"]:
+            if row["path"] in device_checks:
+                raise ValueError("Duplicate capture")
+            complete = not row["missing"] and all(
+                row.get(d+"_"+mode, {}).get("first_html_sha256")
+                and row[d+"_"+mode].get("dom_sha256")
+                for d in ("mobile","desktop") for mode in ("parsed","rendered"))
+            device_checks[row["path"]] = dict(complete=complete,
+                fields=row.get("device_diff",{}).get("changed_fields",[]))
+        for target in sorted({page, *affected}):
+            parts = urlsplit(target)
+            result = device_checks.get(parts.path or "/", {})
+            if (not result.get("complete") or parts.netloc != urlsplit(page).netloc or parts.query):
+                gaps.append("devices_incomplete")
+                break
+        if any(x["fields"] for x in device_checks.values()):
+            gaps.append("devices_diverged")
     for key in sorted(set(required)):
         extra = {"routes": {"focus_route_unmapped","unverified_siblings","unmapped_findings"},
                  "business": {"date_window_mismatch"}, "traffic": {"date_window_mismatch"}}
@@ -741,6 +774,9 @@ def workspace(data):
                 "priority_score": round(score, 2),
                 "file": bld,
                 "source": src,
+                "source_line": source_lines.get(src),
+                "build_lines": sorted(built_lines.get(url, ()))[:10],
+                "devices": device_checks.get(urlsplit(url).path or "/"),
                 "sibling_count": sib_n,
                 "error_codes": errs[:10],
                 "warning_codes": warns[:10],
