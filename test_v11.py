@@ -28,3 +28,17 @@ class InventoryIntegrity(unittest.TestCase):
             os.utime(file,ns=(stat.st_atime_ns,stat.st_mtime_ns))
             with self.assertRaises(ValueError):
                 inventory(config)
+
+class Screens(unittest.TestCase):
+    def test_multilingual(self):
+        from gsc_live import observe
+        from email.message import Message
+        def check(title):
+            body=f'<title>{title}</title><meta name="robots" content="noindex"><form></form>'
+            return observe(dict(url="https://example.org/",indexable=True,canonical=None),
+                           fetch=lambda u:(200,Message(),body))
+        for title in ("Please verify you are a human","Verify you are human","Erişim engellendi",
+                      "ERİŞİM ENGELLENDİ","Accès refusé","Giriş yap"):
+            self.assertIn("unobserved",check(title))
+        for title in ("Access denied errors in Python","How to log in","Erişim engellendi hatası"):
+            self.assertEqual(check(title),["index_intent"])

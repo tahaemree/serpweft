@@ -55,6 +55,21 @@ def request(url, body=None, headers=None):
             conn.close()
 
 
+def suspected_screen(title, html):
+    """Treat a challenge as an observation gap, never a reason to edit robots."""
+    label = " ".join(title.replace("i\u0307", "i").split()).strip(" .!?")
+    if label.startswith(("your request has been blocked.", "unsupported client –")):
+        return True
+    if re.fullmatch(
+        r"(?:please )?verify (?:that )?you are (?:a )?human|just a moment|access denied|"
+        r"erişim (?:engellendi|reddedildi)|accès refusé|acceso denegado|zugriff verweigert|"
+        r"robot olmadığınızı doğrulayın|vérifiez que vous êtes humain", label
+    ):
+        return True
+    return bool(re.fullmatch(r"(captcha|sign in|log in|giriş yap|connexion)(?: [|–-] .+)?", label)
+                and re.search(r"(?i)<(?:form|iframe)\b", html))
+
+
 def observe(row, *, fetch=None):
     fetch = fetch or request
     try:
@@ -90,10 +105,7 @@ def observe(row, *, fetch=None):
         titles = report["metadata"]["titles"]
         title = " ".join(titles).strip().casefold()
         marker = row.get("required_text")
-        if (title.startswith(("your request has been blocked.", "unsupported client –",
-                              "verify you are human", "just a moment...", "access denied"))
-                or (re.search(r"\b(captcha|sign in|log in)\b", title)
-                    and re.search(r"(?i)<(?:form|iframe)\b", html))
+        if (suspected_screen(title, html)
                 or (marker and marker.casefold() not in html.casefold())):
             return ["unobserved", "suspected_interstitial"]
         codes = {x["code"] for x in report["findings"]}

@@ -1,3 +1,3 @@
-## Verify inventory content and resume by URL
+## Separate multilingual access screens from articles
 
-Inventory now rehashes build content on every invocation and fills missing URL rows. A changed build requires a new state file.
+Watch recognizes common challenge titles in five languages and retains genuine article checks. See MONITOR.md.
