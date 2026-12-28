@@ -1,3 +1,3 @@
-## Reject invalid provider metrics and overlapping attribution
+## Merge daily AI observations without losing missing days
 
-Missing target scopes and out-of-range values fail provider checks. GEO tracking rejects overlapping rival domains to avoid counting a citation twice.
+Use geo-track with --append and --output to merge daily exports. The monthly fixture covers 3,000 observations, measured cost and supplied sentiment.

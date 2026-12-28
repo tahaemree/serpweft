@@ -34,3 +34,7 @@ Use `examples/geo-track.json` as a fictional four-source template. Maintain a pr
 ### Measurement validity
 
 Specify the target host or clean HTTPS target for each envelope. Scores must be in [0,100], fractions in [0,1], ranks positive integers and counts whole. Invalid values reject the response. Use disjoint attribution domains because each domain includes its subdomains.
+
+### Daily ingestion
+
+`serpweft-ops geo-track examples/geo-track.json --append examples/geo-day.json --output next.json` merges a daily export into a new private panel. Repeat --append for multiple days. Conflicts stop the import. Exact repeats are idempotent. Calendar gaps between observations are materialized. Schedule `serpweft-ops geo-track next.json` separately for the coverage gate. Keep an explicit expected end date when collection fails entirely. Maintain up to 366 days, 500 scheduled identities and 500,000 panel slots including rivals. Daily sentiment is a supplied brand annotation. Unknown stays unknown. Sum cost_microusd only for priced samples.
