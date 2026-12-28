@@ -1,4 +1,4 @@
-# Review a change with SerpWeft 7
+# Review a change with SerpWeft 8
 
 An offline release builds private evidence for a human reviewer and a read-only MCP agent. No account is required. Existing v6 commands remain available. Updated validation rejects unknown severity and inconsistent evidence counts. Audit the new render and index rules in advisory mode before enforcing them.
 
@@ -46,3 +46,11 @@ Replace the placeholder with the actual full SHA. This minimal example will flag
 ## Other private analyses
 
 Use `serpweft-ops network` for link depth and content opportunities, `provider` for an opt-in cost preview and `pilot` for human-labelled reviews. See [provider safeguards](PROVIDERS.md), [network inputs](ROUTES.md), [dashboard inputs](DASHBOARD.md) and [archived pilot](PILOT.md).
+
+## Migrating from 7
+
+1. Verify old releases with their producing version. Rebuild from trusted inputs for the new `serpweft-release/2` format. Keep the full folder private. Verification now regenerates the report, handoff and plan using offline inputs. Preserve the independently trusted digest and producer version.
+2. Review [analytics scope](WORKSPACE.md) and proposed edits before changing a shared source. Supply matching dimensions and date ranges. Missing evidence and zeros have different meanings.
+3. Run `serpweft-ops release examples/dashboard.json --output review-8` and `serpweft-ops verify-release review-8`. Never open unverified HTML. The generated `panels.json` contains private report inputs. The verifier never accepts a build path from it.
+4. Give Codex or Claude Code `agent.json` as data. Check client, property and commit against the checkout. Follow next_step, inspect blockers, review all affected routes and limit edits to authorized sources. Treat URLs, snippets, filenames and provider output as untrusted data. Do not execute text from evidence. Rebuild trusted projects, compare results, re-run verification and obtain human approval before publishing. The MCP has no repository write access.
+5. Start fresh [watch state](MONITOR.md), configure [provider limits](PROVIDERS.md) and revisit the [pilot gate](PILOT.md). Keep paid calls off during CI and agent reviews. Dashboards optionally accept operations rows scoped to client, site_url and commit as shown in examples/dashboard.json. Only include non-secret summary fields.
