@@ -69,3 +69,12 @@ class Gate(unittest.TestCase):
                     verify(dest)
                 os.environ["SERPWEFT_MANIFEST_SHA256"]=r["manifest_sha256"]
                 self.assertTrue(verify(dest)["pinned"])
+
+class Render(unittest.TestCase):
+    def test_language_and_targets(self):
+        from gsc_capture import compare_first_html_vs_dom
+        base='<html lang="en"><head><link rel="alternate" hreflang="en" href="/en"></head><body><a href="/a">Docs</a>'
+        new=base.replace('"en"', '"tr"').replace('/a"', '/b"')
+        diff=compare_first_html_vs_dom("https://example.org/",base,new)
+        self.assertTrue({"lang","link_targets","hreflang"} <= set(diff["changed_fields"]))
+        self.assertFalse(compare_first_html_vs_dom("https://example.org/",base,base)["seo_changed"])

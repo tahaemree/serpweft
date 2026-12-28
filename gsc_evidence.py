@@ -61,12 +61,13 @@ def devices(data):
         raise ValueError("Expected a commit and distinct routes")
     rows = {path: {"path": path, "missing": []} for path in paths}
     desktop = {}
+    delay = data.get("settle_ms", 2400)
     for device in ("desktop", "mobile"):
         parsed = {}
         for scripting in (False, True):
             mode = device + ("_rendered" if scripting else "_parsed")
             build, diag = capture_pages(origin, paths, device=device, scripting=scripting,
-                                        settle_ms=data.get("settle_ms", 0) if scripting else 0)
+                                        settle_ms=delay if scripting else 0)
             records = {p["path"]: p for p in diag["pages"]}
             for path, row in rows.items():
                 record = records.get(path, {})
@@ -81,6 +82,11 @@ def devices(data):
                 if not scripting:
                     parsed[path] = body
                     continue
+                timing = record.get("timing", {}).get("early_vs_late", {})
+                row[device+"_settling"] = (
+                    "stable" if timing.get("seo_changed") is False else
+                    "changed" if timing.get("seo_changed") else "unmeasured")
+                row[device+"_late_fields"] = timing.get("changed_fields", [])
                 if path in parsed:
                     row[device+"_script"] = compare_first_html_vs_dom(
                         origin+path, parsed[path], body)
@@ -91,7 +97,10 @@ def devices(data):
                 elif path in desktop:
                     row["device_diff"] = compare_first_html_vs_dom(origin+path, desktop[path], body)
     return dict(commit=data["commit"], origin=origin, pages=list(rows.values()),
-                blocking=sum(bool(r["missing"]) for r in rows.values()))
+                settle_ms=delay,
+                blocking=sum(bool(r["missing"]) or any(
+                    r.get(d+"_settling") != "stable" for d in ("desktop","mobile"))
+                    for r in rows.values()))
 
 def inventory(data):
     """Resume a local, immutable build scan without retaining raw markup."""

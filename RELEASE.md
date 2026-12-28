@@ -1,3 +1,3 @@
-## Freeze experiment groups and verify CI provenance
+## Compare language, link targets and late DOM changes
 
-Register clusters inside the study. Pre-trend screening now includes exactly ten percentage points. Strict CI can require both a commit and independent evidence.
+Devices now samples the rendered DOM twice by default. Inspect late fields and cross-device differences separately. Unmeasured or changing results require review.

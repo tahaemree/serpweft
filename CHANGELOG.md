@@ -1,3 +1,9 @@
+# SerpWeft 10.1.0
+
+## Compare language, link targets and late DOM changes
+
+Devices now samples the rendered DOM twice by default. Inspect late fields and cross-device differences separately. Unmeasured or changing results require review.
+
 # SerpWeft 10.0.3
 
 ## Freeze experiment groups and verify CI provenance
