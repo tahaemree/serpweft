@@ -186,6 +186,46 @@ ENDPOINTS = {
 }
 
 
+def _reserve(plan):
+    import sqlite3
+    from contextlib import closing
+    from pathlib import Path
+
+    path = Path(os.getenv("SERPWEFT_LEDGER",""))
+    if not path.is_absolute() or path.is_symlink() or path.resolve().is_relative_to(Path.cwd().resolve()):
+        raise ValueError("Use an absolute private ledger outside the working directory")
+    daily = int(os.environ["SERPWEFT_DAILY_CENTS"])
+    monthly = int(os.environ["SERPWEFT_MONTHLY_CENTS"])
+    token = os.getenv("SERPWEFT_APPROVE","")
+    expires, nonce, signature = (token.split(".")+["",""])[:3]
+    if not expires.isdecimal() or not re.fullmatch("[0-9a-f]{32}",nonce) or token != _approval(plan,expires,nonce):
+        raise ValueError("Approve this exact request")
+    cost = plan["estimated_cents"]
+    try:
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            now = datetime.now(timezone.utc)
+            if not 0 < int(expires)-now.timestamp() <= 600:
+                raise ValueError("Approval expired")
+            db.execute("CREATE TABLE IF NOT EXISTS reservations(id TEXT PRIMARY KEY, day TEXT, cents INTEGER)")
+            day = now.date().isoformat()
+            used_day, used_month = db.execute(
+                "SELECT coalesce(sum(case when day=? then cents end),0),coalesce(sum(cents),0) FROM reservations WHERE day LIKE ?",
+                (day,day[:7]+"%")).fetchone()
+            if used_day+cost > daily or used_month+cost > monthly:
+                raise ValueError("Provider budget exceeded")
+            db.execute("INSERT INTO reservations VALUES(?,?,?)",(signature,day,cost))
+            return dict(reserved_cents=cost, daily_remaining=daily-used_day-cost,
+                        monthly_remaining=monthly-used_month-cost)
+    except sqlite3.Error:
+        raise ValueError("Approval consumed or ledger unavailable") from None
+
+
+def _approval(plan, expires, nonce):
+    payload = json.dumps([plan,expires,nonce],sort_keys=True).encode()
+    return ".".join([expires,nonce,hashlib.sha256(payload).hexdigest()])
+
+
 def provider(data):
     from datetime import date
     from urllib.parse import urlencode
@@ -241,14 +281,16 @@ def provider(data):
         location_code=location if name == "dataforseo" else None,
         language=language if name == "dataforseo" else None,
     )
-    digest = hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
     if data.get("execute") is not True:
-        return dict(plan, approval=digest, requests=0)
-    if os.getenv("SERPWEFT_APPROVE") != digest:
+        import secrets
+        expires = str(int(datetime.now(timezone.utc).timestamp())+600)
+        return dict(plan, approval=_approval(plan,expires,secrets.token_hex(16)), requests=0)
+    if not os.getenv("SERPWEFT_APPROVE"):
         raise ValueError("Approve this exact request")
     key = os.environ["SERPWEFT_" + name.upper() + "_KEY"]
     if not key or not key.isascii() or not key.isprintable():
         raise ValueError("Invalid credential")
+    reservation = _reserve(plan)
     params, headers, body = {}, {}, None
     if name == "ahrefs":
         params = dict(target=host, date=day, output="json")
@@ -299,6 +341,7 @@ def provider(data):
         return dict(
             plan,
             requests=1,
+            budget=reservation,
             fetched_at=datetime.now(timezone.utc).isoformat(),
             result=result,
         )

@@ -94,6 +94,10 @@ class Providers(unittest.TestCase):
         from unittest.mock import patch
         import os
 
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
         for name, endpoint in ENDPOINTS.items():
             data = dict(
                 provider=name,
@@ -117,6 +121,9 @@ class Providers(unittest.TestCase):
                     os.environ,
                     {
                         "SERPWEFT_APPROVE": digest,
+                        "SERPWEFT_LEDGER": str(Path(tmp.name)/"ledger.db"),
+                        "SERPWEFT_DAILY_CENTS":"100",
+                        "SERPWEFT_MONTHLY_CENTS":"100",
                         "SERPWEFT_" + name.upper() + "_KEY": "PRIVATE",
                     },
                 ):
