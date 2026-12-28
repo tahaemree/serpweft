@@ -70,20 +70,81 @@ class Bundle(unittest.TestCase):
             with self.assertRaises(ValueError):
                 strict_json(raw)
 
+
 class Incremental(unittest.TestCase):
     def test_no_read(self):
-        from gsc_verify import ParseCache,scan
+        from gsc_verify import ParseCache, scan
         from pathlib import Path
         from tempfile import TemporaryDirectory
+
         with TemporaryDirectory() as tmp:
-            root=Path(tmp)
-            page=root/"index.html"
+            root = Path(tmp)
+            page = root / "index.html"
             page.write_text("<title>Example</title>")
-            cache=ParseCache(root/"cache",True)
-            first=scan(root,URL,cache=cache)
+            cache = ParseCache(root / "cache", True)
+            first = scan(root, URL, cache=cache)
             cache.save()
-            second=ParseCache(root/"cache",True)
-            with patch.object(Path,"read_bytes",side_effect=AssertionError):
-                self.assertEqual(scan(root,URL,cache=second),first)
+            second = ParseCache(root / "cache", True)
+            with patch.object(Path, "read_bytes", side_effect=AssertionError):
+                self.assertEqual(scan(root, URL, cache=second), first)
             page.write_text("<meta name=robots content=noindex>")
-            self.assertIn("noindex",scan(root,URL,cache=second)["index.html"])
+            self.assertIn("noindex", scan(root, URL, cache=second)["index.html"])
+
+
+class Monitor(unittest.TestCase):
+    def test_redirect(self):
+        row = dict(
+            url=URL,
+            max_redirects=1,
+            expected_final=URL + "x",
+            canonical=None,
+            indexable=True,
+        )
+        with patch(
+            "gsc_live.request",
+            side_effect=[
+                (301, {"Location": "/x"}, ""),
+                (200, Message(), "<title>ok</title>"),
+            ],
+        ):
+            self.assertEqual(observe(row), [])
+        with patch(
+            "gsc_live.request",
+            return_value=(301, {"Location": "https://other.example/"}, ""),
+        ) as get:
+            self.assertEqual(observe(row), ["redirect_out_of_scope"])
+            self.assertEqual(get.call_count, 1)
+
+    def test_plan(self):
+        import tempfile
+        from pathlib import Path
+        from gsc_live import watch_plan, notify_counts
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(
+                "os.environ",
+                SERPWEFT_WATCH_HOSTS="example.org",
+                SERPWEFT_WEBHOOK="https://hooks.slack.com/services/example",
+                SERPWEFT_NOTIFY="slack",
+            ),
+        ):
+            p = Path(tmp) / "s.xml"
+            p.write_text(
+                "<urlset>"
+                + "".join(f"<url><loc>{URL}{i}</loc></url>" for i in range(21))
+                + "</urlset>"
+            )
+            plan = watch_plan(
+                dict(
+                    sitemap=p,
+                    clicks={URL + "9": 40},
+                    commit="a" * 40,
+                    published_at="2026-01-01T00:00Z",
+                )
+            )
+            self.assertEqual(plan["batches"][0]["pages"][0]["url"], URL + "9")
+            self.assertEqual(len(plan["batches"]), 2)
+            with patch("gsc_live.request", return_value=(200, {}, "")) as post:
+                notify_counts(dict(new_alerts=["private"], resolved=[]))
+                self.assertNotIn("private", str(post.call_args))

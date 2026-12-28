@@ -29,3 +29,9 @@ The helper supplies `previous` from the last result. On GitHub Actions use a tru
 ## Persistent watch in 8
 
 Archive old state. Use the single-writer helper with the same file for subsequent runs. Set `checkpoints` per release or page to an ordered subset of [5,15,60,1440,10080,20160,40320] minutes. Defaults are [15,1440]. Poll every five minutes for retries. The latest due checkpoint supersedes older missed observations. Unobserved, 429 and 5xx responses get at most two retries with five and fifteen minute delays. Inspect states for each page. The budget caps requests per invocation. Each page can consume up to three observations per checkpoint. No scheduler is installed automatically.
+
+## Prioritized monitoring
+
+Run `serpweft-ops watch-plan input.json` with sitemap (local urlset path), commit, published_at and optional clicks keyed by URL. Set SERPWEFT_WATCH_HOSTS first. Save each batches entry as a separate watch configuration. Review the self-canonical, indexable defaults. Use one state file per batch. The last 100 observations are retained. Set max_redirects on a page to 1–3 and expected_final to the exact final same-host URL. Budget for every hop. No paid APIs are called.
+
+Only the scheduled helper sends count summaries when explicitly configured. Set SERPWEFT_NOTIFY to slack or discord with SERPWEFT_WEBHOOK in a trusted environment, or email with SERPWEFT_MAIL_FROM, SERPWEFT_MAIL_TO, SERPWEFT_SMTP_HOST, SERPWEFT_SMTP_USER and SERPWEFT_SMTP_PASSWORD for TLS on port 465. No destinations are configured by default. Failed delivery leaves the checkpoint uncommitted. Use a single writer. To assess JavaScript, compare loopback capture artifacts per device separately.

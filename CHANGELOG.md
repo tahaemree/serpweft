@@ -1,3 +1,9 @@
+# SerpWeft 8.4.0
+
+## Schedule traffic-ranked watch batches and retain alert history
+
+Generate watch batches with serpweft-ops watch-plan from a local sitemap. Track bounded same-host redirects, keep incident history and opt in to count-only notifications. See [monitoring](MONITOR.md).
+
 # SerpWeft 8.3.0
 
 ## Flag topic drift without blocking deliberate rewrites
