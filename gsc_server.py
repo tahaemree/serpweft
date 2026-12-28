@@ -3334,7 +3334,8 @@ def _project_data(setting, default):
     if not path:
         return default
     with open(path, encoding="utf-8-sig") as stream:
-        data = json.load(stream)
+        from gsc_release import strict_json
+        data = strict_json(stream.read())
     if not isinstance(data, type(default)):
         raise ValueError("Invalid local SEO data")
     return data

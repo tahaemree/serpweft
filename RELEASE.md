@@ -1,3 +1,3 @@
-## Unify HTTP evidence and follow the observed redirect graph
+## Keep URL and severity in repair evidence
 
-Crawl now interprets robots and Link headers like watch. Redirect loops and links ending at 404 or 410 are resolved across already queued URLs.
+Repair checks now distinguish moved, duplicated and escalated findings. See WORKSPACE.md for the expanded identity fields. MCP project data rejects ambiguous JSON.

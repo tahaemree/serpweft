@@ -128,6 +128,19 @@ def _parse_routes(raw, client, site, commit, focus_page, focus_file):
     if not raw:
         return {"by_url": {}, "sources": {}, "unknown": []}
     _check_scope(raw, client, site, commit, allow_commit=True)
+    shared = raw.get("shared_templates", {})
+    if not isinstance(shared, dict):
+        raise ValueError("Invalid template map")
+    for path, group in shared.items():
+        _check_path(path)
+        if not isinstance(group, dict) or not isinstance(group.get("affected_urls"), list):
+            raise ValueError("Invalid template scope")
+        for url in group["affected_urls"]:
+            _check_page(site, url)
+        count = len(set(group["affected_urls"]))
+        if count != len(group["affected_urls"]) or group.get("affected_count", count) != count:
+            raise ValueError("Inconsistent template coverage")
+    raw = {k:v for k,v in raw.items() if k != "shared_templates"}
     if "framework" in raw and "routes" in raw:
         raw = {key: raw[key] for key in ("by_url", "sources", "unknown")}
     _check_keys(raw, {"by_url", "sources", "unknown", "client", "site_url", "commit"})
@@ -144,7 +157,7 @@ def _parse_routes(raw, client, site, commit, focus_page, focus_file):
         _check_page(site, url)
     if focus_page in by_url and focus_file in sources and by_url[focus_page] != sources[focus_file]:
         raise ValueError("Route map disagrees with review focus file")
-    return {"by_url": dict(by_url), "sources": dict(sources), "unknown": sorted(set(unknown))}
+    return {"shared_templates": shared, "by_url": dict(by_url), "sources": dict(sources), "unknown": sorted(set(unknown))}
 
 
 def _parse_traffic(raw, client, site, commit):
@@ -556,7 +569,7 @@ def workspace(data):
             mapped_sources.add(src)
             scope[src].add(url)
             affected.add(url)
-    for src, group in (data.get("routes") or {}).get("shared_templates",{}).items():
+    for src, group in routes.get("shared_templates",{}).items():
         if src in selected:
             for url in group["affected_urls"]:
                 _check_page(site,url)
@@ -647,6 +660,14 @@ def workspace(data):
     if not isinstance(required, list) or any(x not in ("routes","traffic","business","performance","experiments","devices") for x in required):
         raise ValueError("Unknown evidence requirement")
     device_checks = {}
+
+    def device_for(target):
+        parts = urlsplit(target)
+        origin = urlsplit(page)
+        if (parts.scheme, parts.netloc) != (origin.scheme, origin.netloc) or parts.query or parts.fragment:
+            return None
+        return device_checks.get(parts.path or "/")
+
     if "devices" in data or "devices" in required:
         proof = data.get("devices", {"pages":[], "commit":commit})
         if proof["commit"] != commit:
@@ -673,9 +694,7 @@ def workspace(data):
                 fields = [*fields,"settling_unconfirmed"]
             device_checks[row["path"]] = dict(complete=complete, fields=fields)
         for target in sorted({page, *affected}):
-            parts = urlsplit(target)
-            result = device_checks.get(parts.path or "/", {})
-            if (not result.get("complete") or parts.netloc != urlsplit(page).netloc or parts.query):
+            if not (device_for(target) or {}).get("complete"):
                 gaps.append("devices_incomplete")
                 break
         if any(x["fields"] for x in device_checks.values()):
@@ -818,7 +837,7 @@ def workspace(data):
                 "source": src,
                 "source_line": source_lines.get(src),
                 "build_lines": sorted(built_lines.get(url, ()))[:10],
-                "devices": device_checks.get(urlsplit(url).path or "/"),
+                "devices": device_for(url),
                 "sibling_count": sib_n,
                 "error_codes": errs[:10],
                 "warning_codes": warns[:10],
@@ -970,21 +989,27 @@ def repair_check(data):
                        and n["devices"] and n["devices"]["complete"] for n in new["tasks"]):
                 reasons.add("sibling_not_checked")
     def findings(item):
-        return {(r.get("file") or "",r["code"]) for r in item["review"]["regressions"]}
+        from collections import Counter
+        counts = Counter()
+        focus = item["review"]["focus"]
+        for r in item["review"]["regressions"]:
+            file = r.get("file") or ""
+            url = r.get("url") or (focus["url"] if file == focus["file"] else "")
+            key = (file, r["code"], url, r["level"])
+            counts[key] += 1
+        return {(*key, n) for key, count in counts.items() for n in range(1, count+1)}
     initial, final = findings(before), findings(after)
     if before["review"]["focus"] != after["review"]["focus"]:
         reasons.add("focus_changed")
     if before["review"].get("profile") != after["review"].get("profile"):
         reasons.add("profile_changed")
-    for file, _ in initial-final:
+    for file, _, resolved_url, _, _ in initial-final:
         previous = before.get("routes", {}).get("sources", {}).get(file)
         current = after.get("routes", {}).get("sources", {}).get(file)
         if not previous or previous != current or current not in changed:
             reasons.add("unverified_source")
         elif not any(t["source"] == current and t["devices"] and t["devices"]["complete"]
-                     and (t["page"] == before["page"] if file == before["review"]["focus"]["file"]
-                          else any(r.get("url") == t["page"] and r.get("file") == file
-                                   for r in before["review"]["regressions"]))
+                     and t["page"] == resolved_url
                      for t in new["tasks"]):
             reasons.add("unverified_page")
     if final-initial:
