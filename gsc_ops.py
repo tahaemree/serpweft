@@ -658,9 +658,11 @@ def run_outcomes(data):
     return business_outcomes(data)
 
 
+from gsc_competition import reconcile
 from gsc_evidence import page_summary, devices, inventory
 
 COMMANDS = {
+    "reconcile": reconcile,
     "inventory": inventory,
     "devices": devices,
     "page-summary": page_summary,

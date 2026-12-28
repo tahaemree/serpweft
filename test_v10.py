@@ -102,3 +102,19 @@ class Repair(unittest.TestCase):
                 os.environ["SERPWEFT_SIGNATURE"]="00"*64
                 with self.assertRaises(ValueError):
                     verify(path)
+
+class Reconcile(unittest.TestCase):
+    def test_join(self):
+        import json
+        from pathlib import Path
+        from gsc_competition import reconcile
+        data=json.loads(Path("examples/reconcile.json").read_bytes())
+        row=reconcile(data)["pages"][0]
+        self.assertEqual(row["disagreements"],["kahve"])
+        self.assertEqual(row["status"],"review")
+        for key,value in [("device","desktop"),("country","uk"),("authorized",False),("as_of","2026-04-21")]:
+            old=data["exports"][1][key]
+            data["exports"][1][key]=value
+            with self.assertRaises(ValueError):
+                reconcile(data)
+            data["exports"][1][key]=old
