@@ -1,5 +1,3 @@
-## Suggest comparable control pages before registration
+## Normalize provider observations with provenance
 
-Run serpweft-ops match examples/match.json before registering an experiment. Match four aligned weeks within device, country and brand segments. Review exclusions and power before proceeding.
-
-Action examples and CI now pin the reviewed v2.3.0 commit.
+Provider results include a versioned observations envelope, explicit scope and optional reported cost. Reprocess saved outputs offline with serpweft-ops normalize FILE. Missing metrics remain unknown. See [providers](PROVIDERS.md).
