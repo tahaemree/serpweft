@@ -783,9 +783,9 @@ def main(argv=None):
             if args.operation == "release" and (report["blocking"] or report["decision"] in ("rejected","hold")):
                 raise SystemExit(1)
             return
-        report = COMMANDS[args.operation](
-            json.loads(args.input.read_text(encoding="utf-8-sig"))
-        )
+        from gsc_release import strict_json
+        loader = strict_json if args.operation in ("repair-check", "provider-check", "geo-track") else json.loads
+        report = COMMANDS[args.operation](loader(args.input.read_text(encoding="utf-8-sig")))
         if args.output:
             import os
 

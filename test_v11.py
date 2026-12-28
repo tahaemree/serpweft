@@ -204,3 +204,17 @@ class Starter(unittest.TestCase):
             (path/"index.html").write_text("keep")
             self.assertEqual(subprocess.run(cmd,capture_output=True).returncode,2)
             self.assertEqual((path/"index.html").read_text(),"keep")
+
+class ReleaseCandidate(unittest.TestCase):
+    def test_repair(self):
+        from gsc_workspace import repair_check
+        data=json.loads(Path("examples/repair-check.json").read_text())
+        check=repair_check(data)
+        self.assertEqual(check["reasons"],[])
+        self.assertEqual(check["next_step"],"human_review")
+        self.assertFalse(check["auto_publish"])
+        data["after"]["review"]["profile"]="balanced"
+        self.assertIn("profile_changed",repair_check(data)["reasons"])
+        data["before"]["review"]["regressions"].append(
+            dict(level="warning",file="other.html",code="long_title",url="https://example.org/other"))
+        self.assertIn("unverified_source",repair_check(data)["reasons"])

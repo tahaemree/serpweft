@@ -952,6 +952,8 @@ def repair_check(data):
     reasons = set(new["publish"]["blockers"])
     if any(p["agent_decision"]["next_step"]=="stop" for p in (old,new)):
         reasons.add("decision_stop")
+    if not isinstance(data["authorized_sources"], list):
+        raise ValueError("Expected an explicit source list")
     allowed = set(data["authorized_sources"])
     for path in allowed:
         _check_path(path)
@@ -970,6 +972,21 @@ def repair_check(data):
     def findings(item):
         return {(r.get("file") or "",r["code"]) for r in item["review"]["regressions"]}
     initial, final = findings(before), findings(after)
+    if before["review"]["focus"] != after["review"]["focus"]:
+        reasons.add("focus_changed")
+    if before["review"].get("profile") != after["review"].get("profile"):
+        reasons.add("profile_changed")
+    for file, _ in initial-final:
+        previous = before.get("routes", {}).get("sources", {}).get(file)
+        current = after.get("routes", {}).get("sources", {}).get(file)
+        if not previous or previous != current or current not in changed:
+            reasons.add("unverified_source")
+        elif not any(t["source"] == current and t["devices"] and t["devices"]["complete"]
+                     and (t["page"] == before["page"] if file == before["review"]["focus"]["file"]
+                          else any(r.get("url") == t["page"] and r.get("file") == file
+                                   for r in before["review"]["regressions"]))
+                     for t in new["tasks"]):
+            reasons.add("unverified_page")
     if final-initial:
         reasons.add("new_regression")
     if not initial-final:
