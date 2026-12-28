@@ -699,7 +699,7 @@ def run_outcomes(data):
     return business_outcomes(data)
 
 
-from gsc_live import incident_history, crawl, provider_check
+from gsc_live import incident_history, crawl, provider_check, pulse
 from gsc_visibility import geo_history, geo_track
 from gsc_verify import content_map
 from gsc_competition import reconcile
@@ -708,6 +708,7 @@ from gsc_evidence import page_summary, devices, inventory
 from gsc_competition import provider_matrix
 
 COMMANDS = {
+    "pulse": pulse,
     "provider-matrix": provider_matrix,
     "geo-track": geo_track,
     "provider-check": provider_check,
@@ -790,7 +791,7 @@ def main(argv=None):
                 raise SystemExit(1)
             return
         from gsc_release import strict_json
-        loader = strict_json if args.operation in ("repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
+        loader = strict_json if args.operation in ("pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
         data = loader(args.input.read_text(encoding="utf-8-sig"))
         if args.append:
             from gsc_visibility import geo_import
@@ -817,7 +818,9 @@ def main(argv=None):
         RecursionError,
     ):
         parser.error("Check private input format and required fields.")
-    if args.operation == "watch" and report["new_alerts"]:
+    if args.operation == "pulse" and (report["deferred_until"] or report["blocked"]):
+        raise SystemExit(1)
+    if args.operation in ("watch","pulse") and report["new_alerts"]:
         raise SystemExit(1)
     if args.operation in ("review", "performance", "devices", "repair-check", "provider-check", "provider-matrix", "geo-track") and report["blocking"]:
         raise SystemExit(1)

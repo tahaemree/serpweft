@@ -1,3 +1,3 @@
-## Keep provider history and per-user spending separate
+## Resume scheduled monitoring and deduplicate incidents
 
-Compare authorized provider snapshots using provider-matrix. Rich keyword dimensions survive normalization. User budgets share the global reservation transaction.
+The pulse command persists scheduling and events in SQLite. Conditional requests reuse ETags. Host backoff respects Retry-After. See MONITOR.md for scheduler setup.
