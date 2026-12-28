@@ -450,6 +450,30 @@ def _read_dom_html(page: object, max_html_bytes: int) -> tuple[str | None, str |
     dom = page.content()
     if not isinstance(dom, str):
         return None, "navigation_error"
+    # Serialize only open shadow anchors, never execute or modify the original DOM.
+    if callable(getattr(page, "evaluate", None)):
+        anchors = page.evaluate("""limit => {
+            const queue = [document], links = [];
+            let size = 0;
+            for (const root of queue) {
+                for (const el of root.querySelectorAll("*")) {
+                    if (el.shadowRoot) queue.push(el.shadowRoot);
+                    if (root === document || !el.matches("a[href]")) continue;
+                    const a = document.createElement("a");
+                    a.href = el.href;
+                    a.rel = el.rel;
+                    a.textContent = el.textContent;
+                    const html = a.outerHTML;
+                    if ((size += html.length) > limit) return false;
+                    links.push(html);
+                }
+            }
+            return links.join("");
+        }""", max_html_bytes)
+        if anchors is False:
+            return None, "html_too_large"
+        if isinstance(anchors, str):
+            dom += anchors
     if len(dom.encode("utf-8")) > max_html_bytes:
         return None, "html_too_large"
     if "\x00" in dom:
@@ -1058,6 +1082,9 @@ def capture_pages(
                       "--disable-background-networking"],
             )
             context = browser.new_context(
+                **({"user_agent": "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 "
+                                  "Chrome/" + str(getattr(browser,"version","120.0")) + " Mobile Safari/537.36"}
+                   if profile["is_mobile"] else {}),
                 viewport=dict(profile["viewport"]),  # type: ignore[arg-type]
                 is_mobile=bool(profile["is_mobile"]),
                 has_touch=bool(profile["has_touch"]),

@@ -1,3 +1,9 @@
+# SerpWeft 11.3.0
+
+## Inspect mobile links and international routes
+
+Capture open shadow links with a bound on size, use a mobile user agent, check language and region codes and flag relative hreflang targets.
+
 # SerpWeft 11.2.0
 
 ## Review exact Git snapshots in one command

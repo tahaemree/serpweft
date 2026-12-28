@@ -83,6 +83,9 @@ def _http_evidence(report, headers):
     for value in headers.get_all("Link", []):
         codes.update(header_links(value, report["metadata"], seen))
     codes.update(deadlines(robots))
+    for key, value in seen.items():
+        if key.startswith("lang:"):
+            report["metadata"]["alternates"].setdefault(key[5:], value)
     if _header_noindex(robots):
         codes.add("noindex")
     canonical = report["metadata"]["resolved_canonical"] or seen.get("canonical")
