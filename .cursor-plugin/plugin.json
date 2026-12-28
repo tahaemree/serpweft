@@ -1,7 +1,7 @@
 {
   "name": "serpweft",
   "displayName": "SerpWeft",
-  "version": "11.0.3",
+  "version": "11.1.0",
   "description": "Read-only Search Console reporting for explicitly permitted properties. Requires serpweft on PATH.",
   "author": {
     "name": "tahaemree"

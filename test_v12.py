@@ -88,3 +88,22 @@ class Scope(unittest.TestCase):
             d["domain"],d["competitors"][0]["domain"] = a,b
             with self.assertRaises(ValueError):
                 geo_track(d)
+
+class Geo(unittest.TestCase):
+    def test_month(self):
+        from gsc_visibility import geo_track, geo_import
+        p = example("geo-track")
+        p["schedule"] = [dict(x,prompt_id=str(i)) for x in p["schedule"] for i in range(25)]
+        p["dates"] = [f"2026-01-{i:02}" for i in range(1,31)]
+        p["observations"] = [dict(x,date=day,citations=[],mentions=[],sentiment="neutral",cost_microusd=5)
+                             for x in p["schedule"] for day in p["dates"]]
+        report = geo_track(p)
+        self.assertEqual((report["expected"],report["missing"]), (3000,0))
+        self.assertEqual(sum(day["cost_microusd"] for day in report["daily"]),15000)
+        d = example("geo-track")
+        row = dict(d["observations"][0], date="2026-01-04")
+        batch = dict(d,observations=[row])
+        merged = geo_import(d,[batch,batch])
+        self.assertEqual(geo_track(merged)["missing"], 7)
+        with self.assertRaises(ValueError):
+            geo_import(merged,[dict(batch,observations=[dict(row,mentions=["other"])])])

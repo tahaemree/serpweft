@@ -753,7 +753,10 @@ def main(argv=None):
     parser.add_argument(
         "--output", type=Path, help="New private HTML file or release folder"
     )
+    parser.add_argument("--append", type=Path, action="append", help="Authorized daily GEO export")
     args = parser.parse_args(argv)
+    if args.append and (args.operation != "geo-track" or not args.output):
+        parser.error("Use geo-track PANEL --append EXPORT --output NEW_PANEL")
     if args.operation == "doctor":
         import sys
         from importlib.util import find_spec
@@ -767,7 +770,7 @@ def main(argv=None):
         return
     if not args.input:
         parser.error("Supply an input file")
-    if bool(args.output) != (args.operation in ("dashboard", "release")):
+    if bool(args.output) != (args.operation in ("dashboard", "release") or bool(args.append)):
         parser.error("Supply --output only for dashboard and release")
     try:
         if args.operation in ("release", "verify-release"):
@@ -785,7 +788,13 @@ def main(argv=None):
             return
         from gsc_release import strict_json
         loader = strict_json if args.operation in ("repair-check", "provider-check", "geo-track") else json.loads
-        report = COMMANDS[args.operation](loader(args.input.read_text(encoding="utf-8-sig")))
+        data = loader(args.input.read_text(encoding="utf-8-sig"))
+        if args.append:
+            from gsc_visibility import geo_import
+            batches = (strict_json(path.read_bytes()) for path in args.append)
+            report = json.dumps(geo_import(data, batches), allow_nan=False)
+        else:
+            report = COMMANDS[args.operation](data)
         if args.output:
             import os
 

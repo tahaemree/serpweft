@@ -65,9 +65,9 @@ def _opt_count(raw, key):
     return val
 
 
-def _list(items, label):
-    if not isinstance(items, list) or len(items) > _MAX:
-        raise ValueError(f"{label} must be a list of up to {_MAX} items.")
+def _list(items, label, limit=_MAX):
+    if not isinstance(items, list) or len(items) > limit:
+        raise ValueError(f"{label} must be a list of up to {limit} items.")
     return items
 
 
@@ -537,7 +537,7 @@ def geo(data):
     if periods[0]>=periods[1]:
         raise ValueError("Choose consecutive observation dates in order")
     cohorts={}
-    for row in _list(data["observations"],"observations"):
+    for row in _list(data["observations"],"observations", 500000):
         key=tuple(_text(row[k]).casefold() for k in ("source","model","locale","device"))
         day=_date(row["date"])
         prompt=_text(row["prompt_id"])
@@ -592,7 +592,7 @@ def geo_history(data):
         raise ValueError("Expected 2..366 ordered observation dates")
     waves = {day: [] for day in dates}
     series = defaultdict(dict)
-    for row in _list(data["observations"],"observations"):
+    for row in _list(data["observations"],"observations", 500000):
         key = tuple(_text(row[k]).casefold() for k in ("source","model","locale","device"))
         identity = (*key, _text(row["prompt_id"]))
         day = row["date"]
@@ -653,5 +653,48 @@ def geo_track(data):
         domains.add(domain)
         comparison = geo_history(dict(data, domain=domain, brand=rival["brand"]))
         history["competitors"].append(dict(domain=domain, windows=comparison["windows"]))
+    from collections import Counter
+    daily = {}
+    for row in data["observations"]:
+        k = (row["date"], *key(row)[:4])
+        counts = daily.setdefault(k, Counter())
+        counts["samples"] += 1
+        label = row.get("sentiment", "unknown")
+        if label not in ("positive", "negative", "neutral", "unknown"):
+            raise ValueError("Unknown annotation")
+        counts[label] += 1
+        cost = row.get("cost_microusd")
+        if cost is not None:
+            if not _is_count(cost):
+                raise ValueError("Invalid cost")
+            counts["priced"] += 1
+            counts["cost_microusd"] += cost
+    history["daily"] = [dict(zip(("date", *fields[:4]), k), **v) for k,v in sorted(daily.items())]
     history["blocking"] = int(bool(history["missing"]))
     return history
+
+def geo_import(panel, batches):
+    """Merge authorized daily deltas without overwriting earlier evidence."""
+    index = {}
+    dates = set(panel["dates"])
+    from itertools import chain
+    for batch in chain([panel], batches):
+        if (batch.get("authorized") is not True or batch["domain"] != panel["domain"]
+                or batch["brand"] != panel["brand"]):
+            raise ValueError("Panel scope mismatch")
+        for row in _list(batch["observations"], "observations", 500000):
+            key = tuple(_text(row[k]) for k in ("date","source","model","locale","device","prompt_id"))
+            if key in index and index[key] != row:
+                raise ValueError("Conflicting observation")
+            index[key] = row
+            dates.add(key[0])
+            if len(index) > 500000 or len(dates)>366:
+                raise ValueError("Oversized import")
+    start, end = _date(min(dates)), _date(max(dates))
+    if (end-start).days >= 366:
+        raise ValueError("Use a rolling year")
+    merged = dict(panel, dates=[date.fromordinal(day) for day in range(start.toordinal(),end.toordinal()+1)],
+                  observations=list(index.values()))
+    merged["dates"] = [day.isoformat() for day in merged["dates"]]
+    geo_track(merged)
+    return merged
