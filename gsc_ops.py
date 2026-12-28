@@ -426,6 +426,8 @@ def evidence(report, commit, page):
            for k in ("routes", "status_observed", "render_observed")):
         raise ValueError("Invalid coverage")
     gaps = [k for k in ("status_observed","render_observed") if observed[k] < observed["routes"]]
+    if not observed["routes"] or report.get("after_pages",observed["routes"]) != observed["routes"]:
+        gaps.append("route_count")
     return dict(commit=commit, review_sha256=hashlib.sha256(raw).hexdigest(),
                 blocking=report["blocking"], page_codes=codes[:20], incomplete=gaps)
 

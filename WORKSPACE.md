@@ -62,3 +62,5 @@ Optional `required_evidence` is an array of source names. For example `["routes"
 ### Before editing a shared layout
 
 Pass `"changed_files":["src/guides/template.tsx"]` with the example workspace, or use trusted relative paths from your diff and the `frameworks` route report for your revision. Check `change_impact.sample` (up to 12 routes by historical clicks), `unmapped_files`, unweighted pages and key-event coverage. Affected counts describe the supplied map, not every route in production. Historical clicks and events are not predicted losses. Keep this JSON private. Rebuild, run the same baseline comparison and use the scoped rollback instructions if deployment diverges.
+
+For a required section, include the focus URL (or its exact build file for traffic). A nonempty export for a different page is insufficient. Zero is a valid observation. Route counts must be positive and match after_pages when supplied. A manual approval cannot clear these blockers.
