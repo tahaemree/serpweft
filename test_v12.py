@@ -71,3 +71,20 @@ class Repairs(unittest.TestCase):
             file.write_text('{"x":1,"x":2}')
             with patch.dict(os.environ, SERPWEFT_GRAPH=str(file)), self.assertRaises(ValueError):
                 _project_data("SERPWEFT_GRAPH", {})
+
+class Scope(unittest.TestCase):
+    def test_provider(self):
+        from gsc_live import provider_check, ENDPOINTS
+        d = example("provider-check")
+        r = d["responses"][0]
+        d["responses"] = [dict(r, target=None), dict(r, result={"domain_rating":{"domain_rating":150}}),
+            dict(r,provider="pagespeed",endpoint=ENDPOINTS["pagespeed"],result={"categories":{"seo":{"score":2}}})]
+        self.assertEqual(provider_check(d)["blocking"], 3)
+
+    def test_exclusive(self):
+        from gsc_visibility import geo_track
+        d = example("geo-track")
+        for a, b in [("example.org", "sub.example.org"), ("sub.example.org","example.org")]:
+            d["domain"],d["competitors"][0]["domain"] = a,b
+            with self.assertRaises(ValueError):
+                geo_track(d)

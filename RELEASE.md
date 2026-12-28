@@ -1,3 +1,3 @@
-## Keep URL and severity in repair evidence
+## Reject invalid provider metrics and overlapping attribution
 
-Repair checks now distinguish moved, duplicated and escalated findings. See WORKSPACE.md for the expanded identity fields. MCP project data rejects ambiguous JSON.
+Missing target scopes and out-of-range values fail provider checks. GEO tracking rejects overlapping rival domains to avoid counting a citation twice.

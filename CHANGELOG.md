@@ -1,3 +1,9 @@
+# SerpWeft 11.0.3
+
+## Reject invalid provider metrics and overlapping attribution
+
+Missing target scopes and out-of-range values fail provider checks. GEO tracking rejects overlapping rival domains to avoid counting a citation twice.
+
 # SerpWeft 11.0.2
 
 ## Keep URL and severity in repair evidence

@@ -562,6 +562,14 @@ def normalize_provider(response):
     name = response["provider"]
     if name not in ENDPOINTS or response.get("endpoint") != ENDPOINTS[name]:
         raise ValueError("Unknown source")
+    target = response.get("target")
+    if not isinstance(target, str) or not target or not target.isprintable() or any(c.isspace() for c in target):
+        raise ValueError("Missing target")
+    scoped = urlsplit(target if "://" in target else "https://" + target)
+    if (not scoped.hostname or scoped.scheme != "https" or scoped.netloc != scoped.hostname
+            or not re.fullmatch(r"[a-z0-9.-]+", scoped.hostname) or scoped.query or scoped.fragment
+            or (name not in ("pagespeed", "crux") and scoped.path not in ("", "/"))):
+        raise ValueError("Invalid target")
     fetched = datetime.fromisoformat(response["fetched_at"])
     if fetched.tzinfo is None:
         raise ValueError("Missing observation timezone")
@@ -577,15 +585,21 @@ def normalize_provider(response):
         return type(v) in (int, float) and 0 <= v <= 1e18 and math.isfinite(v)
 
     def record(metric, value, unit, **dimensions):
-        if valid(value):
-            metrics.append(dict(metric=metric, value=value, unit=unit, **dimensions))
+        if value is None:
+            return
+        if (not valid(value) or (unit == "score" and value > 100)
+                or (unit == "fraction" and value > 1)
+                or (unit in ("count", "rank") and value != int(value))
+                or (unit == "rank" and value < 1)):
+            raise ValueError("Metric outside its domain")
+        metrics.append(dict(metric=metric, value=value, unit=unit, **dimensions))
 
     if name == "semrush":
         for item in result[:1000]:
             if (
                 isinstance(item.get("keyword"), str)
                 and isinstance(item.get("url"), str)
-                and item.get("position")
+                and item.get("position") is not None
             ):
                 record(
                     "organic_position",
