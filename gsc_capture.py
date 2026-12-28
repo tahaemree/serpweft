@@ -937,6 +937,7 @@ def capture_pages(
     screenshot_dir: Path | None = None,
     max_screenshot_bytes: int = DEFAULT_MAX_SCREENSHOT_BYTES,
     playwright_factory=None,
+    scripting: bool = True,
 ) -> tuple[dict[str, object], dict[str, object]]:
     """Capture same-origin loopback routes using optional Playwright in a fresh isolated context."""
     canonical_origin, origin_key = validate_origin(origin)
@@ -1060,7 +1061,7 @@ def capture_pages(
                 ignore_https_errors=False,
                 accept_downloads=False,
                 bypass_csp=False,
-                java_script_enabled=True,
+                java_script_enabled=scripting,
             )
             context.route("**/*", route_handler)
             if hasattr(context, "route_web_socket"):
