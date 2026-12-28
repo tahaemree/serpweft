@@ -1,3 +1,3 @@
-## Align live and offline indexing checks
+## Preserve pagination without exporting arbitrary query strings
 
-Live checks now evaluate HTTP canonical and language links alongside HTML. Scoped expiration dates accept RFC commas and trailing directives. Body metadata gets separate diagnostics.
+Link comparisons retain numeric page and bounded language tags. Set SERPWEFT_QUERY_KEYS=category,color only for public slug values. Graph variants remain separate from file reachability. Changing policy invalidates cached parses.
