@@ -1273,3 +1273,41 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+def business_outcomes(data):
+    """Secondary paired outcomes using the registered cohort and equal calendar windows."""
+    study=verify_study(data["study"])
+    windows=window_dates(study["deployed_on"],study["horizon_days"])
+    if (data["study_digest"]!=study["digest"] or data["windows"]!=windows or
+            any(data[k]!=study[k] for k in ("site_url","device","locale","commit"))
+            or data["channel"]!="Organic Search" or not re.fullmatch("[A-Z]{3}",data["currency"])
+            or data["complete"] is not True or data.get("overlap") is not False):
+        raise ValueError("Incompatible outcome scope")
+    pages=data["pages"]
+    allowed={url for pair in study["pairs"] for url in pair}
+    if not isinstance(pages,dict) or not set(pages)<=allowed:
+        raise ValueError("Invalid outcome page")
+    metrics={}
+    for metric in ("key_events","revenue_minor"):
+        deltas,placebos=[],[]
+        for left,right in study["pairs"]:
+            differences=[]
+            for period in ("pre1","pre2","post"):
+                values=[pages.get(url,{}).get(period,{}).get(metric) for url in (left,right)]
+                if any(x is not None and (type(x) is not int or abs(x)>10**15 or (metric=="key_events" and x<0)) for x in values):
+                    raise ValueError("Invalid outcome")
+                if None in values:
+                    break
+                differences.append(values[0]-values[1])
+            if len(differences)==3:
+                deltas.append(differences[2]-differences[1])
+                placebos.append(differences[1]-differences[0])
+        n=len(deltas)
+        enough=n==len(study["pairs"]) and n>=5
+        ci=list(_bootstrap_ci(deltas)) if enough else None
+        pre=list(_bootstrap_ci(placebos)) if enough else None
+        status=("insufficient_data" if not enough else "pretrend_warning" if _excludes_zero(*pre)
+                else "uncertain" if not _excludes_zero(*ci) else "review_increase" if ci[0]>0 else "review_decrease")
+        metrics[metric]=dict(status=status,pairs=n,missing=len(study["pairs"])-n,
+            mean_difference=statistics.mean(deltas) if n else None,bootstrap95=ci,placebo95=pre)
+    return dict(study_id=study["id"],currency=data["currency"],metrics=metrics,causal=False,secondary=True)

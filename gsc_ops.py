@@ -653,7 +653,13 @@ def run_geo(data):
     return geo(data)
 
 
+def run_outcomes(data):
+    from gsc_study import business_outcomes
+    return business_outcomes(data)
+
+
 COMMANDS = {
+    "outcomes":run_outcomes,
     "geo":run_geo,
     "watch-plan":run_watch_plan,
     "normalize": run_normalize,

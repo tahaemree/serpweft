@@ -50,3 +50,7 @@ Use `status` to read the prespecified metric. Use `decision` for automation. It 
 ### Comparable changes
 
 Set `GSC_EXPERIMENTS_DIR` to your private history and run `serpweft-ops lessons input.json` with `{"site_url":"sc-domain:example.org","page":"https://example.org/product/1","kind":"title","days":28}`. The MCP preview includes the same summary. At most 50 recent same-kind records on the same host and first path component are considered. A path is an approximation of a template. Rollbacks and same-page or template overlaps are excluded. Review click deltas separately from CTR uncertainty and site-relative percentage points. No model training or automatic edits.
+
+## Secondary business outcomes
+
+Run `serpweft-ops outcomes examples/outcomes.json`. Use final organic-search key event counts and revenue in integer minor units of one currency for the same property, device, locale, attribution definition, timezone, registered revision and date windows. Confirm no overlapping releases. For each pair, subtract the control from the treatment and compare post against pre2. A second comparison of pre2 against pre1 checks pre-trends. Five complete pairs and no missing observations are required for intervals. Interpret intervals as exploratory. Page dependence, exchange rates and attribution changes can bias results. Do not substitute these metrics for the preregistered primary outcome.

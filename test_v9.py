@@ -175,3 +175,17 @@ class Geo(unittest.TestCase):
         data["observations"].append(data["observations"][0])
         with self.assertRaises(ValueError):
             geo(data)
+
+class Outcomes(unittest.TestCase):
+    def test_windows(self):
+        import json
+        from pathlib import Path
+        from gsc_study import business_outcomes
+        data=json.loads((Path(__file__).parent/"examples/outcomes.json").read_text())
+        result=business_outcomes(data)
+        self.assertEqual(result["metrics"]["revenue_minor"]["mean_difference"],100)
+        data["pages"].popitem()
+        self.assertEqual(business_outcomes(data)["metrics"]["key_events"]["status"],"insufficient_data")
+        data["overlap"]=True
+        with self.assertRaises(ValueError):
+            business_outcomes(data)
