@@ -60,3 +60,22 @@ class Devices(unittest.TestCase):
             self.assertEqual(d["blocking"],1)
             self.assertIn("title",d["pages"][0]["device_diff"]["changed_fields"])
             self.assertEqual(len(d["pages"][1]["missing"]),4)
+
+class Inventory(unittest.TestCase):
+    def test_resume(self):
+        from gsc_evidence import inventory
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        with TemporaryDirectory() as folder:
+            root = Path(folder)/"dist"
+            root.mkdir()
+            for name in ("a.html","b.html"):
+                (root/name).write_text("<title>example</title>")
+            data = dict(root=root,state=root.parent/"state.db",base="https://example.org/",
+                        commit="c"*40,batch=1)
+            self.assertFalse(inventory(data)["complete"])
+            self.assertTrue(inventory(data)["complete"])
+            self.assertEqual(inventory(data)["batch"],[])
+            (root/"a.html").write_text("changed")
+            with self.assertRaises(ValueError):
+                inventory(data)

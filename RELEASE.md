@@ -1,3 +1,3 @@
-## Compare source, parsed and rendered pages across devices
+## Resume large local SEO inventories in bounded batches
 
-Run serpweft-ops devices with a trusted loopback origin, commit and paths. Four isolated captures compare desktop and mobile with scripting off and on. Missing observations return exit 1. See CAPTURE.md.
+Run serpweft-ops inventory on an immutable HTML build. A private SQLite checkpoint stores compact evidence per URL. Resume until complete and verify the build separately before release. See WORKSPACE.md.
