@@ -705,7 +705,10 @@ from gsc_verify import content_map
 from gsc_competition import reconcile
 from gsc_evidence import page_summary, devices, inventory
 
+from gsc_competition import provider_matrix
+
 COMMANDS = {
+    "provider-matrix": provider_matrix,
     "geo-track": geo_track,
     "provider-check": provider_check,
     "repair-check": run_repair_check,
@@ -787,7 +790,7 @@ def main(argv=None):
                 raise SystemExit(1)
             return
         from gsc_release import strict_json
-        loader = strict_json if args.operation in ("repair-check", "provider-check", "geo-track") else json.loads
+        loader = strict_json if args.operation in ("repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
         data = loader(args.input.read_text(encoding="utf-8-sig"))
         if args.append:
             from gsc_visibility import geo_import
@@ -816,7 +819,7 @@ def main(argv=None):
         parser.error("Check private input format and required fields.")
     if args.operation == "watch" and report["new_alerts"]:
         raise SystemExit(1)
-    if args.operation in ("review", "performance", "devices", "repair-check", "provider-check", "geo-track") and report["blocking"]:
+    if args.operation in ("review", "performance", "devices", "repair-check", "provider-check", "provider-matrix", "geo-track") and report["blocking"]:
         raise SystemExit(1)
 
 

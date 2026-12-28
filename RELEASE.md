@@ -1,3 +1,3 @@
-## Inspect mobile links and international routes
+## Keep provider history and per-user spending separate
 
-Capture open shadow links with a bound on size, use a mobile user agent, check language and region codes and flag relative hreflang targets.
+Compare authorized provider snapshots using provider-matrix. Rich keyword dimensions survive normalization. User budgets share the global reservation transaction.

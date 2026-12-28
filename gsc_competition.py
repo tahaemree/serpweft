@@ -695,3 +695,35 @@ def reconcile(data):
         page["disagreements"] = sorted(k for k,v in page["rankings"].items() if len(set(v.values())) > 1)
     return dict(host=host, as_of=scope[0], country=scope[1], device=scope[2],
                 providers=sorted(providers), pages=[pages[u] for u in sorted(pages)], requests=0)
+
+def provider_matrix(data):
+    """Separate scoped time series, never turn a domain score into a keyword rank."""
+    from datetime import datetime
+    from gsc_live import normalize_provider, provider_check
+    if data.get("authorized") is not True:
+        raise ValueError("Authorized exports required")
+    quality = provider_check(data)
+    if quality["blocking"]:
+        return dict(quality, series=[])
+    series = {}
+    for row in data["responses"]:
+        obs = normalize_provider(row)
+        scope = dict(obs["scope"])
+        as_of = scope.pop("as_of")
+        if as_of is not None:
+            date.fromisoformat(as_of)
+        for metric in obs["metrics"]:
+            key = (obs["provider"], *scope.values(), metric["metric"], metric.get("keyword"), metric.get("url"))
+            group = series.setdefault(key, dict(provider=obs["provider"], scope=scope,
+                                                metric=metric["metric"], unit=metric["unit"], points=[]))
+            group["points"].append(dict(metric, fetched_at=obs["fetched_at"], as_of=as_of))
+    for group in series.values():
+        points = group["points"]
+        points.sort(key=lambda p: datetime.fromisoformat(p["fetched_at"]))
+        times = [datetime.fromisoformat(p["fetched_at"]) for p in points]
+        comparable = len(points)>1 and len(set(times))==len(points)
+        if any(p["as_of"] for p in points):
+            days = [p["as_of"] for p in points]
+            comparable = comparable and all(days) and days == sorted(set(days))
+        group["latest_delta"] = points[-1]["value"]-points[-2]["value"] if comparable else None
+    return dict(quality, series=list(series.values()))
