@@ -84,3 +84,7 @@ Wrap up to 100 workspace inputs as `{"projects":[{"workspace":...}]}`. A client 
 ### Large public pages
 
 Run `serpweft-ops page-summary page.json` with `{"page_url":"https://example.org/","path":"build/index.html"}`. Use trusted direct paths relative to your working directory. The local reader accepts UTF-8 up to 8 MB. Pass `html` as `page-summary:SHA256:JSON` to `audit_page_html` using the trusted `summary_sha256` and compact JSON of `summary`, the same URL and a permitted property. Keep the expected digest in trusted CI output. Passing both values from the same source checks consistency only. No raw HTML, metadata values or file paths cross MCP. Repeated codes are counted.
+
+### Resumable local inventory
+
+Run `serpweft-ops inventory scan.json` repeatedly with `{"root":"dist","state":"private/inventory.db","batch":500,"base":"https://example.org/","commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}`. Create the private directory first. Use a single writer on an immutable, trusted build and a dedicated new database outside the build. Each transaction persists up to 5,000 local page summaries. Read `inventory_pages(url,evidence)` to recover previous batches. Completion covers the discovered HTML files only. Directory enumeration repeats per invocation. Changes to revision, producer, file names, sizes or modification times require fresh state. File statistics cannot detect all edits. Always verify content separately before deployment.

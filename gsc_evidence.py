@@ -92,3 +92,52 @@ def devices(data):
                     row["device_diff"] = compare_first_html_vs_dom(origin+path, desktop[path], body)
     return dict(commit=data["commit"], origin=origin, pages=list(rows.values()),
                 blocking=sum(bool(r["missing"]) for r in rows.values()))
+
+def inventory(data):
+    """Resume a local, immutable build scan without retaining raw markup."""
+    import sqlite3
+    import re
+    from contextlib import closing
+    from urllib.parse import quote
+    from gsc_release import PRODUCER
+
+    root = Path(data["root"]).resolve(strict=True)
+    state = Path(data["state"])
+    base = normalize_url(data["base"])
+    limit = data.get("batch", 500)
+    if (not root.is_dir() or state.is_symlink() or state.resolve().is_relative_to(root)
+            or type(limit) is not int or not 1 <= limit <= 5000 or not base.endswith("/")
+            or not re.fullmatch("[a-f0-9]{40}|[a-f0-9]{64}", data["commit"])):
+        raise ValueError("Invalid inventory configuration")
+    files = {}
+    for path in sorted(root.rglob("*.html")):
+        if path.is_symlink() or not path.resolve().is_relative_to(root) or not path.is_file():
+            raise ValueError("Unsafe build path")
+        name = path.relative_to(root).as_posix()
+        route = name.removesuffix("index.html") if path.name == "index.html" else name
+        url = normalize_url(base + quote(route))
+        if url in files:
+            raise ValueError("Duplicate route")
+        stat = path.stat()
+        files[url] = (name, stat.st_size, stat.st_mtime_ns)
+    if not files:
+        raise ValueError("Empty build")
+    scope = digest([PRODUCER, data["commit"], str(root), base, files])
+    if not state.exists():
+        state.touch(mode=0o600, exist_ok=False)
+    with closing(sqlite3.connect(state)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS inventory_scope (id INTEGER PRIMARY KEY, scope TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS inventory_pages (url TEXT PRIMARY KEY, evidence TEXT)")
+        db.execute("INSERT OR IGNORE INTO inventory_scope VALUES (1,?)", (scope,))
+        if db.execute("SELECT scope FROM inventory_scope WHERE id=1").fetchone()[0] != scope:
+            raise ValueError("Build changed. Use a new inventory.")
+        done = db.execute("SELECT count(*) FROM inventory_pages").fetchone()[0]
+        batch = []
+        from itertools import islice
+        for url in islice(files, done, done + limit):
+            entry = page_summary(dict(path=root/files[url][0], page_url=url))
+            db.execute("INSERT INTO inventory_pages VALUES (?,?)", (url,json.dumps(entry)))
+            batch.append(entry)
+        scanned = done + len(batch)
+        return dict(total=len(files), scanned=scanned, complete=scanned == len(files),
+                    scope=scope, batch=batch)

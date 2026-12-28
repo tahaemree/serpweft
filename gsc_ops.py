@@ -658,9 +658,10 @@ def run_outcomes(data):
     return business_outcomes(data)
 
 
-from gsc_evidence import page_summary, devices
+from gsc_evidence import page_summary, devices, inventory
 
 COMMANDS = {
+    "inventory": inventory,
     "devices": devices,
     "page-summary": page_summary,
     "outcomes":run_outcomes,
