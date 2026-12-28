@@ -741,6 +741,7 @@ async def get_capabilities() -> str:
                 "track_seo_experiment",
             ],
             "prompt": "seo_fix",
+            "repair_workflow": ["preview_seo_change", "host_editor", "scripts/pr_check.py", "serpweft repair-check", "human_review"],
             "data_state": DATA_STATE,
             "credential_source": _credential_mode(),
             "experiments_configured": bool(os.getenv("GSC_EXPERIMENTS_DIR")),

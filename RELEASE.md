@@ -1,3 +1,3 @@
-## Merge daily AI observations without losing missing days
+## Review exact Git snapshots in one command
 
-Use geo-track with --append and --output to merge daily exports. The monthly fixture covers 3,000 observations, measured cost and supplied sentiment.
+scripts/pr_check.py compares clean archived revisions, collects the diff, and writes private evidence plus a bounded PR summary. Draft creation is optional and revision checked. See WORKFLOW.md.

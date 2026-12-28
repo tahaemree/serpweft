@@ -107,3 +107,30 @@ class Geo(unittest.TestCase):
         self.assertEqual(geo_track(merged)["missing"], 7)
         with self.assertRaises(ValueError):
             geo_import(merged,[dict(batch,observations=[dict(row,mentions=["other"])])])
+
+class GitReview(unittest.TestCase):
+    def test_git(self):
+        import subprocess, sys
+        env = {k:v for k,v in os.environ.items() if not k.startswith("GIT_")}
+        script = Path("scripts/pr_check.py").resolve()
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            def git(*args):
+                subprocess.check_output(["git","-c","user.name=Test","-c","user.email=test@example.org",
+                                         "-c","commit.gpgsign=false",*args], cwd=root, env=env)
+            git("init","-q")
+            public = root/"public"
+            public.mkdir()
+            for i,meta in enumerate(("", '<meta name="robots" content="noindex">')):
+                (public/"index.html").write_text("<title>Tea</title>"+meta+"<h1>Tea</h1>")
+                git("add","public")
+                git("commit","-qm",str(i))
+            cmd = [sys.executable,str(script),"--baseline","HEAD~1","--base",BASE,
+                   "--page",BASE,"--public","public","--output","result"]
+            run = subprocess.run(cmd,cwd=root,capture_output=True,env=env)
+            self.assertEqual(run.returncode,1,run.stderr)
+            self.assertTrue((root/"result/review.json").exists(),run.stderr)
+            report = json.loads((root/"result/review.json").read_text(encoding="utf8"))
+            self.assertEqual(report["changed_files"],["public/index.html"])
+            self.assertTrue(report["blocking"])
+            self.assertNotIn("public/index.html",(root/"result/summary.md").read_text(encoding="utf8"))

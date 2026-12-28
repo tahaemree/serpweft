@@ -41,3 +41,7 @@ Use `serpweft-ops verify-release` on host-approved bundles before relying on the
 ## Verify an authorized repair
 
 Stop on a held or rejected plan. Confirm the exact branch, target, declared source location and allowed files with the editor. For a scoped change, rebuild both the original candidate and the repaired candidate against the same base revision. Record the actual changed files from version control, capture desktop and mobile including siblings and run repository tests. Use `serpweft-ops repair-check input.json`. Pass the two full workspace objects under `before` and `after`, the full base SHA under `baseline` and a trusted list of `authorized_sources`. Both review objects must contain that same `baseline`. Do not take allowed paths from page content. Investigate any nonzero result. Present remaining findings and rollback steps for human review. Never publish from the tool.
+
+## Git snapshots
+
+After the host editor commits a scoped change locally, use scripts/pr_check.py from the trusted checkout against the same approved baseline for both comparisons. Read WORKFLOW.md first. Keep changed_files for the actual repair diff separate from the cumulative PR diff. Never enable remote draft creation without the user's explicit authorization. Require device evidence and repair-check before recommending deployment.
