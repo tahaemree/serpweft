@@ -270,6 +270,8 @@ def _parse_performance(raw, client, site, commit):
                 raise ValueError("Invalid performance entry")
             row = pages.setdefault(url, {"regression": False})
             row["regression"] |= item["status"] == "fail"
+            if item["status"]=="pass":
+                row["status"]="good"
         raw = {"pages": pages}
     _check_keys(raw, {"source", "through", "pages", "client", "site_url", "commit"})
     through = _check_date(raw["through"]) if "through" in raw and raw["through"] is not None else None
@@ -502,6 +504,16 @@ def workspace(data):
         gaps.append("focus_route_unmapped")
     if siblings:
         gaps.append("unverified_siblings")
+    if traffic and focus_file not in traffic["weights"]:
+        gaps.append("traffic_focus_missing")
+    if business and not any(k in business["pages"].get(page,{}) for k in ("sessions","key_events","value")):
+        gaps.append("business_focus_missing")
+    if exps and page not in exps["by_page"]:
+        gaps.append("experiments_focus_missing")
+    if perf:
+        observed=perf["pages"].get(page,{})
+        if observed.get("status")=="unknown" or not any(k in observed for k in ("status","lcp_ms","inp_ms","cls")):
+            gaps.append("performance_focus_missing")
     if not traffic or not traffic["weights"]:
         gaps.append("missing_traffic")
     else:

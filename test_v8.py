@@ -1,0 +1,23 @@
+import unittest
+from test_v600 import clean_base, PAGE
+from gsc_workspace import workspace
+
+
+class Gate(unittest.TestCase):
+    def approved(self, **fields):
+        return workspace(dict(clean_base(),publish=dict(decision="approve",approved_by="tester"),**fields))["publish"]["ready_to_publish"]
+
+    def test_empty_routes(self):
+        for n in (0,1):
+            review=clean_base()["review"]
+            review.update(after_pages=2,evidence=dict(routes=n,status_observed=n,render_observed=n))
+            self.assertFalse(self.approved(review=review))
+
+    def test_focus_metrics(self):
+        for pages in ({PAGE:{}},{PAGE:{"status":"unknown"}},{"https://example.org/other":{"lcp_ms":30}}):
+            self.assertFalse(self.approved(required_evidence=["performance"],performance=dict(pages=pages)))
+        self.assertTrue(self.approved(required_evidence=["performance"],performance=dict(pages={PAGE:{"cls":0}})))
+
+    def test_zero_vs_absent(self):
+        for key,expected in [("other.html",False),("guides/coffee/index.html",True)]:
+            self.assertEqual(self.approved(required_evidence=["traffic"],traffic={"weights":{key:0}}),expected)

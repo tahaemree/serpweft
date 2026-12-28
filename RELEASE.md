@@ -1,3 +1,3 @@
-## SerpWeft 7 · From code changes to verified release evidence
+## Require evidence for the reviewed page
 
-Create a private review with `serpweft-ops release examples/dashboard.json --output private-review`. The blocked example returns 1 by design. Inspect report.html and run `serpweft-ops verify-release private-review`. Includes the agent input, file hashes, affected routes, verification and rollback guidance. No automatic publishing. [Release guide](https://github.com/tahaemree/serpweft/blob/v7.0.0/RELEASE_GUIDE.md) · [Pilot limits](https://github.com/tahaemree/serpweft/blob/v7.0.0/PILOT.md) · [Interactive dashboard](https://tahaemree.github.io/serpweft/sample.html).
+The release gate now checks route totals and focus-page coverage. Zero clicks count as measured. Empty, unknown or unrelated observations cannot satisfy required_evidence.
