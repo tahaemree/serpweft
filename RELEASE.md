@@ -1,3 +1,3 @@
-## Prioritize shared sources in pull request reviews
+## Verify scoped agent repairs against a common baseline
 
-PR summaries highlight shared regressions and missing mappings without publishing paths. Private review bundles include before and after counts, device coverage and rollback guidance.
+Use serpweft-ops repair-check on two workspace snapshots and a trusted source allowlist. Approval remains manual. See the seo-fix skill.

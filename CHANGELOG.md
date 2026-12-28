@@ -1,3 +1,9 @@
+# SerpWeft 10.4.0
+
+## Verify scoped agent repairs against a common baseline
+
+Use serpweft-ops repair-check on two workspace snapshots and a trusted source allowlist. Approval remains manual. See the seo-fix skill.
+
 # SerpWeft 10.3.0
 
 ## Prioritize shared sources in pull request reviews

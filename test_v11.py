@@ -115,3 +115,21 @@ class PullRequest(unittest.TestCase):
         summary=render_summary(dict(regressions=findings))
         self.assertIn("Largest observed group · 2 pages",summary)
         self.assertNotIn("private.ts",summary)
+
+class RepairScope(unittest.TestCase):
+    def test_scope(self):
+        from test_v600 import clean_base
+        from gsc_workspace import repair_check
+        a,b=clean_base(),clean_base()
+        b["commit"]=b["review"]["commit"]="e"*40
+        for x in (a,b):
+            x["review"].update(baseline="f"*40,after_pages=2)
+        data=dict(before=a,after=b,baseline="f"*40,authorized_sources=[])
+        report=repair_check(data)
+        self.assertEqual(report["next_step"],"stop")
+        self.assertIn("source_scope",report["reasons"])
+        self.assertIn("required_devices",report["reasons"])
+        self.assertFalse(report["auto_publish"])
+        b["review"]["baseline"]="a"*40
+        with self.assertRaises(ValueError):
+            repair_check(data)

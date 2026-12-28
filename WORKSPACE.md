@@ -92,3 +92,7 @@ Run `serpweft-ops inventory scan.json` repeatedly with `{"root":"dist","state":"
 ### Language review
 
 `serpweft-ops content-map examples/content-map.json` groups one host and language at a time. Supply a target query and public text per page. Turkish matching handles dotted I and common plural suffixes. Use one-word aliases for known equivalents and protected names for required entities. Mark planned rewrites with `intentional: true` to suppress link suggestions from that page. The deterministic heuristic prefers complete term coverage, then URL order. Inspect actual ranking queries before inferring cannibalization. No automatic edits or deployment blocks.
+
+### Compare an editor repair
+
+See [seo-fix](skills/seo-fix/SKILL.md). `repair-check` evaluates supplied reports, not a live checkout. Independently verify the base, commits and file list in CI. Coverage loss, suppression, missing device or route evidence, a new finding, or no disappearing finding stops the handoff. Review remaining findings even on exit 0. The operation does not modify files.
