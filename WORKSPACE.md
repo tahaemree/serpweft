@@ -76,3 +76,7 @@ Pass `"changed_files":["src/Layout.tsx"],"change_types":{"src/Layout.tsx":"canon
 ## Comparable history
 
 Supply changed_files, change_types and same-client experiment records with the observation horizon in days (7, 14 or 28). Matching uses current route ownership and change kind. The lessons section retains evidence IDs and a median measured click change. Unknown CTR uncertainty, missing values, overlapping deployments and reversals are excluded from the comparable set. Explicit review flags remain active. Repeated declines require inspection even on a sibling URL. A positive history can only recommend another controlled test. Confirm the source mapping has not changed since deployment.
+
+## Portfolio view
+
+Wrap up to 100 workspace inputs as `{"projects":[{"workspace":...}]}`. A client and property pair may appear once. Use the dashboard command to generate a sortable, filterable HTML file. Expand a project to inspect tasks and blockers. Filtering does not remove hidden data from the file. Share only separate, reviewed single-project reports outside the portfolio team.

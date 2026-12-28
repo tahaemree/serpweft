@@ -1,5 +1,7 @@
 """Offline HTML. No external resources or active content from reports."""
 
+import base64
+import hashlib
 from html import escape
 from urllib.parse import urlsplit
 from gsc_workspace import workspace
@@ -22,6 +24,8 @@ def table(labels, rows):
 
 
 def dashboard(data):
+    if "projects" in data:
+        return portfolio_dashboard(data["projects"])
     source = data["workspace"]
     plan = workspace(source)
     site = plan["site_url"]
@@ -115,6 +119,26 @@ def dashboard(data):
             [
                 (r["source"], r["kind"], r["risk"], r["affected_count"], r["verify"][0])
                 for r in plan["simulation"]
+            ],
+        ),
+        "Lessons": table(
+            ["Source", "Measured", "Excluded", "Median click change", "Review"],
+            [
+                (
+                    s["source"],
+                    s["lessons"]["measured"],
+                    s["lessons"]["excluded"],
+                    s["lessons"]["median_click_delta"],
+                    s["lessons"]["recommendation"],
+                )
+                for s in plan["simulation"]
+            ],
+        )
+        + table(
+            ["File", "Content signal"],
+            [
+                (item["file"], item["code"])
+                for item in source["review"].get("content_advice", [])
             ],
         ),
         "Operations": table(
@@ -215,6 +239,83 @@ def dashboard(data):
     )
 
 
+def portfolio_dashboard(projects):
+    if not isinstance(projects, list) or not 1 <= len(projects) <= 100:
+        raise ValueError("Use 1 to 100 projects")
+    identities = set()
+    reports = []
+    for data in projects:
+        if "projects" in data:
+            raise ValueError("No nested portfolios")
+        plan = workspace(data["workspace"])
+        key = (plan["client"], plan["site_url"])
+        if key in identities:
+            raise ValueError("Duplicate project")
+        identities.add(key)
+        reports.append((plan, data))
+    reports.sort(
+        key=lambda p: (-len(p[0]["blockers"]), p[0]["client"], p[0]["site_url"])
+    )
+    options = ['<option value="all">All projects</option>']
+    sections = []
+    for i, (plan, data) in enumerate(reports):
+        title = text(plan["client"]) + " · " + text(plan["site_url"])
+        options.append(f'<option value="{i}">{title}</option>')
+        sections.append(
+            f'<article data-risk="{text(plan["risk"])}"><h2>{title}</h2>'
+            + table(
+                [
+                    "Revision",
+                    "Risk",
+                    "Blockers",
+                    "Candidates",
+                    "Evidence gaps",
+                    "Decision",
+                ],
+                [
+                    (
+                        plan["commit"][:12],
+                        plan["risk"],
+                        len(plan["blockers"]),
+                        plan["total_candidates"],
+                        len(plan["evidence_gaps"]),
+                        plan["publish"]["effective"],
+                    )
+                ],
+            )
+            + "<details><summary>Review tasks and sources</summary>"
+            + table(
+                ["Priority", "Source", "Page", "Action", "Checks"],
+                [
+                    (
+                        t["priority"],
+                        t["source"],
+                        t["page"],
+                        t["action"],
+                        " · ".join(t["checks"]),
+                    )
+                    for t in plan["tasks"]
+                ],
+            )
+            + table(
+                ["Blocker", "Detail"],
+                [(b["code"], b["detail"]) for b in plan["blockers"]],
+            )
+            + "</details></article>"
+        )
+    blocked = sum(bool(plan["blockers"]) for plan, _ in reports)
+    return (
+        STYLE
+        + f"""<header><b>SerpWeft</b><span>Private portfolio</span></header><main>
+    <div class="heading"><h1>Project review</h1><button id="print">Print report</button></div>
+    <p>{len(projects)} projects · {blocked} with blockers · No automatic publishing</p>
+    <div class="filter"><label>Project <select id="project">{"".join(options)}</select></label>
+    <label>Risk <select id="risk"><option value="all">All levels</option><option>high</option><option>medium</option><option>low</option></select></label>
+    <output aria-live="polite"></output></div>{"".join(sections)}</main>"""
+        + SCRIPT
+    )
+
+
 STYLE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-REPORT_HASH'; base-uri 'none'; form-action 'none'">
 <title>SerpWeft | Release review</title>
@@ -240,8 +341,14 @@ td:first-child{font-weight:650}footer{font-size:13px;color:#526763;padding:16px 
 .chart{background:repeating-linear-gradient(0deg,transparent,transparent 39px,#edf3f0 39px,#edf3f0 40px)}
 .col:last-child i{background:#0d4545}.col:last-child b{color:#0d4545}
 td,.col{font-variant-numeric:tabular-nums}button:focus-visible,input:focus-visible{outline:3px solid #a76100;outline-offset:2px}
+article{border-top:2px solid #315f5a;padding:18px 0 32px}article h2{overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:650;color:#0b6358;padding-bottom:14px}
+select{padding:9px;background:white;border:1px solid #a5bdb4;border-radius:5px;color:inherit;font:inherit;max-width:100%}
+.filter label{min-width:0}th button{font:inherit;border:0;background:none;padding:0}th button:after{content:" ↕"}
+th[aria-sort=ascending] button:after{content:" ↑"}th[aria-sort=descending] button:after{content:" ↓"}
+:focus-visible{outline:3px solid #be7218;outline-offset:3px}
 @media(max-width:720px){.overview{grid-template-columns:1fr}.heading button{margin-left:0}main{margin:24px auto}nav button{font-size:14px;padding:9px}.plot,.decision{padding:17px}}
-@media print{nav,.filter,button{display:none}section[hidden],tr[hidden]{display:revert}.scroll{overflow:visible}td,th{white-space:normal;overflow-wrap:anywhere}}
+@media print{nav,.filter,button{display:none}th button{display:inline}section[hidden],tr[hidden]{display:revert}.scroll{overflow:visible}td,th{white-space:normal;overflow-wrap:anywhere}}
 </style>"""
 SCRIPT = """<script>
 const tabs=[...document.querySelectorAll("nav button")],panes=[...document.querySelectorAll("section")],q=document.querySelector("input")
@@ -257,11 +364,38 @@ tabs.forEach((button,i)=>button.onclick=()=>{
  tabs.forEach((b,j)=>{b.setAttribute("aria-pressed",String(i===j));panes[j].hidden=i!==j})
  q.value="";filter()
 })
-q.oninput=filter;filter()
+if(q){q.oninput=filter;filter()}
+const picker=document.querySelector("#project"),risk=document.querySelector("#risk")
+function projects(){
+ let visible=0
+ document.querySelectorAll("article").forEach((node,i)=>{
+   node.hidden=(picker.value!=="all"&&picker.value!==String(i))||(risk.value!=="all"&&risk.value!==node.dataset.risk)
+   if(!node.hidden) visible++
+ })
+ document.querySelector("output").textContent=visible+" projects"
+}
+if(picker){picker.onchange=risk.onchange=projects;projects()}
+for(const table of document.querySelectorAll("table")){
+ const headers=[...table.querySelectorAll("th")]
+ headers.forEach((head,index)=>{
+   const button=document.createElement("button")
+   button.textContent=head.textContent
+   head.replaceChildren(button)
+   button.onclick=()=>{
+     const ascending=head.getAttribute("aria-sort")!=="ascending"
+     headers.forEach(h=>h.removeAttribute("aria-sort"))
+     head.setAttribute("aria-sort",ascending?"ascending":"descending")
+     const body=table.tBodies[0]
+     const key=row=>row.cells[index].textContent
+     const cmp=(a,b)=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))?Number(a)-Number(b):a.localeCompare(b,undefined,{numeric:true})
+     body.append(...[...body.rows].sort((a,b)=>(ascending?1:-1)*cmp(key(a),key(b))))
+   }
+ })
+}
 document.querySelector("#print").onclick=()=>window.print()
 </script></html>"""
 
-import base64
-import hashlib
-_inline=SCRIPT.split("<script>")[1].split("</script>")[0]
-STYLE=STYLE.replace("REPORT_HASH",base64.b64encode(hashlib.sha256(_inline.encode()).digest()).decode())
+_inline = SCRIPT.split("<script>")[1].split("</script>")[0]
+STYLE = STYLE.replace(
+    "REPORT_HASH", base64.b64encode(hashlib.sha256(_inline.encode()).digest()).decode()
+)
