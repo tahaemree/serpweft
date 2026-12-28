@@ -195,17 +195,33 @@ class Pilot(unittest.TestCase):
         rows[0]["followup"] = "due"
         self.assertEqual(pilot(dict(reviews=rows))["readiness"], "hold")
 
+
 class Simulation(unittest.TestCase):
     def test_scope(self):
         import json
         from pathlib import Path
-        data=json.loads(Path(__file__).with_name("examples").joinpath("workspace.json").read_text(encoding="utf8"))
-        src="src/guides/template.tsx"
-        data.update(changed_files=[src,"unknown.jsx"],change_types={src:"canonical"})
-        mapped,unknown=workspace(data)["simulation"]
-        self.assertEqual(mapped["risk"],"high")
-        self.assertIn(data["page"],mapped["sample"])
-        self.assertEqual(unknown["risk"],"unknown")
-        data["change_types"]["oops"]="other"
+
+        data = json.loads(
+            Path(__file__)
+            .with_name("examples")
+            .joinpath("workspace.json")
+            .read_text(encoding="utf8")
+        )
+        src = "src/guides/template.tsx"
+        data.update(changed_files=[src, "unknown.jsx"], change_types={src: "canonical"})
+        mapped, unknown = workspace(data)["simulation"]
+        self.assertEqual(mapped["risk"], "high")
+        self.assertIn(data["page"], mapped["sample"])
+        self.assertEqual(unknown["risk"], "unknown")
+        data["change_types"]["oops"] = "other"
         with self.assertRaises(ValueError):
             workspace(data)
+
+
+class Timing(unittest.TestCase):
+    def test_limits(self):
+        from gsc_capture import capture_pages
+
+        for delay in (-1, 5001, True):
+            with self.assertRaises(ValueError):
+                capture_pages("http://127.0.0.1:8000", ["/"], settle_ms=delay)
