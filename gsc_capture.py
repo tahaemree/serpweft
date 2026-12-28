@@ -1046,7 +1046,8 @@ def capture_pages(
                 raise ValueError("Choose chrome or msedge")
             browser = playwright.chromium.launch(
                 headless=True, channel=channel,
-                args=["--proxy-server=http://127.0.0.1:0",
+                args=[*(["--disable-gpu"] if sys.platform=="win32" and resolved_shot_dir else []),
+                      "--proxy-server=http://127.0.0.1:0",
                       "--proxy-bypass-list=<-loopback>;" + canonical_origin,
                       "--disable-background-networking"],
             )
