@@ -858,3 +858,38 @@ def crawl(data):
                 queue_limit=len(queued)>=50000, broken=broken,
                 canonical_groups={u:v for u,v in groups.items() if len(v)>1},
                 sitemap_unreached=sorted(sitemap-pages.keys()))
+
+def provider_check(data):
+    """Check saved responses without exposing targets or raw rows."""
+    import hashlib
+    import json
+
+    cutoff = datetime.fromisoformat(data["as_of"])
+    hours = data["max_age_hours"]
+    rows = data["responses"]
+    if (cutoff.tzinfo is None or type(hours) is not int or not 1 <= hours <= 8760
+            or not isinstance(rows, list) or not 1 <= len(rows) <= 1000):
+        raise ValueError("Invalid provider batch")
+    checks = []
+    seen = set()
+    for row in rows:
+        item = {"status": "invalid"}
+        try:
+            obs = normalize_provider(row)
+            age = (cutoff - datetime.fromisoformat(obs["fetched_at"])).total_seconds()
+            digest = hashlib.sha256(json.dumps(obs, sort_keys=True, allow_nan=False).encode()).hexdigest()
+            status = obs["status"]
+            if digest in seen:
+                status = "duplicate"
+            elif age < 0:
+                status = "future"
+            elif age > hours * 3600:
+                status = "stale"
+            seen.add(digest)
+            item.update(provider=obs["provider"], status=status, sha256=digest,
+                        metrics=sorted({m["metric"] for m in obs["metrics"]}),
+                        fetched_at=obs["fetched_at"], reported_cost_usd=obs["reported_cost_usd"])
+        except (AttributeError, KeyError, ValueError, TypeError, IndexError, OverflowError):
+            pass
+        checks.append(item)
+    return dict(checks=checks, requests=0, blocking=sum(c["status"] != "observed" for c in checks))

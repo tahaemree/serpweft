@@ -699,13 +699,14 @@ def run_outcomes(data):
     return business_outcomes(data)
 
 
-from gsc_live import incident_history, crawl
+from gsc_live import incident_history, crawl, provider_check
 from gsc_visibility import geo_history
 from gsc_verify import content_map
 from gsc_competition import reconcile
 from gsc_evidence import page_summary, devices, inventory
 
 COMMANDS = {
+    "provider-check": provider_check,
     "repair-check": run_repair_check,
     "crawl": crawl,
     "incident-history": incident_history,
@@ -805,7 +806,7 @@ def main():
         parser.error("Check private input format and required fields.")
     if args.operation == "watch" and report["new_alerts"]:
         raise SystemExit(1)
-    if args.operation in ("review", "performance", "devices", "repair-check") and report["blocking"]:
+    if args.operation in ("review", "performance", "devices", "repair-check", "provider-check") and report["blocking"]:
         raise SystemExit(1)
 
 

@@ -147,3 +147,17 @@ class Inflections(unittest.TestCase):
         self.assertEqual(missing("coffee cup","coffee cups","en"),[])
         self.assertEqual(missing("kitap","kitaplık"),["kitap"])
         self.assertEqual(missing("Atlas","Atla",protected=["Atlas"]),["atlas"])
+
+class Providers(unittest.TestCase):
+    def test_check(self):
+        from gsc_live import provider_check
+        batch=json.loads(Path("examples/provider-check.json").read_text())
+        row=batch["responses"][0]
+        batch["responses"].extend([row, dict(row,result={}),dict(row,endpoint="secret"),
+            dict(row,fetched_at="2025-01-01T12:00:00Z"),dict(row,fetched_at="2027-01-01T12:00:00Z")])
+        result=provider_check(batch)
+        self.assertEqual([r["status"] for r in result["checks"]],
+                         ["observed","duplicate","unmapped","invalid","stale","future"])
+        self.assertEqual(result["blocking"],5)
+        self.assertNotIn("secret",str(result))
+        self.assertNotIn("example.org",str(result))

@@ -22,3 +22,7 @@ Use a site root for the first four. Results contain timestamps and scope. Map au
 ## Offline import
 
 Run `serpweft-ops normalize saved-response.json` on a private SerpWeft provider response containing the endpoint, provider, target, fetched_at and result. The same observations are attached to new responses. A provider-specific metric retains its unit and request scope. An unmapped shape yields no metrics. Confirm field names against your subscription before relying on imported data. Only a supplied DataForSEO cost is reported as USD. Keep reservations separate from actual invoices. No credential is needed for offline normalization.
+
+## Offline quality gate
+
+Run `serpweft-ops provider-check examples/provider-check.json` with saved response envelopes. Set a timezone-aware evaluation instant and freshness limit in hours. Any future, stale, duplicate normalized observation, invalid envelope or unmapped payload blocks the batch (exit 1). Compare the digest only within the same normalizer version. This checks mapped fields. It cannot attest authenticity or detect every upstream schema change. Cost is per row where reported, missing cost is unknown. No API calls. Keep inputs and fingerprints private.

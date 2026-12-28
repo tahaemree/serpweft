@@ -1,0 +1,17 @@
+{
+  "as_of": "2026-01-01T12:00:00Z",
+  "max_age_hours": 24,
+  "responses": [
+    {
+      "provider": "ahrefs",
+      "endpoint": "https://api.ahrefs.com/v3/site-explorer/domain-rating",
+      "fetched_at": "2026-01-01T10:00:00Z",
+      "target": "example.org",
+      "result": {
+        "domain_rating": {
+          "domain_rating": 50
+        }
+      }
+    }
+  ]
+}

@@ -1,3 +1,3 @@
-## Match Turkish forms against declared query terms
+## Check provider freshness and mapping before analysis
 
-Content maps now expose term coverage, common Turkish case and possessive forms, multilingual intent words and protected names. Keep editorial review for ambiguous words.
+Run `serpweft-ops provider-check examples/provider-check.json` for an offline quality gate across saved provider responses. See PROVIDERS.md.
