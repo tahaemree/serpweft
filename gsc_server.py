@@ -3301,6 +3301,8 @@ def _workspace_preview(site, page, report):
     return {
         "review_sha256": result["verification"]["review_sha256"],
         "risk": result["risk"],
+        "simulation": result["simulation"][:10],
+        "simulation_count": len(result["simulation"]),
         "tasks": result["tasks"][:10],
         "remaining": result["total_candidates"] - min(10, len(result["tasks"])),
         "blockers": sorted(set(result["publish"]["blockers"])),

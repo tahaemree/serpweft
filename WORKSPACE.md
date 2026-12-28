@@ -68,3 +68,7 @@ For a required section, include the focus URL (or its exact build file for traff
 ### Analytics comparability
 
 Key events affect priority only when `traffic.from/through` match `business.start/end`, both exports declare the same nonempty `timezone` and exact `site_url`, the HTTPS origin matches the focus page and `channel` is Organic Search. Explicitly set traffic capped and business coverage flags capped, thresholded and other to false only when confirmed. Missing labels disable combined scoring. Preserve the source time zone, never relabel data to force a match. `change_impact.events_comparable` marks comparable windows. Historical event totals remain descriptive.
+
+## Proposed edits
+
+Pass `"changed_files":["src/Layout.tsx"],"change_types":{"src/Layout.tsx":"canonical"}` with a route mapping. Use one of title, description, content, canonical, indexing, links, schema, template or other per changed path. The simulation estimates scope from supplied mappings, never predicts rankings. The sample prioritizes distinct first path segments and measured clicks. Missing routes require manual mapping. MCP previews include the first ten files. Use the CLI for full results. Review the recorded commit against the actual pre-edit baseline before reverting any hunks.
