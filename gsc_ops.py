@@ -544,6 +544,17 @@ def run_dashboard(data):
     return dashboard(data)
 
 
+def _wilson(hits, total):
+    if not total:
+        return None
+    p = hits / total
+    z = 1.959963984540054
+    mid = p + z*z / (2*total)
+    margin = z * math.sqrt((p*(1-p)+z*z/(4*total))/total)
+    scale = 1 + z*z/total
+    return [max(0,(mid-margin)/scale),min(1,(mid+margin)/scale)]
+
+
 def pilot(data):
     """Score adjudicated evidence without mixing in pending or synthetic cases."""
     sites, prs, ids = set(), set(), set()
@@ -581,6 +592,9 @@ def pilot(data):
             wrong += verdict in ("false_alarm", "intentional")
             missed += verdict == "missed"
     precision = real / (real + wrong) if real + wrong else None
+    sufficient = len(sites)>=5 and len(prs)>=100 and len(ids)>=200 and tracked>0
+    precision_ok = sufficient and real+wrong>=200 and precision>=0.95
+    ready = precision_ok and tracked==settled and not missed
     return dict(
         projects=len(sites),
         reviews=len(prs),
@@ -596,11 +610,12 @@ def pilot(data):
         p95_seconds=sorted(durations)[math.ceil(len(durations) * 0.95) - 1]
         if durations
         else None,
-        sample_target_met=len(sites) >= 3
-        and len(prs) >= 30
-        and len(ids) >= 50
-        and tracked > 0,
-        precision_target_met=precision is not None and precision >= 0.95,
+        sample_target_met=sufficient,
+        precision_target_met=precision_ok,
+        precision_ci95=_wilson(real,real+wrong),
+        recall_ci95=_wilson(real,real+missed),
+        readiness="insufficient_evidence" if not sufficient or real+wrong<200 else
+                  "review_candidate" if ready else "hold",
     )
 
 

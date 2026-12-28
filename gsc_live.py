@@ -65,7 +65,7 @@ def observe(row):
         robots = "\n".join(headers.get_all("X-Robots-Tag", []))
         seen = {}
         for value in headers.get_all("Link", []):
-            codes.update(header_links(value,report["metadata"],seen))
+            codes.update(header_links(value, report["metadata"], seen))
         codes.update(deadlines(robots))
         issues = sorted(
             codes
@@ -80,7 +80,9 @@ def observe(row):
         )
         if ("noindex" in codes or _header_noindex(robots)) == row["indexable"]:
             issues.append("index_intent")
-        if (report["metadata"]["resolved_canonical"] or seen.get("canonical")) != row["canonical"]:
+        if (report["metadata"]["resolved_canonical"] or seen.get("canonical")) != row[
+            "canonical"
+        ]:
             issues.append("canonical")
         if "title" in row and report["metadata"]["titles"] != [row["title"]]:
             issues.append("title")
@@ -124,56 +126,105 @@ def watch(data, now=None):
             raise ValueError("Invalid watch target")
     previous = data.get("previous", {})
     scope = hashlib.sha256(
-        json.dumps([revision, data["published_at"], pages, data.get("checkpoints")], sort_keys=True).encode()
+        json.dumps(
+            [revision, data["published_at"], pages, data.get("checkpoints")],
+            sort_keys=True,
+        ).encode()
     ).hexdigest()
     if previous and previous["scope"] != scope:
         raise ValueError("Watch scope changed")
     minute = int(age // 60)
-    if minute < previous.get("minute",0):
+    if minute < previous.get("minute", 0):
         raise ValueError("Watch clock moved backwards")
-    schedules = [row.get("checkpoints",data.get("checkpoints",[15,1440])) for row in pages]
+    schedules = [
+        row.get("checkpoints", data.get("checkpoints", [15, 1440])) for row in pages
+    ]
     for times in schedules:
-        if (not isinstance(times,list) or not times or
-                any(type(t) is not int or t not in (5,15,60,1440,10080,20160,40320) for t in times)
-                or times != sorted(set(times))):
+        if (
+            not isinstance(times, list)
+            or not times
+            or any(
+                type(t) is not int or t not in (5, 15, 60, 1440, 10080, 20160, 40320)
+                for t in times
+            )
+            or times != sorted(set(times))
+        ):
             raise ValueError("Invalid checkpoints")
-    states = previous.get("states",[{"status":"pending","completed":[],"missed":[],"issues":[]} for _ in pages])
+    states = previous.get(
+        "states",
+        [
+            {"status": "pending", "completed": [], "missed": [], "issues": []}
+            for _ in pages
+        ],
+    )
     result = []
     requests = 0
-    for row, times, old in zip(pages,schedules,states,strict=True):
+    for row, times, old in zip(pages, schedules, states, strict=True):
         state = dict(old)
         result.append(state)
-        due = [t for t in times if t <= minute and t not in old["completed"]+old["missed"]]
+        due = [
+            t
+            for t in times
+            if t <= minute and t not in old["completed"] + old["missed"]
+        ]
         if not due:
             continue
         point = due[-1]
         state["missed"] = old["missed"] + due[:-1]
         same = old.get("checkpoint") == point
-        if same and minute < old.get("retry_at",0):
+        if same and minute < old.get("retry_at", 0):
             continue
-        state.pop("retry_at",None)
-        attempt = old["attempt"]+1 if same else 1
+        state.pop("retry_at", None)
+        attempt = old["attempt"] + 1 if same else 1
         requests += 1
         issues = observe(row)
-        unavailable = any(code in ("unobserved","http_429") or code.startswith("http_5") for code in issues)
+        unavailable = any(
+            code in ("unobserved", "http_429") or code.startswith("http_5")
+            for code in issues
+        )
         state.update(checkpoint=point, attempt=attempt, observed_at=minute)
         if unavailable:
-            state["issues"] = sorted(set(issues) | {c for c in old["issues"] if not c.startswith("http_") and c != "unobserved"})
+            state["issues"] = sorted(
+                set(issues)
+                | {
+                    c
+                    for c in old["issues"]
+                    if not c.startswith("http_") and c != "unobserved"
+                }
+            )
             if attempt < 3:
-                state.update(status="retry_pending",retry_at=minute+(5 if attempt==1 else 15))
+                state.update(
+                    status="retry_pending",
+                    retry_at=minute + (5 if attempt == 1 else 15),
+                )
                 continue
-            state["status"]="unreachable"
+            state["status"] = "unreachable"
             state["missed"].append(point)
         else:
-            state.update(issues=issues,status="drift_detected" if issues else "verified",
-                         completed=old["completed"]+[point])
-    incidents = sorted(f"{i}:{code}" for i,state in enumerate(result) for code in state["issues"])
+            state.update(
+                issues=issues,
+                status="drift_detected" if issues else "verified",
+                completed=old["completed"] + [point],
+            )
+    incidents = sorted(
+        f"{i}:{code}" for i, state in enumerate(result) for code in state["issues"]
+    )
     prior = set(previous.get("incidents", []))
-    return dict(scope=scope, minute=minute, states=result,
-        completed=sorted(t for t in set().union(*schedules) if all(t in st["completed"] for st, ts in zip(result,schedules) if t in ts)),
+    return dict(
+        scope=scope,
+        minute=minute,
+        states=result,
+        completed=sorted(
+            t
+            for t in set().union(*schedules)
+            if all(t in st["completed"] for st, ts in zip(result, schedules) if t in ts)
+        ),
         missed=sorted(set().union(*(st["missed"] for st in result))),
-        requests=requests, incidents=incidents,new_alerts=sorted(set(incidents)-prior),
-        resolved=sorted(prior-set(incidents)))
+        requests=requests,
+        incidents=incidents,
+        new_alerts=sorted(set(incidents) - prior),
+        resolved=sorted(prior - set(incidents)),
+    )
 
 
 ENDPOINTS = {
@@ -191,39 +242,53 @@ def _reserve(plan):
     from contextlib import closing
     from pathlib import Path
 
-    path = Path(os.getenv("SERPWEFT_LEDGER",""))
-    if not path.is_absolute() or path.is_symlink() or path.resolve().is_relative_to(Path.cwd().resolve()):
+    path = Path(os.getenv("SERPWEFT_LEDGER", ""))
+    if (
+        not path.is_absolute()
+        or path.is_symlink()
+        or path.resolve().is_relative_to(Path.cwd().resolve())
+    ):
         raise ValueError("Use an absolute private ledger outside the working directory")
     daily = int(os.environ["SERPWEFT_DAILY_CENTS"])
     monthly = int(os.environ["SERPWEFT_MONTHLY_CENTS"])
-    token = os.getenv("SERPWEFT_APPROVE","")
-    expires, nonce, signature = (token.split(".")+["",""])[:3]
-    if not expires.isdecimal() or not re.fullmatch("[0-9a-f]{32}",nonce) or token != _approval(plan,expires,nonce):
+    token = os.getenv("SERPWEFT_APPROVE", "")
+    expires, nonce, signature = (token.split(".") + ["", ""])[:3]
+    if (
+        not expires.isdecimal()
+        or not re.fullmatch("[0-9a-f]{32}", nonce)
+        or token != _approval(plan, expires, nonce)
+    ):
         raise ValueError("Approve this exact request")
     cost = plan["estimated_cents"]
     try:
         with closing(sqlite3.connect(path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             now = datetime.now(timezone.utc)
-            if not 0 < int(expires)-now.timestamp() <= 600:
+            if not 0 < int(expires) - now.timestamp() <= 600:
                 raise ValueError("Approval expired")
-            db.execute("CREATE TABLE IF NOT EXISTS reservations(id TEXT PRIMARY KEY, day TEXT, cents INTEGER)")
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS reservations(id TEXT PRIMARY KEY, day TEXT, cents INTEGER)"
+            )
             day = now.date().isoformat()
             used_day, used_month = db.execute(
                 "SELECT coalesce(sum(case when day=? then cents end),0),coalesce(sum(cents),0) FROM reservations WHERE day LIKE ?",
-                (day,day[:7]+"%")).fetchone()
-            if used_day+cost > daily or used_month+cost > monthly:
+                (day, day[:7] + "%"),
+            ).fetchone()
+            if used_day + cost > daily or used_month + cost > monthly:
                 raise ValueError("Provider budget exceeded")
-            db.execute("INSERT INTO reservations VALUES(?,?,?)",(signature,day,cost))
-            return dict(reserved_cents=cost, daily_remaining=daily-used_day-cost,
-                        monthly_remaining=monthly-used_month-cost)
+            db.execute("INSERT INTO reservations VALUES(?,?,?)", (signature, day, cost))
+            return dict(
+                reserved_cents=cost,
+                daily_remaining=daily - used_day - cost,
+                monthly_remaining=monthly - used_month - cost,
+            )
     except sqlite3.Error:
         raise ValueError("Approval consumed or ledger unavailable") from None
 
 
 def _approval(plan, expires, nonce):
-    payload = json.dumps([plan,expires,nonce],sort_keys=True).encode()
-    return ".".join([expires,nonce,hashlib.sha256(payload).hexdigest()])
+    payload = json.dumps([plan, expires, nonce], sort_keys=True).encode()
+    return ".".join([expires, nonce, hashlib.sha256(payload).hexdigest()])
 
 
 def provider(data):
@@ -283,8 +348,11 @@ def provider(data):
     )
     if data.get("execute") is not True:
         import secrets
-        expires = str(int(datetime.now(timezone.utc).timestamp())+600)
-        return dict(plan, approval=_approval(plan,expires,secrets.token_hex(16)), requests=0)
+
+        expires = str(int(datetime.now(timezone.utc).timestamp()) + 600)
+        return dict(
+            plan, approval=_approval(plan, expires, secrets.token_hex(16)), requests=0
+        )
     if not os.getenv("SERPWEFT_APPROVE"):
         raise ValueError("Approve this exact request")
     key = os.environ["SERPWEFT_" + name.upper() + "_KEY"]

@@ -16,4 +16,10 @@ Start in advisory mode on documentation, JS and multilingual store projects. Rec
 {"reviews":[{"project":"docs","pr":"42","seconds":39,"followup":"pending","labels":[{"id":"a","verdict":"confirmed"}]}]}
 ```
 
-Allowed labels are confirmed, false_alarm, intentional and missed. Intentional blocks count against precision. Recall requires an independent inventory of missed defects. Use pending, not_deployed, due or measured for the 28-day checkpoint. Only due and measured enter follow-up coverage. Review the raw numbers alongside targets of 3 projects, 30 PRs, 50 human labels, at least one mature follow-up and 95% block precision. A sample-size flag never authorizes enforcement. No private production data was used for the archived replay.
+Allowed labels are confirmed, false_alarm, intentional and missed. Intentional blocks count against precision. Recall requires an independent inventory of missed defects. Use pending, not_deployed, due or measured for the 28-day checkpoint. Only due and measured enter follow-up coverage. Review the raw numbers alongside targets of 5 projects, 100 PRs, 200 human labels, at least one mature follow-up and 95% block precision. A sample-size flag never authorizes enforcement. No private production data was used for the archived replay.
+
+## Expanded replay
+
+Repeat the command above with [the larger manifest](examples/pilot8-manifest.json). [Results](examples/pilot8-results.json) cover 125 pairs from seven repositories, taking at most 30 per repository from the latest 200 merged PRs with an HTML file containing both additions and deletions. One natural signal awaits adjudication. All 250 seeded signals were caught and 125 unchanged controls produced zero alarms. Never submit these as human labels.
+
+The review candidate gate also requires 200 evaluated blocks, at least 95% point precision, complete follow-up of mature cases and no known misses. Inspect both Wilson 95% intervals and clustering by project before any enforcement decision. The intervals assume independent observations.

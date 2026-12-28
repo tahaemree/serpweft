@@ -1,3 +1,3 @@
-## Reserve provider budgets before sending requests
+## Measure pilot uncertainty and expand the public replay
 
-Provider previews issue a single-use approval for ten minutes. Execution requires an external SQLite ledger plus daily and monthly estimate caps. See [provider setup](PROVIDERS.md).
+[Pilot guide](PILOT.md) adds Wilson intervals, follow-up coverage and a readiness gate. Archived HTML from 125 PRs across seven repositories caught all 250 seeded cases with zero stable-control alerts. No human precision claim.

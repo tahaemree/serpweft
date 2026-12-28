@@ -1,0 +1,1127 @@
+[
+  {
+    "repo": "mdn/css-examples",
+    "pr": 221,
+    "old": "65b08d2236b304d50d28a807a48c35f6889d902d",
+    "new": "51c8a0a871c4f1bbfba92403b491f897d968d2d8",
+    "path": "tools/border-image-generator/index.html",
+    "old_sha": "a9c3328b882afdf7c1e69eb8ffc75034a580261673759bcfaa401de1b6e1202a",
+    "new_sha": "4ff14c4b38c99bbd967e7eb95331233a204e1f95716f84feb5fc62b8579edfa8"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 213,
+    "old": "8a495aff51c8f6a4c26b86e8edb0e38938b0cc1f",
+    "new": "319601537968277697030054d65e8637ccf2176c",
+    "path": "learn/tasks/writing-modes/logical-width-height-download.html",
+    "old_sha": "7914f279d05e997cbf02512a5779f5918fd557ae62a65341988ebd3dd5084662",
+    "new_sha": "407ca9f5929872b1d7e6bac86c1c1a5eaf9b064425877efcd73ae4f0336d417d"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 196,
+    "old": "6d9753dfbd62cd4903a73484d47d2e238f26391b",
+    "new": "82dc5e69fa9b5db32c794dbeb794df5a0e0ac007",
+    "path": "box-alignment/flexbox/auto-margins.html",
+    "old_sha": "eab8f5f574dee2c679e03b6f4beb65f47981291bd3673c560a2146dfc68e51fc",
+    "new_sha": "940c934b3692da816eaeef9d22c4f82618bb133391577a3155f7a4202e40b4fe"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 195,
+    "old": "ea6435c180a9c9fc2427694841020ab6d95aa336",
+    "new": "6d9753dfbd62cd4903a73484d47d2e238f26391b",
+    "path": "box-alignment/flexbox/auto-margins.html",
+    "old_sha": "22c441e96c63aa8259e1b6148bc3ea710bdb4d7f658545c43fd460bb9f5b1838",
+    "new_sha": "eab8f5f574dee2c679e03b6f4beb65f47981291bd3673c560a2146dfc68e51fc"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 194,
+    "old": "7af122d500c18f5adeff673c76fc709cbde73f8c",
+    "new": "ea6435c180a9c9fc2427694841020ab6d95aa336",
+    "path": "feature-queries/simple.html",
+    "old_sha": "e416814f3364dde94f030bfe4902ac39543d83d76c967815fcde87affb47f3eb",
+    "new_sha": "9e07e5c11878ca8f6630959a3396fc48ea15008071c66406d808c1af54b0bdc8"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 193,
+    "old": "4df66268d0c3f773035bfdeb11f7170c5e328f53",
+    "new": "cd8a45a98b3f2d5327bfc94fe92c88492f24a100",
+    "path": "tools/color-mixer/index.html",
+    "old_sha": "6abee2f3455bf4fb59e8edcf0e36a0d2cd71f2c19d8a50c524cdf026071006b4",
+    "new_sha": "43b5e2f1df2d54d898d7aaaa6a5e3ab4018cb564c2a4feacdb1028a72c3c992d"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 186,
+    "old": "f1fc4fefc2794ae23125f470e154215f194a3aca",
+    "new": "4df66268d0c3f773035bfdeb11f7170c5e328f53",
+    "path": "tools/color-mixer/index.html",
+    "old_sha": "1bb8ab52e4c600fe50b36958b0d913ea7ad2f5ea582e70cf2baa6c67de3d4d0f",
+    "new_sha": "6abee2f3455bf4fb59e8edcf0e36a0d2cd71f2c19d8a50c524cdf026071006b4"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 183,
+    "old": "84ab8c4fdf3411242b940aec801702b9642e294c",
+    "new": "47bf154bb6d6f9ddff378d2ef40fad0f6e9119ae",
+    "path": "tools/border-image-generator/index.html",
+    "old_sha": "f1268b4a2474fd9d06d7ab38ac28119cde0b2e3cf2359b1597f61f8951795eec",
+    "new_sha": "a9c3328b882afdf7c1e69eb8ffc75034a580261673759bcfaa401de1b6e1202a"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 182,
+    "old": "eff2d4b4d5fb489cff80ad763e3b5425ced41cfa",
+    "new": "84ab8c4fdf3411242b940aec801702b9642e294c",
+    "path": "flow/block-inline/inline.html",
+    "old_sha": "7b351ae5682643045392cd01dcf125c85b56b8cfa214b56f76a21ef62d467bde",
+    "new_sha": "fabfe8fbc26747d10eaecfcae9bbfb6e04f647f10912a7cc5a95e6ae16b95f3a"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 174,
+    "old": "4f67fbe20ab70c25cc1365f2b3f2437c6cce6053",
+    "new": "eff2d4b4d5fb489cff80ad763e3b5425ced41cfa",
+    "path": "tools/border-image-generator/index.html",
+    "old_sha": "9ce6acaa52c3e26a4564e5155c8bc3ab5470a2535e1e6e269c64e1309f9a3127",
+    "new_sha": "f1268b4a2474fd9d06d7ab38ac28119cde0b2e3cf2359b1597f61f8951795eec"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 173,
+    "old": "6fcc51374a62e6048bb64a7c8b8a291f3cd551c2",
+    "new": "eb010205b549b6644afa3bd43c24d3db441d71fb",
+    "path": "feature-queries/not.html",
+    "old_sha": "450b3d4bc45f64eba663c29b3d37c86b03876146d57cb18891ef94d6bc777418",
+    "new_sha": "a8663e617d5f01ba05a582b92fbbdd110151e144c8c5236343bb26a6aa9c2e99"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 169,
+    "old": "a97ee1162d14a4da99f30d05cd5ecba297a38fd8",
+    "new": "5b8e3d52596250ad48661444385131a5db4f590c",
+    "path": "feature-queries/simple.html",
+    "old_sha": "3d96fffdbbaab5f6669cdfd672b2a128c0593eb721627622ef37b08347e97909",
+    "new_sha": "7dab782cbf8812299822707d4585fc627d6d28e10b763ebcd9ded1841fd10700"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 168,
+    "old": "b73155d346a2868a7b940986537ab578caa2e48d",
+    "new": "a97ee1162d14a4da99f30d05cd5ecba297a38fd8",
+    "path": "feature-queries/and.html",
+    "old_sha": "1190894ca9264193afb14b06874cb4fa95cda6fa81140ac17625811c81f214f4",
+    "new_sha": "3edaf9e8613d55d0cae61cd829c9b1c1723f6f0f3867b0dda15616f0ba56138a"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 167,
+    "old": "407bcc8d39e952b90253b1ba50c394a63cc5ccf5",
+    "new": "b73155d346a2868a7b940986537ab578caa2e48d",
+    "path": "feature-queries/or.html",
+    "old_sha": "bcc7153a930308da05be5d344f46ccaf0843b58a465ff392cb55fdb935f82d94",
+    "new_sha": "4749de5ab549751c49315895e91e11f723e3facfa1a71994f53eddf93d69a4b5"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 166,
+    "old": "fd4c867c2d34dc1ffa02522ecc5e7eb57c5392de",
+    "new": "407bcc8d39e952b90253b1ba50c394a63cc5ccf5",
+    "path": "feature-queries/and.html",
+    "old_sha": "4039b33b1355d5843f1262be62a5838b07f4f25576dda170c38aec44bc854d8b",
+    "new_sha": "1190894ca9264193afb14b06874cb4fa95cda6fa81140ac17625811c81f214f4"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 162,
+    "old": "3c6bfc24b36865e2faa8d702c2d3049038e76d05",
+    "new": "b97efcc16e89a6cd8e6c19a727ae499356ab7a8b",
+    "path": "backdrop/index.html",
+    "old_sha": "322bdf962bb2166e0efca3d690d767128066242ee1992ab699bd2ce34f8a0b28",
+    "new_sha": "68b6470311935533544b7674431cb075b20c76466f1c5c156f8bf02b1e807120"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 161,
+    "old": "b97efcc16e89a6cd8e6c19a727ae499356ab7a8b",
+    "new": "484774a0310a27cc8e4239771bebef6d74f84332",
+    "path": "editable-samples/codemirror/mode/css/gss.html",
+    "old_sha": "c9fc3e7b6f68e62e1d26819c29c1be5beb597140fd8141293549385c79222d98",
+    "new_sha": "51e4852eef4a37d9ca28fd6fd2311ce1f075361f38cbf029bbbe162356633b5f"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 159,
+    "old": "59b46969e15a235d823ed922f5ac891f6d9e65ab",
+    "new": "d9d9d67c045345108bed346b709c2f6b9024bd48",
+    "path": "css-cookbook/card--download.html",
+    "old_sha": "0dcf39477c68edec59d8666e12432a671695d9080e1c9a245707054dd1a5aa72",
+    "new_sha": "7cc740afd64fbfabb44e1cd711c7a465f1326d5a61efcdf0370688c0166aa249"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 158,
+    "old": "59b46969e15a235d823ed922f5ac891f6d9e65ab",
+    "new": "3c6bfc24b36865e2faa8d702c2d3049038e76d05",
+    "path": "learn/backgrounds-borders/background.html",
+    "old_sha": "6b34042cb482952339d16846ee40bd55bcad760a8851e5ce8393bb0052e1eb9d",
+    "new_sha": "709d92c01d65681f2eb0a8b9819329c9123343d0dae6e67adbc54d444f0822c9"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 156,
+    "old": "64d018e1992d8d747799b0bfc51b87ad8e8bdabb",
+    "new": "59b46969e15a235d823ed922f5ac891f6d9e65ab",
+    "path": "howto/object-fit.html",
+    "old_sha": "8da6ba9e2a78c0a83761343a77811b786580db52627a143d38343200d7f1e99d",
+    "new_sha": "52e87007e461dd97482cadce745b741dc7fc6715a28e5b3c828cf00ec14ef1c4"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 153,
+    "old": "e3768f4aa37bd5208ea4cf2e4f0e18e0b5844e06",
+    "new": "2d33a1c5aede31cc0e15415bce708950de582675",
+    "path": "alt-style-sheets/index.html",
+    "old_sha": "81cc1c3eab11b2433c47b436477d7256856d7bdb83d1323a276cf543d41a723c",
+    "new_sha": "8ad9356045312ed58ace5edfd9e27b78d4b799f0354e74672a3909495d1c1b8e"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 152,
+    "old": "eb010205b549b6644afa3bd43c24d3db441d71fb",
+    "new": "4f67fbe20ab70c25cc1365f2b3f2437c6cce6053",
+    "path": "modules/generated_content.html",
+    "old_sha": "8c3e8f3cf0c88f327d1f78216b2e90f41a7ff8f6cda56f6f84845fc0cead6184",
+    "new_sha": "2625be365dcf6329ffcef0baa1f0ce6d9c01860fb9e31b7af628011f0cf1135b"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 150,
+    "old": "2d33a1c5aede31cc0e15415bce708950de582675",
+    "new": "64d018e1992d8d747799b0bfc51b87ad8e8bdabb",
+    "path": "animation-frames-timing-function/index-waa.html",
+    "old_sha": "4875e43ffc42abb840e47298a8654e751b29b950608c7b31898a6d6a219af88c",
+    "new_sha": "d1c82cf8f0c3d5a5709b25316ba933f40c6e493105919175268e856705439c21"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 149,
+    "old": "4c372e63a453d57b9c368cc4a8b6563ae6f01785",
+    "new": "3d6605646f74a803682f6b41828385716c7f5f68",
+    "path": "learn/values-units/color-rgb.html",
+    "old_sha": "69b1544cec3846fa6b2f60ede66cc97c1c5d2165da18baf4c2bb6e229b347b0d",
+    "new_sha": "fcd449b96b5eb8473845ec2d3e8f56d8bf4593cb52fcfe5e1ff145bab70fba2e"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 148,
+    "old": "6e6fd622cda1e51ba66d10e92789f75de93dce9a",
+    "new": "4c372e63a453d57b9c368cc4a8b6563ae6f01785",
+    "path": "learn/tasks/sizing/height-min-height-download.html",
+    "old_sha": "6d6481c704d6bc8bf59eb24ce4bc2b5216b0d68ee8e8f4c961db0f799ffb08e1",
+    "new_sha": "51bbd68468417a95ad0cc64e20ee395d3410db3d171c1b38d98654c5cc1fbd07"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 144,
+    "old": "c782a30cbd7acfd61c8c00894f0890035c5d2822",
+    "new": "306a51146f992962009e7fc9a22da9afe5843911",
+    "path": "learn/overflow/auto.html",
+    "old_sha": "eb8edd606d6c02d202bd8ae9c23c9174f5f1ffc543c13d0d33073f620b5f3a96",
+    "new_sha": "c7ccd2cddda79f6be68c06ba440ae8a8b7f57893425bb793a194d4242cdefc2e"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 143,
+    "old": "d7086d70269f0e4141e17c969e77e43c8bfba7b7",
+    "new": "c782a30cbd7acfd61c8c00894f0890035c5d2822",
+    "path": "grid/docs/autoplacement.html",
+    "old_sha": "1b871c8d6d211c4790346d013e7939e4e1796d29ee1a8473c08da3c1586a06fa",
+    "new_sha": "bb02af401de1501b4b53c0b0dd79056c53bbfec3c96cb1e56d7955d1512ce7d9"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 141,
+    "old": "becd34a42c28b83ef93e3b5e41e05f375bc96f8b",
+    "new": "fa0e4e24eb389dd8555e6ac7131c723c6acdc733",
+    "path": "flexbox/use-cases/split-navigation.html",
+    "old_sha": "e5d4045a97f7277157ac09cd0d2b0648dfbd98bf4dae0c2082c4373fa91373e4",
+    "new_sha": "d6dc07300a91aeb28c21ee5e52c8d6729640cf6544df6bd57b85986e6181480d"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 139,
+    "old": "284370d367eb10cce755602a268b865586474801",
+    "new": "acc8830db5ab5ff54fc42976cb69ef8cffd76a63",
+    "path": "flexbox/use-cases/media-flipped.html",
+    "old_sha": "6b26624dae4229a2920b92f4150698c6811003efd0d7be5e935dc234b4db0391",
+    "new_sha": "9f25233f73f8b67fd74041f46f47f76f706e3e24aaffde87bda9da4e220abf6f"
+  },
+  {
+    "repo": "mdn/css-examples",
+    "pr": 134,
+    "old": "fbd0cd858bbf62842a78078f3eb2b851939f6b91",
+    "new": "ac92956c81cbb8c27f9eba4417ef3a30a432b93f",
+    "path": "modules/colors.html",
+    "old_sha": "05458e362e71211c2a22b9926c190c1f902d4fdeaf6e4b0d9b13e5202f9caea3",
+    "new_sha": "16a72ef922d517cbe8c5aeab5c17198b95d6508576cf4b6ea0368b180c9602d2"
+  },
+  {
+    "repo": "mdn/js-examples",
+    "pr": 6,
+    "old": "ee35745f57c9768106ff7f4b21200abf6702ca94",
+    "new": "5f27ca4bccfc1c47ebab8ba0d57eb9ec4724916e",
+    "path": "modules/basic-modules/index.html",
+    "old_sha": "cff507b567cfbb0047d388fe87fa3bba6c939b278df8b9766f4733c1212275af",
+    "new_sha": "c549bf2d2bc5213553b4d8319df86cb90f8148e5f74f81a609050be319ec0eb1"
+  },
+  {
+    "repo": "mdn/js-examples",
+    "pr": 1,
+    "old": "519fec6556429e108f5137d43bcf086816da41f0",
+    "new": "3933d0c0e07ac9ebb1a4b4aaff0c65d2d8e8dda9",
+    "path": "promises-test/index.html",
+    "old_sha": "b8f09f7093e8367bad3032af143d4ad4accd5845b22ed730c1999e4193f35b78",
+    "new_sha": "ceb7be2175f3c76eaec94f4de539f540e3277fa9153260cec9a0caed05cc72db"
+  },
+  {
+    "repo": "mdn/web-components-examples",
+    "pr": 86,
+    "old": "ec4f1e602771285ef8f4d69803984086ce4b2b99",
+    "new": "16c91cd0486afdd6407c2d606742a7fbf54c79f2",
+    "path": "defined-pseudo-class/index.html",
+    "old_sha": "ca06af5705a38d643fec209972f1bf2acf301b3724ca5e0185b916e2de224c37",
+    "new_sha": "0fff3f3e22ab26c4e3084ab63a591f3e77b9a55a851c9262f706b3e3119ed84a"
+  },
+  {
+    "repo": "mdn/web-components-examples",
+    "pr": 77,
+    "old": "712ce27cd5b3c894ebc9b9958ec0973e3e86157b",
+    "new": "d8f4090b1300096750b1dae63b7cdade3af61e88",
+    "path": "simple-template/index.html",
+    "old_sha": "740772738a82dda69f075a347aa8812ad123cbec8816b6008e9cf820247653b8",
+    "new_sha": "f735223501aa5baee36d8448d722ac4954918b74f6b902699ffbfa13728dbb6e"
+  },
+  {
+    "repo": "mdn/web-components-examples",
+    "pr": 62,
+    "old": "10a39443e7e12c0bc380e1215aebd4728a75ba34",
+    "new": "aa6d392d93e221646c525b1e171cad8ca3c5d289",
+    "path": "expanding-list-web-component/index.html",
+    "old_sha": "645aaf807c8abc6e5440e2d575b53ed8512a759d916ab049905af7c7f640318a",
+    "new_sha": "435ee127adc7d8aa24f99e199365d97ce15a7c5d4d974e7d39132dfdaadc6a90"
+  },
+  {
+    "repo": "mdn/web-components-examples",
+    "pr": 27,
+    "old": "843fb7f331104d1b0c66e33bb9823a97a7e18e70",
+    "new": "5c9a7af92b72aeec95cfc57adfa6c68354e69473",
+    "path": "shadow-part/index.html",
+    "old_sha": "af79f65e38e73bc39dd03ff8eabedfc96481080b98f59a0fa183f3da2c6a2f7a",
+    "new_sha": "59cecfdf374974be12beaf48b4a046716b94e99b91f24ae839294847a8c8aa97"
+  },
+  {
+    "repo": "mdn/web-components-examples",
+    "pr": 20,
+    "old": "76ba16ba44c9ac08f05d3f7a4c2f15a0b52bfcb6",
+    "new": "23b5462adbfe36525842f72c11afdaff95a85ea9",
+    "path": "popup-info-box-web-component/index.html",
+    "old_sha": "224f788806872714dcb8ae1a03523b6264503ba076fcfc4014521270832f4427",
+    "new_sha": "398b62f7911d117432c4b114d41353932d5217671967532477625fd9c1ef4327"
+  },
+  {
+    "repo": "mdn/web-components-examples",
+    "pr": 8,
+    "old": "33868a31761986eea3f0154c2915007c85f372eb",
+    "new": "ba7a650e8fd5deafd0c37dc45a74d3414cbe5da5",
+    "path": "simple-template/index.html",
+    "old_sha": "829f42079ff4bf325532b8f1778eba24fb34bf216ca21338a7157309178def08",
+    "new_sha": "740772738a82dda69f075a347aa8812ad123cbec8816b6008e9cf820247653b8"
+  },
+  {
+    "repo": "mdn/web-components-examples",
+    "pr": 3,
+    "old": "1cddd0c71b25b61513e0d68d830509a6fe35fa83",
+    "new": "135e950d033a81f1569e25fc4ccb9bb9dc54c13f",
+    "path": "expanding-list-web-component/index.html",
+    "old_sha": "ff8cdf42ff0d684b50573301469e7f597359576f571060a06c8cfc062fa2d4c5",
+    "new_sha": "32d0baf89cf52a822232e4b7443fd45b88de6e97c75ffc3072d578f63e0d8bf5"
+  },
+  {
+    "repo": "mdn/html-examples",
+    "pr": 23,
+    "old": "650db9768d44af6b653162313cf46301e104eedb",
+    "new": "2d5cb3f70e76e51e8bf492b4c92bd25b31b5d5d2",
+    "path": "aria-annotations/index.html",
+    "old_sha": "a2a49eb037cc0fe8247b427ce46046494bc93d327cf86b473a021eaa828230ad",
+    "new_sha": "223cfe8cf0bbb69fbc30740c8f30d3da7160dd898649426bfa8ad1d1b8c91d3d"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 851,
+    "old": "233917e3a39f36ef320fd9f9424a03e9c41879ec",
+    "new": "21973263ba859ff3477919087b488157f9d618a6",
+    "path": "javascript/apis/document-manipulation/dom-example-manipulated.html",
+    "old_sha": "ae3afb3c55950a12683bf6abced9e5669772d9c4a89c227d5a2b97de3a4c07c5",
+    "new_sha": "9a852e44c6914cf09f8f3eb47d23054ef5faf659e96f8223825e61e81f01af93"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 849,
+    "old": "180371ffc567f0f2ef359bf408b976667839e764",
+    "new": "6720217b3ddd9ca37c4ad1496e6967da9e98d5ab",
+    "path": "html/forms/sending-form-data/get-method.html",
+    "old_sha": "c471b45d9cb0acfcda6da91b61f995091a84525eb30964eafff2a82b181f174b",
+    "new_sha": "8a98e5138ded59fdae45a625109061359d56a36249e221ddfae71cfa4a38178e"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 847,
+    "old": "21d69d2fd811b107f6b181db3354db3f0fbcd949",
+    "new": "180371ffc567f0f2ef359bf408b976667839e764",
+    "path": "javascript/introduction-to-js-1/troubleshooting/number-game-errors.html",
+    "old_sha": "c273e0c7091d505d4d6c5f0e335fbd597ff179870b9dbb1ffe2b6c8feeb71b9c",
+    "new_sha": "48c0a03948ca2838980ea3a0980032f3a67c6fcd10f70fe4aef8ed83caf1aafb"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 845,
+    "old": "ca1ff0bd06e12b96a6742ffdf040bb22966e5a5e",
+    "new": "21d69d2fd811b107f6b181db3354db3f0fbcd949",
+    "path": "javascript/introduction-to-js-1/troubleshooting/number-game-errors.html",
+    "old_sha": "48c0a03948ca2838980ea3a0980032f3a67c6fcd10f70fe4aef8ed83caf1aafb",
+    "new_sha": "c273e0c7091d505d4d6c5f0e335fbd597ff179870b9dbb1ffe2b6c8feeb71b9c"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 836,
+    "old": "6e1054d34402da395c36dd907d4f4732da01d9c5",
+    "new": "4be3df9a198e1edf344d113ba2d906c90e15c4c8",
+    "path": "accessibility/aria/website-aria-roles/index.html",
+    "old_sha": "2033de0e6d0c01fef05fb8d5f478be06ee214db7063361cf7496751d2034b93f",
+    "new_sha": "f777a5f5a43922caa0b2e2dca1133e98569257c109a81998c770092ae73b289c"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 833,
+    "old": "09c9fca689381ad4ed801a428ef795740cb06214",
+    "new": "7877d2e45ecd0312d1971d616a15eee8a9dc358f",
+    "path": "html/multimedia-and-embedding/responsive-images/responsive.html",
+    "old_sha": "4f284850dcfe65b5962e5243366ade201131a9f860172d5447bcdaa72c4078ba",
+    "new_sha": "4c2ea27d61587e74c0b0dcf5cf3011a0edd93695a71680dadd775b18989d87f0"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 820,
+    "old": "34186e2609916098a4e1ce4b11e6a508433367bc",
+    "new": "8895c1a3c4a59ebf8d8ab85660db5f64661ee0c2",
+    "path": "javascript/apis/document-manipulation/shopping-list-finished.html",
+    "old_sha": "1f2c4fe189cf93fe4dc10cf9a23ee571fe7dca3e59f792dbccc701783ff4f2e1",
+    "new_sha": "0a48f23009475e60cf5cf1805612ab01dc4280e17e0d0df8bb5cc609428898e4"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 816,
+    "old": "ecf68e976f784489977c9577c971ee1184e7c9aa",
+    "new": "867769910e1c49ef8c38ab34b370d79ab30862fe",
+    "path": "html/tables/advanced/items-sold-headers.html",
+    "old_sha": "36cbf7c7627f4607c8310662ec8ba1b60da0f211a852ba5f35fd35f40c043d18",
+    "new_sha": "596e16d053290d570f90078a7776bee55a1e87a011ed369b1d46f3336823f677"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 800,
+    "old": "b39794e70684550ae73c64db7a076fa8824fadfd",
+    "new": "665311974fc1abf986f533e74112d73bdc756d26",
+    "path": "tools-testing/cross-browser-testing/accessibility/fake-div-buttons.html",
+    "old_sha": "6f9a797c047d929e9c3dd64946929df9f845f05e334aa4b7c04be9c40049ffc5",
+    "new_sha": "0a35854ee712a8318393427d067c6eb9f91375d169e2e1266791e1aebf797be6"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 793,
+    "old": "4accd1d81e5e6c7c568e6279bc00a321af1b2986",
+    "new": "b39794e70684550ae73c64db7a076fa8824fadfd",
+    "path": "javascript/introduction-to-js-1/maths/editable_canvas.html",
+    "old_sha": "ed11f2b7caee6e6eac6d0022961177c1cdc7b02d01df9d901bd0b17c03f1f2d1",
+    "new_sha": "f0929e9934abba9a7d4834f5a510d15f475d3c2c7211eb1a5bdfdcb122e1bdd6"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 788,
+    "old": "9d6b4904f5c0f827383aa0bb2785ffc7efe9a2f3",
+    "new": "4accd1d81e5e6c7c568e6279bc00a321af1b2986",
+    "path": "html/introduction-to-html/tasks/basic-text/basic-text3-download.html",
+    "old_sha": "9cec4d7dec85d29ca638afb246693c0b85d50170a1b52e335c545a0895e07a6b",
+    "new_sha": "82a78e88f9260940b4d2fc6e2749dd11197cb0a24efcc0dd8c202b7614ad5076"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 785,
+    "old": "af5a4cf5428ac1a8b5cfdb6a8d211e3571b9c518",
+    "new": "9d6b4904f5c0f827383aa0bb2785ffc7efe9a2f3",
+    "path": "html/forms/your-first-HTML-form/first-form-styled.html",
+    "old_sha": "65d5bd86c2f7932e46e8c0c9d5984bea876185eb7d3dde2fcaff93ebf842661c",
+    "new_sha": "cd7c192dc6e230737064e053f92947a5159e82e72cd8740d2529c4f1a8abad06"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 776,
+    "old": "f262a5a5e27f8dc973fad97b503c512f25c6c3f9",
+    "new": "af5a4cf5428ac1a8b5cfdb6a8d211e3571b9c518",
+    "path": "javascript/introduction-to-js-1/troubleshooting/number-game-errors.html",
+    "old_sha": "dc4e245b3287f060e551b7375e058fbd58d8d76b4b2f94ec9c8af53b6ba3e84f",
+    "new_sha": "48c0a03948ca2838980ea3a0980032f3a67c6fcd10f70fe4aef8ed83caf1aafb"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 775,
+    "old": "37f678711bf392b73884f9d383a3f3d22417c0c5",
+    "new": "f262a5a5e27f8dc973fad97b503c512f25c6c3f9",
+    "path": "javascript/introduction-to-js-1/troubleshooting/number-game-errors.html",
+    "old_sha": "c77aba52aef2f94a3a7a9389986fa021f9132999429ca06e2846c6de89e5d226",
+    "new_sha": "dc4e245b3287f060e551b7375e058fbd58d8d76b4b2f94ec9c8af53b6ba3e84f"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 773,
+    "old": "15fc3197368a268bf11b0ca38d1c4f4fb36071a3",
+    "new": "549fb2a41fe07848555527aaf14e8fb08991056b",
+    "path": "javascript/building-blocks/simple-else-if.html",
+    "old_sha": "5d6b2186a1b8daf839f5f634ab5c18a4755a8c1001183d16f5fad982e4bbd398",
+    "new_sha": "c14cbd7cb13fe3272696728a0079ac4e93c762279ca450d366a941dd25a86702"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 772,
+    "old": "549fb2a41fe07848555527aaf14e8fb08991056b",
+    "new": "37f678711bf392b73884f9d383a3f3d22417c0c5",
+    "path": "javascript/building-blocks/simple-switch.html",
+    "old_sha": "86398fad2b30ecb31b90c4fc4c22b58c621347a33308910dab501cba338438a0",
+    "new_sha": "4b3bfd6402c9c065da4fad946abcf0b6c0d7d6bb6afe986d4dbde65be020485c"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 768,
+    "old": "1237c57f0262f3695e9144d13f73a381029db797",
+    "new": "15fc3197368a268bf11b0ca38d1c4f4fb36071a3",
+    "path": "html/forms/pseudo-classes/enabled-disabled-shipping.html",
+    "old_sha": "67fcdee33d1f8dfab125b5a687def1d983340ade08f913f1bbdca29f3b3051d0",
+    "new_sha": "f0b071993e5db600146b9aef5af7045d717b0c88b2961b8cb4154542861b5d2c"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 767,
+    "old": "1237c57f0262f3695e9144d13f73a381029db797",
+    "new": "28d623264d6c01f023effedbda42d036e8a55b71",
+    "path": "html/forms/your-first-HTML-form/first-form-styled.html",
+    "old_sha": "137089d31fe41227592b18e170ded015da183a30bff8939c7a04a887c62ce0f6",
+    "new_sha": "65d5bd86c2f7932e46e8c0c9d5984bea876185eb7d3dde2fcaff93ebf842661c"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 766,
+    "old": "dfac9671dae395461bd6437c4adb62523d56c712",
+    "new": "1237c57f0262f3695e9144d13f73a381029db797",
+    "path": "javascript/building-blocks/calendar-finished.html",
+    "old_sha": "bf392a14675bbfb9d8602dadf73bafda1880b2239131f3b860729e86e16980ff",
+    "new_sha": "8b620284165572d69ed43aa090d99ea753b5f0fecc270321569d6e59a6ec19cc"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 765,
+    "old": "ce75f5e44baac48bd4702e3d7db6f9cf93d3cf3a",
+    "new": "dfac9671dae395461bd6437c4adb62523d56c712",
+    "path": "html/introduction-to-html/document_and_website_structure/index.html",
+    "old_sha": "29775bc994afa4d86a3a474df087990e9841557e75d638217bdd2dbf79254623",
+    "new_sha": "8623d0ff8d0696128844a2315d8c23840cf839d52fab09fcd06eabb3e5e966ec"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 762,
+    "old": "ba2ef1dcbf027cd4778ea258f484045b89905e2b",
+    "new": "ce75f5e44baac48bd4702e3d7db6f9cf93d3cf3a",
+    "path": "html/introduction-to-html/the-html-head/meta-example.html",
+    "old_sha": "ad779095caea7aa8cedf4d16a4f7be0810fa3c6243f928defcee8fd797daf465",
+    "new_sha": "52b47f566ea8b064bdbd93277bb16306ec320b4e8ce6c70a59d2c7bc95a05d73"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 754,
+    "old": "4416d0aea93f05d1c83ef07ccc2befdcefe2ece5",
+    "new": "1c68198d39e49dfd794dbf955d02d4a5c470d6ff",
+    "path": "html/tables/basic/timetable-fixed.html",
+    "old_sha": "1e5b98fa1d7ae838dbd96b20243e144de1e5d9b76172086739beda4be40b835f",
+    "new_sha": "f4dedbd8b7f54a0203f1686e0ed00a050fb0280d4183de1366674111e62a4ddd"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 752,
+    "old": "4416d0aea93f05d1c83ef07ccc2befdcefe2ece5",
+    "new": "71e884bdbca86a0aff284aba170754ae8fb6d068",
+    "path": "javascript/introduction-to-js-1/what-is-js/apply-javascript-external.html",
+    "old_sha": "592838994e95206e1b260cca9730de8d97368a84dcb4d271600f50099f3466c1",
+    "new_sha": "708a2396588a15cf670d0e1069a895d56f17ff1c1a75db5e13226fc8fa976421"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 748,
+    "old": "f6ed2e137ac102565ed5235ed6e7c46faf76d837",
+    "new": "550f65b972b140f43507bb408e86ea8e6965f369",
+    "path": "javascript/introduction-to-js-1/tasks/math/math2.html",
+    "old_sha": "ddfaec70c692ba1622ed4c766f81b545edaef9dfb5adbb71eba1dd718c4af52e",
+    "new_sha": "b5056fd4d7c7a4b8fa90b956a18c9d95d10fa026665dc0b3a2655364b55c72c2"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 745,
+    "old": "f6ed2e137ac102565ed5235ed6e7c46faf76d837",
+    "new": "4416d0aea93f05d1c83ef07ccc2befdcefe2ece5",
+    "path": "css/css-layout/practical-positioning-examples/fixed-info-box.html",
+    "old_sha": "e47eb2f7e03f66a3d9f62eb53a1f61657722d2d0950c828fecf1bdd61a6f8c6e",
+    "new_sha": "16246f65c475ce8d2941c4c51ddb991ed650cc60ad9d58ddb3e74e76f640419a"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 743,
+    "old": "f6ed2e137ac102565ed5235ed6e7c46faf76d837",
+    "new": "e5637b1defdd20816fd6dfd11cd8c5272cbd9aa4",
+    "path": "javascript/oojs/tasks/object-basics/object-basics1-download.html",
+    "old_sha": "0c7e61916c2bc190fe28217f77f67aa00458134af09337267cb07e4312365f50",
+    "new_sha": "420bdac267a18b3cad9b2eb1e30391f3118952cb0a1f57d73139fb80a8795137"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 740,
+    "old": "f6ed2e137ac102565ed5235ed6e7c46faf76d837",
+    "new": "ba2ef1dcbf027cd4778ea258f484045b89905e2b",
+    "path": "javascript/introduction-to-js-1/first-splash/number-guessing-game.html",
+    "old_sha": "686f7bb8ecb73f68c0fccc825f64e6f0551e48ceeaa64dd88d0b9f83e90d7e84",
+    "new_sha": "b1184deef6c8370f58d61dc48d7d06340f70abf788b8c6d2ef0805fa6073ae4c"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 739,
+    "old": "3714f98239fc05683ed403fc9e9eea3908cacd14",
+    "new": "f6ed2e137ac102565ed5235ed6e7c46faf76d837",
+    "path": "javascript/introduction-to-js-1/maths/editable_canvas.html",
+    "old_sha": "73f17694e0a89569df85fedfda53bf5ad35b497ad2ff38187880545195d72bba",
+    "new_sha": "ed11f2b7caee6e6eac6d0022961177c1cdc7b02d01df9d901bd0b17c03f1f2d1"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 734,
+    "old": "71e884bdbca86a0aff284aba170754ae8fb6d068",
+    "new": "ee704fd1e012bc5cc8a268b7545944f2ca98602a",
+    "path": "javascript/building-blocks/events/random-color-addeventlistener.html",
+    "old_sha": "46a220a77b82b6ddb4d7ce749154208d93d9dfa677f5f972cbd851cc4a681eea",
+    "new_sha": "9f360eba4fc06394f24ff8e6f12682646222dafcc5e1302bdc95df8f41c6cc05"
+  },
+  {
+    "repo": "mdn/learning-area",
+    "pr": 731,
+    "old": "5c24cf4a601a07c0a3e99cb3bb4312da26f9e6ea",
+    "new": "3714f98239fc05683ed403fc9e9eea3908cacd14",
+    "path": "javascript/oojs/tasks/object-basics/object-basics1-download.html",
+    "old_sha": "420bdac267a18b3cad9b2eb1e30391f3118952cb0a1f57d73139fb80a8795137",
+    "new_sha": "0c7e61916c2bc190fe28217f77f67aa00458134af09337267cb07e4312365f50"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 409,
+    "old": "a2c57197c219bd1c87d48aa901f4c2a24b249658",
+    "new": "dc0dcf4024d18abb08186475385f720dcaf3218b",
+    "path": "popover-api/nested-popovers/index.html",
+    "old_sha": "c5c2802ee80d1b9fde01027cd538b0f2ea8f5355d4fbbfd9aa01d7249c6c0b55",
+    "new_sha": "360b98c604f6ca4b796ecddb4c5600f7e3d6f13748113ebf119ae54f5cf7bd4f"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 404,
+    "old": "252de784667093c078ee22eba88dc6db03807e86",
+    "new": "06224af4a2465bc2ff0bfdacda53fc5834650535",
+    "path": "to-do-notifications/index.html",
+    "old_sha": "e5f5729caac05bf58e2196c80262a42ee3d46df24145ae2b962fb793bb649e0d",
+    "new_sha": "f9fc41bbe34b5ed437a87a58896eb1cea99c7feee486a23f979bc2c95f175228"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 401,
+    "old": "f49fdb84422425b24c716d1eeaf8d408b9d7f710",
+    "new": "3f3f69fdbb8ca87425d71293a5aa1d7a6d8876df",
+    "path": "indexeddb-api/index.html",
+    "old_sha": "c66bd55a231a417b321ff373742c7333792fe674b41f9a074ee998f19a9fed2b",
+    "new_sha": "7c647a169a40233517b1952ff4df2c40c53f7a06a0a9544c6a239b9bbebff24b"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 400,
+    "old": "f49fdb84422425b24c716d1eeaf8d408b9d7f710",
+    "new": "5b2e947701632427c82ac317b032c264c23b5be6",
+    "path": "css-typed-arithmetic/animated-story-circle/index.html",
+    "old_sha": "c3cded0ef44e61c9b198f5f8e400b64ac62351d16e9c11f304e7e6f0d1b65b68",
+    "new_sha": "930d83170529129c0bf2f57755f3b74063eda0964d5afb358bf66a0b72020d23"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 393,
+    "old": "72c9e5c6fc6141fadccfc2b3eacc4b7e3aa92407",
+    "new": "0e0af89d57d653910d3b307c780efed9ade2fc9d",
+    "path": "screenleft-screentop/index.html",
+    "old_sha": "b769648d13722b8a372398c33cf36b5c54f2f3fab7fe63c1837b6414cf6a384d",
+    "new_sha": "093e49b4c36100d8579f614524cc3b9f27d10273ce5b58ac3bfe95202ae5fe98"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 392,
+    "old": "5419e769b8cae4f94e6634668cdaa3c33b0127cb",
+    "new": "72c9e5c6fc6141fadccfc2b3eacc4b7e3aa92407",
+    "path": "media/web-dictaphone/index.html",
+    "old_sha": "182c99a8b664cbb218ba0c7748fa07b2e5744f6772b6c3d678105a484573b41a",
+    "new_sha": "2d90d4c411f908153b0a83a1f0e4c56ceb33d0552f28d692f687bb9c131aeb39"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 375,
+    "old": "fda09fedb64094336ab84693d69559ef19370c04",
+    "new": "4d3451157ef9afc78fad075aa71d1bd473af82de",
+    "path": "navigation-api/subpage.html",
+    "old_sha": "934dd3bafe84e9aa0bb1664660f842e60c404b531e29550760630267b85963f5",
+    "new_sha": "411cac7f1cce4f5b690c33c805b6fec8399f3318606fedc811c9334d22901fb8"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 374,
+    "old": "9d93965a9ebf6bde4105b6ccfb7785145bcfd5fd",
+    "new": "fda09fedb64094336ab84693d69559ef19370c04",
+    "path": "geolocation-element/embedded-map/index.html",
+    "old_sha": "bb76fa15dffd98edfdbb8217522eb9541abcb91c5dca494eb8f4efc86b5ae350",
+    "new_sha": "775a876a1ccb5722bf2e677416ba67afbd191759e6c982139f8a30bf507eea53"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 372,
+    "old": "af3b9300e663b1c18361d5522d1e41a63c9d77fc",
+    "new": "10f6250efb0c6ef1100f777e484ff469270d7d58",
+    "path": "to-do-notifications/index.html",
+    "old_sha": "1a25128db004be5abc76f56d8264914ca629286d5991ef83d304ef8624456e98",
+    "new_sha": "e5f5729caac05bf58e2196c80262a42ee3d46df24145ae2b962fb793bb649e0d"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 371,
+    "old": "8c45076f93ca8c12618fb4634d0a58b56d7c301c",
+    "new": "af3b9300e663b1c18361d5522d1e41a63c9d77fc",
+    "path": "to-do-notifications/index.html",
+    "old_sha": "7f58c43596f6d440925d3fd55d81570d3719239b7091602b0a2d01b25632d316",
+    "new_sha": "1a25128db004be5abc76f56d8264914ca629286d5991ef83d304ef8624456e98"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 360,
+    "old": "9540d74f007656b4e2be66dcac27107eb00d433a",
+    "new": "a647b027e1a70114e043ebbe602256dc3a931e34",
+    "path": "payment-request/recommend-payment-app.html",
+    "old_sha": "05c836ae0d0ccb5cddb4088624a483fdc27e5f575cbf8c1f418982c776732c2b",
+    "new_sha": "ec7f7268d9a0f8752e24e2c0886636efd108d4001a084d2a49b877a3e5d464f8"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 333,
+    "old": "fdb4854c0bcc2ef76a8c3589f1afd1fd08eb7ac4",
+    "new": "7d8a8edefbe9dfa577bad593dd8397aa27600c92",
+    "path": "web-speech-api/index.html",
+    "old_sha": "42d19bcd07d45ffd1f237f62bb4a747bfb315ee4a88cc1fcb3c44b78007bcade",
+    "new_sha": "bc7082a80eae0735691232346fca30530d3f9620cfc795dc6907f0ff808b8af9"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 332,
+    "old": "750873dc22479f10809ad0d3fcc075ee27049003",
+    "new": "9c41b57a2ae3c89699bfe83710f4627e07eecd0a",
+    "path": "web-speech-api/speech-color-changer/index.html",
+    "old_sha": "100630c7d3a6c3a93083c01794e4170786c746f8792dd8eeab50aca058f248b5",
+    "new_sha": "3855b8b0781cf603bea3bf07f2478266c0dc07c53bb16cbc8479bc549d057f06"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 329,
+    "old": "750873dc22479f10809ad0d3fcc075ee27049003",
+    "new": "ab2e70a917bf9d1a0f1271c05c3578124db55395",
+    "path": "popover-api/popover-hint/index.html",
+    "old_sha": "ace9cc0e1d71992cbbbc809ab51cae34aff568abdea14a51d280ed3ef63d7abe",
+    "new_sha": "8516c47bdfb6272af28a46a68cb476f78b2a924e85dda4c0d38fa3e30a04d135"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 318,
+    "old": "e68a8fccded97067490c84b6daa493bb64edaf3f",
+    "new": "004e1f1525d8d0a3e59cf1e4eec3004317e02693",
+    "path": "url-params/index.html",
+    "old_sha": "07da6cbaa08bcf6c3fa0bc508f78e8b85711c9e38797e6473dda3e56868172da",
+    "new_sha": "d4f457f608632ffe17d73da8b0c5fa5189fe420c350c7968e8efd58f58a4cb24"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 303,
+    "old": "b18287fe14cc63e23699b53b1ec91647d996fd5f",
+    "new": "077d0af113ba176dd6713fb292d127a96c8a910d",
+    "path": "indexeddb-examples/idbcursor/index.html",
+    "old_sha": "930824a8dc81efffaee89e10bc61981501f8b95e605c9b000e65f33c44754af6",
+    "new_sha": "064df65d197d8e13052b05280c7a54ba91bfc640c4ed7ed8679aa730e994a8b2"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 295,
+    "old": "8884ad4ba7043fa9d15b05d38b3e15836f81d4bd",
+    "new": "773e0af255c692808ff82d94af92a35bd5c5a358",
+    "path": "popover-api/index.html",
+    "old_sha": "1b613dc049ce062a3fcef995c4f4999e781df27cf56e4f68575058292055e845",
+    "new_sha": "cfa825b08138fce4fc2254909090a7b61da8701bd9435fecec66c26d41cf55b1"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 294,
+    "old": "1f768e7a1cb2b7d6e9b02a4701d398265e173a16",
+    "new": "8884ad4ba7043fa9d15b05d38b3e15836f81d4bd",
+    "path": "screen-capture-api/basic-screen-capture/index.html",
+    "old_sha": "bef1dba20cd4a85e8b5902338c936e83cf737f9c26ac6c6a1a447fa39a299304",
+    "new_sha": "6415e3a544ea938ce655913f9627165665558114b02c33d15e6cdfd37a6812d9"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 291,
+    "old": "077d0af113ba176dd6713fb292d127a96c8a910d",
+    "new": "e03a1cd7194f4861ddd6235a4e751cd16da804ae",
+    "path": "fetch/fetch-array-buffer/index.html",
+    "old_sha": "8c88a2e83f8a11213f403ef03962df97f01fe071a9691bb675d628365dffdba1",
+    "new_sha": "ba5b910123ad234f7b47c93068c4c7de654e92bd2c80cc9ff49961397b0203cc"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 280,
+    "old": "aa3dd7862d3d77af5b30cafdf07e9277cd9d97dc",
+    "new": "a6ee8145d8014e4155348aa19822ea942597b935",
+    "path": "visual-viewport-api/index.html",
+    "old_sha": "2059f7de359e16234939b24b61ef35552c8c95cfc237df44aab791be05098ed7",
+    "new_sha": "23abeb9cd6c13b59fc6903c89112d5a6105d0688c48146044be34362c2d24a8c"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 277,
+    "old": "878a5da63c31a6c766d6ce02c36df0df9ff0f8e8",
+    "new": "08dadaa1f2447d7412c9c8488a304f28b53dfadf",
+    "path": "web-share/index.html",
+    "old_sha": "bd4503cf2f5b58b8ee382306954d4ba54053de22726e3a967148ac7bf4d77ff7",
+    "new_sha": "8e3032bced95d3f9d775ebb5bc2ab3c4c5a059356c6a02f4ae23eff2c5f5dec9"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 270,
+    "old": "6d7115ef281a5576d5cc53532380e845eb1adc07",
+    "new": "37db15b46d1b14da43a563d09a70b2301fa9d93f",
+    "path": "fetch/fetch-request-with-init/index.html",
+    "old_sha": "e96021750d1332cfe9881b796af1bce758bdf7485b120272c35cbbcfae9626d2",
+    "new_sha": "b4af46f4ac5ece131cd758cf3dbec3c6c8feeb0bdb37f4bd55be6d8ab42c59e2"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 269,
+    "old": "6d7115ef281a5576d5cc53532380e845eb1adc07",
+    "new": "25ee749bdc123566c8df18b1c2cd0c2d6de439d7",
+    "path": "channel-messaging-multimessage/page2.html",
+    "old_sha": "5dfa19c27d30be914bf83078b2e7cbdba280dd0304f06358a90b82efa40c3128",
+    "new_sha": "f8e9997c79225df8718da0bdec9b751989633b00180540eb87be53402972e5e2"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 268,
+    "old": "909895913cedda7fe513481bc324b95870ac1824",
+    "new": "6d7115ef281a5576d5cc53532380e845eb1adc07",
+    "path": "abort-api/index.html",
+    "old_sha": "377910ccdc93a711e26102644467295ac6ec2061bdfc8a6250d3ec0cdc4876f3",
+    "new_sha": "9bcba72f90eb0a1ce19e1a1d088c3fef5cd3dff1ae1e684d467c8b01b6d79a74"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 266,
+    "old": "929e39675d42b6642e96ede0b7cf4aa25eb822f5",
+    "new": "909895913cedda7fe513481bc324b95870ac1824",
+    "path": "edit-context/html-editor/index.html",
+    "old_sha": "de3c42d3bcea1eca478afe99291940c9b95b029ea6f7307b3a36835d1f3d2345",
+    "new_sha": "a48abea12e10b5a8763631231fd17d7ab9a526c80f98c303b3ea5b2724ea7be7"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 264,
+    "old": "6d7115ef281a5576d5cc53532380e845eb1adc07",
+    "new": "36eba9f807f24dab86745e7b1634c97865ec2594",
+    "path": "channel-messaging-basic/index.html",
+    "old_sha": "2b83adff6ab9beaa5460cff612f5c14591dff70ace730a559d460b0fc542b260",
+    "new_sha": "648b2410957e04c63b10f7ee928fb7c0321d19367a4a529e2e3c80b8df951edf"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 252,
+    "old": "bafc33658e9b9d0c33e3d4f149e1adf58f7b0712",
+    "new": "f45152c5096019defb181a1872100fa68523ac6b",
+    "path": "edit-context/html-editor/index.html",
+    "old_sha": "e6d46513c34b7079ae08b4c62139b197b68ad778b9b934a67d69e6a0adc16749",
+    "new_sha": "de3c42d3bcea1eca478afe99291940c9b95b029ea6f7307b3a36835d1f3d2345"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 249,
+    "old": "40cb0f10d859384a6160861ccbbf78f337fed6a0",
+    "new": "d6a2a23df40ab4efa15a2754af9bbf00ea54c97c",
+    "path": "edit-context/html-editor/index.html",
+    "old_sha": "43404bd653265a734b63451a02d23602ce19fbc2eb66b4557b6c75cf1bdfa8d8",
+    "new_sha": "e6d46513c34b7079ae08b4c62139b197b68ad778b9b934a67d69e6a0adc16749"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 247,
+    "old": "6c14a63e786ff56e59a64b7a5432c528dc0d44ce",
+    "new": "9189afb69754937ab14e28ba2f019cdbccff3870",
+    "path": "web-crypto/sign-verify/index.html",
+    "old_sha": "996b0888610cf5fd60713d36c3c14cacbd5dbfcb94eb7f22e5f55f6dc963cf24",
+    "new_sha": "f211e22157283f73be335677df1a50e60478bfb723abdc6e702ab7f33f898458"
+  },
+  {
+    "repo": "mdn/dom-examples",
+    "pr": 237,
+    "old": "4e650058e97ee79683de902948aeb2f2b4e8c7cf",
+    "new": "d2680f132100f01f764f4d00a39a2b9737f91171",
+    "path": "history-api/index.html",
+    "old_sha": "97640905df2d5c0e0a21a41add1597c5045e5911e441e37d6e6b8559f709250a",
+    "new_sha": "05879536a0457f6af5b2693d2f94df2932f536dca1f75d89f60f6783e81909f6"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 1172,
+    "old": "e794e5640cebaa53c227a013e063ae957534a17c",
+    "new": "01089293d24ad8392dbe633ae490a64b03e7fb49",
+    "path": "pwa-testing/omnibox-minimization/index.html",
+    "old_sha": "c034b6a44ac12c353130c3dcd580b857851a2711d42cb1373f933a32977c92dd",
+    "new_sha": "d7e76699877ca7e3306138cfd3e055b60c452dc4440f2e43aa40abb3c604df1e"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 1147,
+    "old": "8c3a755f756fcd816f088684a3c697cbd891fc35",
+    "new": "228e6e56581105bb55cab0d9ff6212d408ccc7dd",
+    "path": "paymentrequest/can-make-payment/index.html",
+    "old_sha": "4c2c498336615837a2ea7cd85579bc9bae1e1d69f637e6640cf2253f384c59ba",
+    "new_sha": "ab313dcbedb99626fbc13d0698461e706ea1b1aad3f7b2003abcd6bad6283cba"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 1028,
+    "old": "57cb68b519738cfcbce459a9532391730cccb07a",
+    "new": "8df1d29ae62db5a66c1ff02c58f69a7e693ce176",
+    "path": "pwa-testing/saber-tabby-shield/public/index.html",
+    "old_sha": "1b72bd6fcac0ca2e5927c6dd419caf4714868d2571cf93c49d2611725a958fbb",
+    "new_sha": "b4685f9ee7582d8540692fc436c0c763fa3c064b50db04965b3f142eed9816e5"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 1023,
+    "old": "6f49ea0eff0dddf8a4027c34fffb947282751c28",
+    "new": "57cb68b519738cfcbce459a9532391730cccb07a",
+    "path": "cos-demo/index.html",
+    "old_sha": "7e3566536c376f2f98c938eb05d9a96176cbc6f1748469207c0320b5a29b0ac4",
+    "new_sha": "800a2e9c46aa150cc135fdbf9a809952a1cc5e1425670175133aa7357afe827c"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 1016,
+    "old": "ec00e7ce463cf5307d3102f3403e8744ba05fe1b",
+    "new": "127e59bf707fee7ec66dbed9646b350d92a5d226",
+    "path": "pwa-testing/sulky-lopsided-bean/black/index.html",
+    "old_sha": "a7c5498e5a26501d2e0bc1a7af4fa09bce162ea4e40ffb962a1848c1b252c564",
+    "new_sha": "56fef38523bbd6b28781edba7b4a27a9c28a276abbdd102356b2467031310707"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 1004,
+    "old": "9679d6d78d582afeba79f3ad7dcf61ae62032ecb",
+    "new": "dab27b937e9cefaca9e31e2ce8a138ba3cf378c7",
+    "path": "io2026-chrome-built-in-ai-demos/index.html",
+    "old_sha": "8ba374298c346008a60b6b724eea446f0ca94d7e067cb96ec479d8c337cdd4cc",
+    "new_sha": "bdd9b517eaaffa707ac5b4412ac5786cde236a995b1c0e660a73b492d5497ff8"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 984,
+    "old": "3c41d2a11f43deb3deecdbd99db9346755e1a5cf",
+    "new": "ce64d5e8a04bbd22626c0bc67899b156c0f49a89",
+    "path": "trailblazers/dist/404.html",
+    "old_sha": "13c4f8b02a9efff7d7a407f5f398a47d05e4fe234bc6db9be899382695c995c7",
+    "new_sha": "29757c6cc8ac9924bfa5e8369055c2e36ce7be06a2d081a50a0ce345e8d3fc29"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 983,
+    "old": "aa508a7d3fa36570a179d3ac5391bbef10b670c4",
+    "new": "3c41d2a11f43deb3deecdbd99db9346755e1a5cf",
+    "path": "trailblazers/dist/404.html",
+    "old_sha": "69e777e918e67551cb2202ac14e674d8e25a1836c9978e4f84900005b4a793b1",
+    "new_sha": "13c4f8b02a9efff7d7a407f5f398a47d05e4fe234bc6db9be899382695c995c7"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 969,
+    "old": "9c678f33d76dcda53b820f49f94ea4e7e5470afe",
+    "new": "243463e32723870e66123a7f8cd2ad046708b0ac",
+    "path": "json-schema-tester/index.html",
+    "old_sha": "8f3903c43000ea76e679efe6ab0e0f0f631fa38e823d449c43bfb3df48f456dd",
+    "new_sha": "22b69ccc4861663b39f6ba9aa481598b4aec911da32bf8088eda11f92ee44352"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 936,
+    "old": "e53702ad7b85ad252ad2b239106b5033ab0563c0",
+    "new": "c6f33f0779b857b3e4d887c9fd076367510dcb2e",
+    "path": "pwa-migration/index.html",
+    "old_sha": "4ed1356a7d47f4380809b20f1a742676c93b9464bc5e9df75d8d6951546cb3ab",
+    "new_sha": "c9b288832f3e8ad2baa60bb70db823ab174adea5f0a5b64a2ac5d2a4ada3d2c4"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 900,
+    "old": "dd182af673ceb07ac0fa675571557ce094394df2",
+    "new": "110f4416fd5052ee327528aac7c4b67414f34db9",
+    "path": "pwa-testing/furry-hickory-furniture/bar/index.html",
+    "old_sha": "3de653f352eead49d481e470f2574dfa5063c0a9050c9733c608f6e384a5ca38",
+    "new_sha": "cef78cefeade2a3216268016118d46f5fd3511cc0131c4af1b24a7ea2303e6cd"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 893,
+    "old": "29a59ea2845877990fff0b0bab6dbd324bcb55e8",
+    "new": "5deab5287fc7bf52924f64a34405a9a4a13ca113",
+    "path": "pwa-testing/main-pwa-origin-2/index.html",
+    "old_sha": "06214e25a665360b45550fc5d6014ace2e9e3f85991e68938e2d23c3644c60ce",
+    "new_sha": "6f806ccc516e8dc3fffb33c72b5763534cd970c8ab67805d001aa1e7bccf420f"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 868,
+    "old": "8afb0afa5bb7cfebb06b31354397caf06fe6056d",
+    "new": "be345abdee4657b29dc62e8a5fa1bab6dd42df0d",
+    "path": "app-install-banner/deferred-banner/index.html",
+    "old_sha": "e944949ee4a4028801f8bc10cf8a711db5404d890d814142a826fb95b189413e",
+    "new_sha": "2495299832692f79456f6a667b6009317800b3591d2e2e7e947d3de5158ec204"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 770,
+    "old": "75e342d148beb282e17490c7ad9d86300c01e36f",
+    "new": "9686978304da57ee1c9c4538caf3f71dab5e7d49",
+    "path": "web-bluetooth/get-devices-async-await.html",
+    "old_sha": "766f64a5a5e7d5464b59c9d037d7070c14c2a7a6a1e680beda5db339d148cb85",
+    "new_sha": "b03770266e6e576af30173d49b51a4ab5489810835fb2ecb46bdd03fdd97961e"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 769,
+    "old": "32df778e972b8645c33afcab250212eb8e48e623",
+    "new": "75e342d148beb282e17490c7ad9d86300c01e36f",
+    "path": "paymentrequest/can-make-payment/index.html",
+    "old_sha": "29fe7beae4532a7a86a1ebf80059a5fb0606cb5799ff4f6c3c7dd2dc6328b363",
+    "new_sha": "4c2c498336615837a2ea7cd85579bc9bae1e1d69f637e6640cf2253f384c59ba"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 768,
+    "old": "c4791d06197be381c6397e59a16a8fc1e08bfcc8",
+    "new": "32df778e972b8645c33afcab250212eb8e48e623",
+    "path": "paymentrequest/index.html",
+    "old_sha": "6ac66d57a0f7614c1b21a4213a6d299c16e38f10056cd3257cb2c1f21e771b95",
+    "new_sha": "07d42a8d8e2b2a793568ce881a45fa3862734c10d9631e818238e92f309120d6"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 763,
+    "old": "7380e933887c1c3f03dac62eeb042b6d6e7d297d",
+    "new": "361f26c34cb72ecb408b82d3317f975466e462f0",
+    "path": "web-nfc/index.html",
+    "old_sha": "a9335d3ce41ce7df243d24bc9a5958c8e812e0462936544a292aa27a5bf50d5c",
+    "new_sha": "30a20e851cad1b7f83423537b4dfa13d44cf59f2ff185ee08d63ea9cedd3594d"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 753,
+    "old": "075083ac35bb60b972cf2eded406b71c9356539e",
+    "new": "5832fc1ee58cf694448e19759bc32388b562de39",
+    "path": "presentation-api/cast.html",
+    "old_sha": "edf82bf518e11f2461a785da433c03da4d02b71f1deb4fa9a8fc678faf908928",
+    "new_sha": "2ae6169d376d49c01ac348c1628c3059fe4583e5ed4edb835b0907f0f97d81c6"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 715,
+    "old": "de6d75f94e261d7865e490e6cb859a82fd9d9947",
+    "new": "ce10b15426f563fac690eb0aa12c232bf7c8c349",
+    "path": "web-bluetooth/index.html",
+    "old_sha": "2585d45ff0419a84dcde035a8001087f48c4a3b89bd7a9d1cb46eec8e3f34af0",
+    "new_sha": "766fd6bd43993c3550c4663f93da88c039b9ad35afa95decf87355ff68e2bad6"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 709,
+    "old": "8223e1b7f619bde037cf010dd9a2d899556a2d89",
+    "new": "e2a85ce670e36a942d8b10eb577a65b0f50dd368",
+    "path": "web-nfc/index.html",
+    "old_sha": "b3cd38a273886151fe76fa5e9a02d5c33915fa4ad152ae1698438ac9ded3f528",
+    "new_sha": "a9335d3ce41ce7df243d24bc9a5958c8e812e0462936544a292aa27a5bf50d5c"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 703,
+    "old": "cdde438ffdb9d6657c4636f8ec52d14c7de8cabc",
+    "new": "98564aec175d518a1fff31723dfb3a50dc19bf6c",
+    "path": "image-capture/update-camera-zoom.html",
+    "old_sha": "cf6663a01ae6772527ca266962f208ac4f161ede9972f615a604eeb5ddb95ece",
+    "new_sha": "1e684932670b6be4f27b71552cdbe2b015303aa553622d6f108a23c9535503b9"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 701,
+    "old": "3f1dd39ad7d26e30157dda3392896c5ede4c95b3",
+    "new": "cdde438ffdb9d6657c4636f8ec52d14c7de8cabc",
+    "path": "network-information/index.html",
+    "old_sha": "74173973c629ec36ce76052d867973d94832f8a5ba94705f55b25c4c19e6eeea",
+    "new_sha": "9b62e0a987ee52ac2322894c8ab8d62a17228282ae12d7cb46bdf4c69421161f"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 693,
+    "old": "62eac5960187d22010b5302a5a746e4c6c1cb20d",
+    "new": "f84d1752bf351955912d087ccb42a83739b63de5",
+    "path": "media/controlslist.html",
+    "old_sha": "0fe7fb0615e7979d34b72f354349c1bcbe290e5b81d7628b3cd5508e69945dbe",
+    "new_sha": "2db8b946611501917f681141c4cbf540cb09c24df40c896f85425ac8950f372b"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 676,
+    "old": "f84d1752bf351955912d087ccb42a83739b63de5",
+    "new": "c74cc36c8df0ce30247492e352e47114ce291a60",
+    "path": "web-bluetooth/index.html",
+    "old_sha": "d50234f4cae058dd0c57a3f8a5df9b481d6f6fc77bd6f6e70008ca54e3afb589",
+    "new_sha": "2585d45ff0419a84dcde035a8001087f48c4a3b89bd7a9d1cb46eec8e3f34af0"
+  },
+  {
+    "repo": "GoogleChrome/samples",
+    "pr": 645,
+    "old": "77e8851222f754301e700f9e4892b5ca12b290a4",
+    "new": "0927d4d111ae167445c54b947dcfa0b09433ef09",
+    "path": "media-session/audio.html",
+    "old_sha": "f0c92fcc71753509272c6a2c867d0572e195d6337449c40e0161f88fe9f8fe60",
+    "new_sha": "57cf7a41d6dad7e3e71f16ec353bd5a7372fb691689a2dd4d0e4f56da9cbd644"
+  }
+]
