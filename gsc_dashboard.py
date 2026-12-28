@@ -218,9 +218,36 @@ def dashboard(data):
     if "analysis" in data:
         from gsc_ops import run_competition,run_geo,run_outcomes
         evidence=data["analysis"]
-        if evidence.get("commit")!=plan["commit"] or set(evidence)-{"client","site_url","commit","geo","competition","outcomes"}:
+        if evidence.get("commit")!=plan["commit"] or set(evidence)-{"client","site_url","commit","geo","competition","outcomes","geo_history","content_map","reconcile"}:
             raise ValueError("Invalid analysis scope")
         domain=site.removeprefix("sc-domain:") if site.startswith("sc-domain:") else urlsplit(site).hostname
+        if "content_map" in evidence:
+            from gsc_verify import content_map
+            if evidence["content_map"]["host"] != domain:
+                raise ValueError("Different content property")
+            content = content_map(evidence["content_map"])
+            sections["Search"] += "<h3>Content coverage</h3>" + table(
+                ["Page","Missing terms","Protected names missing","Link candidate"],
+                [(r["url"],", ".join(r["missing"]),", ".join(r["missing_names"]),r["link_candidate"])
+                 for r in content["pages"]])
+        if "reconcile" in evidence:
+            from gsc_competition import reconcile
+            if evidence["reconcile"]["host"] != domain:
+                raise ValueError("Different crawl property")
+            crawl = reconcile(evidence["reconcile"])
+            sections["Search"] += "<h3>Ranking and crawl conflicts</h3>" + table(
+                ["Page","State","Position disagreements"],
+                [(r["url"],r["status"],", ".join(r["disagreements"])) for r in crawl["pages"]])
+        if "geo_history" in evidence:
+            from gsc_visibility import geo_history
+            if evidence["geo_history"]["domain"] != domain:
+                raise ValueError("Different visibility property")
+            history = geo_history(evidence["geo_history"])
+            sections["AI visibility"] += "<h3>Citation changes</h3>" + table(
+                ["Date","Service","Model","Locale","Device","Pairs","Gained","Lost"],
+                [(w["current"],p["source"],p["model"],p["locale"],p["device"],p["matched"],
+                  len(p["gained_pages"]),len(p["lost_pages"]))
+                 for w in history["windows"] for p in w["panels"]])
         if "geo" in evidence:
             result=run_geo(evidence["geo"])
             if result["domain"]!=domain:

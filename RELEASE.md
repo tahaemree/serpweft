@@ -1,3 +1,3 @@
-## Inspect repair evidence and pilot readiness
+## SerpWeft 10 · Verify the change before release
 
-Use serpweft-ops doctor for offline setup diagnostics and the Repairs tab to inspect line mappings, shared sources and device coverage. Pilot reports now separate human-reviewed field evidence from the historical sample threshold.
+Use the [v10 guide](https://github.com/tahaemree/serpweft/blob/v10.0.0/V10.md) to migrate to release/4 and agent/3, review source locations, verify CI identity and compare device evidence. Explore the [interactive example](https://tahaemree.github.io/serpweft/sample.html) with fictional ranking, language and citation history.
