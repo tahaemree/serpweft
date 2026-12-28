@@ -1,3 +1,9 @@
+# SerpWeft 10.0.1
+
+## Verify inventory content and resume by URL
+
+Inventory now rehashes build content on every invocation and fills missing URL rows. A changed build requires a new state file.
+
 # SerpWeft 10.0.0
 
 ## SerpWeft 10 · Verify the change before release

@@ -118,8 +118,7 @@ def inventory(data):
         url = normalize_url(base + quote(route))
         if url in files:
             raise ValueError("Duplicate route")
-        stat = path.stat()
-        files[url] = (name, stat.st_size, stat.st_mtime_ns)
+        files[url] = (name, hashlib.sha256(read_html(path)).hexdigest())
     if not files:
         raise ValueError("Empty build")
     scope = digest([PRODUCER, data["commit"], str(root), base, files])
@@ -131,13 +130,23 @@ def inventory(data):
         db.execute("INSERT OR IGNORE INTO inventory_scope VALUES (1,?)", (scope,))
         if db.execute("SELECT scope FROM inventory_scope WHERE id=1").fetchone()[0] != scope:
             raise ValueError("Build changed. Use a new inventory.")
-        done = db.execute("SELECT count(*) FROM inventory_pages").fetchone()[0]
+        done = set()
+        for url, raw in db.execute("SELECT url,evidence FROM inventory_pages"):
+            entry = json.loads(raw)
+            summary = entry["summary"]
+            if (url not in files or summary["page_url"] != url
+                    or summary["sha256"] != files[url][1]
+                    or digest(summary) != entry["summary_sha256"]):
+                raise ValueError("Inventory state does not match build")
+            done.add(url)
         batch = []
         from itertools import islice
-        for url in islice(files, done, done + limit):
+        for url in islice((u for u in files if u not in done), limit):
             entry = page_summary(dict(path=root/files[url][0], page_url=url))
+            if entry["summary"]["sha256"] != files[url][1]:
+                raise ValueError("Build changed during scan")
             db.execute("INSERT INTO inventory_pages VALUES (?,?)", (url,json.dumps(entry)))
             batch.append(entry)
-        scanned = done + len(batch)
+        scanned = len(done) + len(batch)
         return dict(total=len(files), scanned=scanned, complete=scanned == len(files),
                     scope=scope, batch=batch)

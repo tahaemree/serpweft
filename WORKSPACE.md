@@ -87,7 +87,7 @@ Run `serpweft-ops page-summary page.json` with `{"page_url":"https://example.org
 
 ### Resumable local inventory
 
-Run `serpweft-ops inventory scan.json` repeatedly with `{"root":"dist","state":"private/inventory.db","batch":500,"base":"https://example.org/","commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}`. Create the private directory first. Use a single writer on an immutable, trusted build and a dedicated new database outside the build. Each transaction persists up to 5,000 local page summaries. Read `inventory_pages(url,evidence)` to recover previous batches. Completion covers the discovered HTML files only. Directory enumeration repeats per invocation. Changes to revision, producer, file names, sizes or modification times require fresh state. File statistics cannot detect all edits. Always verify content separately before deployment.
+Run `serpweft-ops inventory scan.json` repeatedly with `{"root":"dist","state":"private/inventory.db","batch":500,"base":"https://example.org/","commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}`. Create the private directory first. Use a single writer on an immutable, trusted build and a dedicated new database outside the build. Each transaction persists up to 5,000 local page summaries. Read `inventory_pages(url,evidence)` to recover previous batches. Completion covers the discovered HTML files only. Directory enumeration repeats per invocation. Changes to revision, producer, file names or content require fresh state. Each resume reads and hashes all files, trading extra I/O for detection of edits that preserve size and timestamps. Missing database rows are reprocessed by URL. Always verify content separately before deployment.
 
 ### Language review
 
