@@ -1,3 +1,9 @@
+# SerpWeft 9.0.1
+
+## Distinguish access screens from index regressions
+
+Watch retries suspected interstitials as unobserved. Use required_text only as documented in MONITOR.md.
+
 # SerpWeft 9.0.0
 
 ## SerpWeft 9 · From source review to measured outcomes

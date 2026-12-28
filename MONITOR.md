@@ -35,3 +35,7 @@ Archive old state. Use the single-writer helper with the same file for subsequen
 Run `serpweft-ops watch-plan input.json` with sitemap (local urlset path), commit, published_at and optional clicks keyed by URL. Set SERPWEFT_WATCH_HOSTS first. Save each batches entry as a separate watch configuration. Review the self-canonical, indexable defaults. Use one state file per batch. The last 100 observations are retained. Set max_redirects on a page to 1–3 and expected_final to the exact final same-host URL. Budget for every hop. No paid APIs are called.
 
 Only the scheduled helper sends count summaries when explicitly configured. Set SERPWEFT_NOTIFY to slack or discord with SERPWEFT_WEBHOOK in a trusted environment, or email with SERPWEFT_MAIL_FROM, SERPWEFT_MAIL_TO, SERPWEFT_SMTP_HOST, SERPWEFT_SMTP_USER and SERPWEFT_SMTP_PASSWORD for TLS on port 465. No destinations are configured by default. Failed delivery leaves the checkpoint uncommitted. Use a single writer. To assess JavaScript, compare loopback capture artifacts per device separately.
+
+### Response identity
+
+Set `required_text` to a stable public page marker (1–256 characters, case-insensitive substring of source HTML). A missing marker or likely login, challenge or unsupported client title produces `suspected_interstitial` with `unobserved`. Review the fetch manually. Never change indexing directives based on a blocked response. A legitimate login page can also trigger this heuristic.
