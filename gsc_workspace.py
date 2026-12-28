@@ -319,6 +319,34 @@ def _parse_performance(raw, client, site, commit):
     return {"pages": out, "through": through, "regressed": sorted(regressed)}
 
 
+def _source_lessons(records,urls,kind,days):
+    from statistics import median
+    reversed_ids={r["rollback_of"] for r in records if r.get("rollback_of")}
+    measured=[]
+    excluded=0
+    for row in records:
+        if row["page_url"] not in urls or row.get("kind")!=kind:
+            continue
+        result=row.get("outcome") or {}
+        deployed=date.fromisoformat(row["deployed_on"])
+        overlaps=any(r["id"]!=row["id"] and
+            (r["page_url"]==row["page_url"] or "template" in (kind,r.get("kind"))) and
+            abs((date.fromisoformat(r["deployed_on"])-deployed).days)<=days for r in records)
+        if (overlaps or row.get("rollback_of") or row["id"] in reversed_ids
+                or result.get("status") not in ("up","down","flat")
+                or result.get("click_delta") is None or result.get("ctr_uncertain") is not False):
+            excluded+=1
+            continue
+        measured.append((row["id"],result["click_delta"]))
+    declines=sorted(key for key,value in measured if value<0)
+    wins=sorted(key for key,value in measured if value>0)
+    return dict(measured=len(measured),excluded=excluded,declines=declines[:10],wins=wins[:10],
+        median_click_delta=median(v for _,v in measured) if measured else None,
+        recommendation="review_declines" if declines else "insufficient_evidence" if len(measured)<3
+        else "test_in_controlled_cohort" if len(wins)>len(measured)/2 else "revisit_hypothesis",
+        causal=False)
+
+
 def _parse_experiments(raw, client, site, commit):
     if not raw:
         return None
@@ -359,6 +387,8 @@ def _parse_experiments(raw, client, site, commit):
             not isinstance(rec["commit"], str) or not SHORT_HEX_RE.fullmatch(rec["commit"])
         ):
             raise ValueError("Invalid experiment commit")
+        if rec["id"] in ids:
+            raise ValueError("Duplicate experiment ID")
         ids.add(rec["id"])
         by_page.setdefault(rec["page_url"], []).append(rec)
         out = rec.get("outcome")
@@ -628,10 +658,13 @@ def workspace(data):
         for u in ordered:
             representatives.setdefault(urlsplit(u).path.split("/")[1],u)
         sample = list(dict.fromkeys([*representatives.values(),*ordered]))[:5]
-        simulations.append(dict(source=path,kind=kind,affected_count=len(urls),sample=sample,
+        lessons=_source_lessons(exps["records"] if exps else [],urls,kind,(data.get("experiments") or {}).get("days",28))
+        if lessons["declines"]:
+            add_blocker("source_decline","site","Inspect past outcomes before repeating the change in "+path)
+        simulations.append(dict(source=path,kind=kind,lessons=lessons,affected_count=len(urls),sample=sample,
             confidence="mapped" if urls else "unmapped",
             risk="unknown" if not urls else "high" if kind in ("canonical","indexing") or len(urls)>1 else "review",
-            verify=[verification.get(kind,"Inspect the source diff and map affected routes"),
+            verify=(["Compare adverse outcomes "+", ".join(lessons["declines"])] if lessons["declines"] else [])+[verification.get(kind,"Inspect the source diff and map affected routes"),
                     "Rebuild and compare raw and rendered pages on desktop and mobile"],
             rollback=dict(baseline=commit,source=path,action="Revert only the proposed hunks and repeat verification")))
     tasks = []

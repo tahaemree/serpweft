@@ -189,3 +189,14 @@ class Outcomes(unittest.TestCase):
         data["overlap"]=True
         with self.assertRaises(ValueError):
             business_outcomes(data)
+
+class History(unittest.TestCase):
+    def test_deployed(self):
+        from gsc_workspace import _source_lessons
+        row=dict(id="a",page_url=URL,kind="title",deployed_on="2026-01-01",outcome=dict(status="down",click_delta=-4,ctr_uncertain=False))
+        self.assertEqual(_source_lessons([row],{URL},"title",28)["declines"],["a"])
+        self.assertFalse(_source_lessons([row],{URL},"content",28)["measured"])
+        other=dict(row,id="b",deployed_on="2026-01-02")
+        self.assertEqual(_source_lessons([row,other],{URL},"title",7)["excluded"],2)
+        other.update(rollback_of="a",deployed_on="2026-06-01")
+        self.assertEqual(_source_lessons([row,other],{URL},"title",7)["excluded"],2)
