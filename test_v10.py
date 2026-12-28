@@ -133,3 +133,16 @@ class Language(unittest.TestCase):
         b=content_map(d)["pages"][1]
         self.assertIsNone(b["link_candidate"])
         self.assertEqual(b["missing_names"],["İzmir"])
+
+class History(unittest.TestCase):
+    def test_missing(self):
+        import json
+        from pathlib import Path
+        from gsc_visibility import geo_history
+        data=json.loads(Path("examples/geo-history.json").read_bytes())
+        report=geo_history(data)
+        self.assertEqual(report["expected"],6)
+        self.assertEqual(report["gaps"][0]["missing"],["2026-03-01"])
+        self.assertEqual(report["windows"][1]["panels"][0]["lost_pages"],["https://example.org/coffee"])
+        data["observations"][-1]["model"]="another"
+        self.assertEqual(geo_history(data)["windows"][1]["status"],"insufficient_data")

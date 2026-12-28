@@ -1,3 +1,9 @@
+# SerpWeft 9.6.0
+
+## Follow AI citations across observation dates
+
+Run serpweft-ops geo-history examples/geo-history.json. Inspect gained and lost sources for identical prompts and explicit missing observations across the requested schedule.
+
 # SerpWeft 9.5.0
 
 ## Review multilingual intent, coverage and competing pages
