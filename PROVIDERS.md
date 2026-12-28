@@ -30,3 +30,7 @@ Run `serpweft-ops provider-check examples/provider-check.json` with saved respon
 ## Scheduled AI visibility
 
 Use `examples/geo-track.json` as a fictional four-source template. Maintain a private rolling file from authorized exports. Append each completed day to dates and append observations with stable prompt IDs, topics and the exact model. Replace the file atomically. Run `serpweft-ops geo-track /private/panel.json` in your daily scheduler after ingestion. Archive stdout privately even on exit 1, which signals missing slots. Keep planned slots even when collection fails. Compare adjacent dates on matched prompts only. Rates use the same denominator for up to five competitors. Switching models requires a new panel. No scraping or inferred answers.
+
+### Measurement validity
+
+Specify the target host or clean HTTPS target for each envelope. Scores must be in [0,100], fractions in [0,1], ranks positive integers and counts whole. Invalid values reject the response. Use disjoint attribution domains because each domain includes its subdomains.

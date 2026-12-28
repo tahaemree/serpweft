@@ -643,10 +643,13 @@ def geo_track(data):
     history["missing"] = history["expected"] - history["observations"]
     history["competitors"] = []
     domains = {_text(data["domain"]).lower()}
+    if any(d.endswith(".") for d in domains):
+        raise ValueError("Use canonical host names")
     for rival in rivals:
         domain = _text(rival["domain"]).lower()
-        if domain in domains:
-            raise ValueError("Repeated domain")
+        if (domain.endswith(".") or any(domain == other or domain.endswith("."+other)
+                or other.endswith("."+domain) for other in domains)):
+            raise ValueError("Overlapping domain attribution")
         domains.add(domain)
         comparison = geo_history(dict(data, domain=domain, brand=rival["brand"]))
         history["competitors"].append(dict(domain=domain, windows=comparison["windows"]))
