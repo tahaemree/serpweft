@@ -9,7 +9,7 @@ import re
 import socket
 import ssl
 from datetime import datetime, timezone
-from urllib.parse import urlsplit, urljoin, urljoin
+from urllib.parse import urlsplit, urljoin
 
 from gsc_page import inspect_markup, normalize_url
 from gsc_deployment import _header_noindex, deadlines, header_links
@@ -50,7 +50,13 @@ def request(url, body=None, headers=None):
             data = response.read(limit + 1)
             if len(data) > limit:
                 raise ValueError("Response too large")
-            return response.status, response.headers, data.decode("utf-8-sig")
+            charset = "utf-8-sig"
+            if isinstance(response.headers, http.client.HTTPMessage) and response.headers.get_content_type() == "text/html":
+                charset = response.headers.get_content_charset() or charset
+            try:
+                return response.status, response.headers, data.decode(charset)
+            except LookupError as exc:
+                raise ValueError("Unsupported response encoding") from exc
         finally:
             conn.close()
 
@@ -68,6 +74,21 @@ def suspected_screen(title, html):
         return True
     return bool(re.fullmatch(r"(captcha|sign in|log in|giriş yap|connexion)(?: [|–-] .+)?", label)
                 and re.search(r"(?i)<(?:form|iframe)\b", html))
+
+
+def _http_evidence(report, headers):
+    codes = {x["code"] for x in report["findings"]}
+    robots = "\n".join(headers.get_all("X-Robots-Tag", []))
+    seen = {}
+    for value in headers.get_all("Link", []):
+        codes.update(header_links(value, report["metadata"], seen))
+    codes.update(deadlines(robots))
+    if _header_noindex(robots):
+        codes.add("noindex")
+    canonical = report["metadata"]["resolved_canonical"] or seen.get("canonical")
+    if canonical:
+        codes.discard("canonical_absent")
+    return codes, canonical
 
 
 def observe(row, *, fetch=None):
@@ -108,12 +129,7 @@ def observe(row, *, fetch=None):
         if (suspected_screen(title, html)
                 or (marker and marker.casefold() not in html.casefold())):
             return ["unobserved", "suspected_interstitial"]
-        codes = {x["code"] for x in report["findings"]}
-        robots = "\n".join(headers.get_all("X-Robots-Tag", []))
-        seen = {}
-        for value in headers.get_all("Link", []):
-            codes.update(header_links(value, report["metadata"], seen))
-        codes.update(deadlines(robots))
+        codes, actual = _http_evidence(report, headers)
         issues = sorted(
             codes
             & {
@@ -126,13 +142,12 @@ def observe(row, *, fetch=None):
                 "unavailable_after_expired",
             }
         )
-        if ("noindex" in codes or _header_noindex(robots)) == row["indexable"]:
+        if ("noindex" in codes) == row["indexable"]:
             issues.append("index_intent")
         if "alternates" in row and row["alternates"] != report["metadata"]["alternates"]:
             issues.append("hreflang")
         if "schema_types" in row and set(row["schema_types"]) != set(report["metadata"]["schema_types"]):
             issues.append("structured_data")
-        actual = report["metadata"]["resolved_canonical"] or seen.get("canonical")
         expected = row["canonical"]
         if actual != (normalize_url(expected) if expected else None):
             issues.append("canonical")
@@ -837,8 +852,9 @@ def crawl(data):
             if suspected_screen(" ".join(meta["titles"]).casefold(),body):
                 stopped=row["state"]="interstitial"
                 break
-            row.update(state="observed",codes=sorted({x["code"] for x in doc["findings"]}))
-            canonical=meta["resolved_canonical"]
+            meta["url"] = normalize_url(url)
+            codes, canonical = _http_evidence(doc, headers)
+            row.update(state="observed", codes=sorted(codes), canonical=canonical)
             if canonical and permitted(canonical):
                 groups[canonical].append(url)
             targets=sorted(u for u in meta["links"] if permitted(u))
@@ -852,8 +868,25 @@ def crawl(data):
                         enqueue(target,level+1,())
         except (OSError, ValueError, http.client.HTTPException):
             row["state"]="unobserved"
-    broken=[(src,dst) for src,targets in links.items() for dst in targets
-            if pages.get(dst,{}).get("status") in (404,410)]
+    # Queue deduplication can hide cycles when both ends were discovered first.
+    terminal = {}
+    for start in pages:
+        trail = {}
+        node = start
+        while node in pages and "redirect" in pages[node] and node not in terminal:
+            if node in trail:
+                for member in list(trail)[trail[node]:]:
+                    pages[member]["state"] = "redirect_loop"
+                node = None
+                break
+            trail[node] = len(trail)
+            node = pages[node]["redirect"]
+        end = terminal.get(node, node)
+        for member in trail:
+            terminal[member] = end
+            pages[member]["final_url"] = end
+    broken = [(src, dst) for src, targets in links.items() for dst in targets
+              if pages.get(terminal.get(dst, dst), {}).get("status") in (404, 410)]
     return dict(requests=requests, stop=stopped, pending=len(queue), pages=pages, links=links,
                 queue_limit=len(queued)>=50000, broken=broken,
                 canonical_groups={u:v for u,v in groups.items() if len(v)>1},
