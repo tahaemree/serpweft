@@ -1,3 +1,3 @@
-## Evaluate controlled conversion and revenue outcomes
+## Use comparable outcomes in source-specific agent plans
 
-Use serpweft-ops outcomes examples/outcomes.json to compare registered page pairs. The report checks study scope, tests pre-period differences and shows bootstrap intervals for key events and revenue. See [measurement](MEASURE.md).
+For each proposed edit review related tests of the same kind on currently mapped routes. Overlapping, uncertain and reversed changes are excluded. Prior declines require an explicit review. Suggestions never authorize publishing.

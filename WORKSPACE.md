@@ -72,3 +72,7 @@ Key events affect priority only when `traffic.from/through` match `business.star
 ## Proposed edits
 
 Pass `"changed_files":["src/Layout.tsx"],"change_types":{"src/Layout.tsx":"canonical"}` with a route mapping. Use one of title, description, content, canonical, indexing, links, schema, template or other per changed path. The simulation estimates scope from supplied mappings, never predicts rankings. The sample prioritizes distinct first path segments and measured clicks. Missing routes require manual mapping. MCP previews include the first ten files. Use the CLI for full results. Review the recorded commit against the actual pre-edit baseline before reverting any hunks.
+
+## Comparable history
+
+Supply changed_files, change_types and same-client experiment records with the observation horizon in days (7, 14 or 28). Matching uses current route ownership and change kind. The lessons section retains evidence IDs and a median measured click change. Unknown CTR uncertainty, missing values, overlapping deployments and reversals are excluded from the comparable set. Explicit review flags remain active. Repeated declines require inspection even on a sibling URL. A positive history can only recommend another controlled test. Confirm the source mapping has not changed since deployment.
