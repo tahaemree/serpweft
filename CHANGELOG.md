@@ -1,3 +1,9 @@
+# SerpWeft 7.1.0
+
+## Preserve pagination without exporting arbitrary query strings
+
+Link comparisons retain numeric page and bounded language tags. Set SERPWEFT_QUERY_KEYS=category,color only for public slug values. Graph variants remain separate from file reachability. Changing policy invalidates cached parses.
+
 # SerpWeft 7.0.3
 
 ## Align live and offline indexing checks

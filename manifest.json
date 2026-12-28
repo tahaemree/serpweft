@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "serpweft",
   "display_name": "SerpWeft",
-  "version": "7.0.3",
+  "version": "7.1.0",
   "description": "Query Google Search Console from Claude: search analytics, AI Overviews and AI Mode performance, creator profiles, URL inspection, indexing checks, and sitemaps.",
   "long_description": "Local reports for selected properties. Complete login in a terminal before use. Access requires an explicit property list.",
   "author": {

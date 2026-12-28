@@ -1,6 +1,8 @@
 """Offline checks for public rendered HTML. No URL fetching or filesystem access."""
 
 import json
+import os
+from urllib.parse import parse_qsl, urlencode
 import re
 import unicodedata
 from html.parser import HTMLParser
@@ -379,6 +381,22 @@ def expiration(content, now=None):
         return "unavailable_after_invalid"
 
 
+def query_keys():
+    return frozenset(os.getenv("SERPWEFT_QUERY_KEYS","").split(",")) & {"category","color"}
+
+
+def link_identity(link, keys):
+    if link.scheme not in ("http","https") or not link.hostname or link.username is not None:
+        return None
+    pairs = []
+    for key, value in parse_qsl(link.query, max_num_fields=100):
+        if ((key == "page" and re.fullmatch("[0-9]{1,8}", value))
+                or (key == "lang" and re.fullmatch("[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}",value))
+                or (key in keys and re.fullmatch("[a-zA-Z0-9_-]{1,40}",value))):
+            pairs.append((key,value))
+    return normalize_url(link._replace(query=urlencode(pairs),fragment="").geturl())
+
+
 def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=False):
     page = _Page()
     page.feed(html)
@@ -517,10 +535,13 @@ def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=Fals
         metadata["links"] = set()
         followed=set()
         metadata["parameterized"]=0
+        keys = query_keys()
         for href in page.links:
             try:
                 link = urlsplit(urljoin(urljoin(norm_page_url, page.base or ""), href))
-                normalized=normalize_url(link._replace(query="", fragment="").geturl())
+                normalized = link_identity(link,keys)
+                if not normalized:
+                    continue
                 metadata["links"].add(normalized)
                 if href in page.followed:
                     followed.add(normalized)
