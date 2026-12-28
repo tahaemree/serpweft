@@ -84,13 +84,20 @@
     "returned_clicks": 220,
     "unmatched_clicks": 20,
     "capped": false,
-    "source": "bulk"
+    "source": "bulk",
+    "from": "2026-06-01",
+    "timezone": "America/Los_Angeles",
+    "site_url": "sc-domain:example.org"
   },
   "business": {
     "origin": "https://example.org",
     "start": "2026-06-01",
     "end": "2026-06-28",
-    "coverage": "complete",
+    "coverage": {
+      "capped": false,
+      "thresholded": false,
+      "other": false
+    },
     "pages": {
       "https://example.org/guides/coffee/": {
         "sessions": 120,
@@ -102,7 +109,10 @@
         "key_events": 1,
         "events_per_session": 0.05
       }
-    }
+    },
+    "timezone": "America/Los_Angeles",
+    "site_url": "sc-domain:example.org",
+    "channel": "Organic Search"
   },
   "performance": {
     "through": "2026-06-28",

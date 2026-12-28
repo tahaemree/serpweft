@@ -21,3 +21,17 @@ class Gate(unittest.TestCase):
     def test_zero_vs_absent(self):
         for key,expected in [("other.html",False),("guides/coffee/index.html",True)]:
             self.assertEqual(self.approved(required_evidence=["traffic"],traffic={"weights":{key:0}}),expected)
+
+class Window(unittest.TestCase):
+    def test_comparison(self):
+        import json
+        from test_v600 import FIXTURE
+        for key,val in (("from","2026-06-26"),("through","2026-06-27"),("timezone","UTC"),("site_url",None)):
+            data=json.loads(FIXTURE.read_text())
+            original=workspace(data)
+            self.assertTrue(original["change_impact"]["events_comparable"])
+            if val is None: del data["traffic"][key]
+            else: data["traffic"][key]=val
+            bad=workspace(data)
+            self.assertFalse(bad["change_impact"]["events_comparable"])
+            self.assertEqual(original["tasks"][0]["priority_score"]-bad["tasks"][0]["priority_score"],6)

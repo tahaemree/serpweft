@@ -1,3 +1,3 @@
-## Require evidence for the reviewed page
+## Keep incompatible analytics out of prioritization
 
-The release gate now checks route totals and focus-page coverage. Zero clicks count as measured. Empty, unknown or unrelated observations cannot satisfy required_evidence.
+Only score key events when site, organic channel, complete coverage, dates and declared time zones match. Unmatched observations remain visible with explicit gaps. See WORKSPACE.md.

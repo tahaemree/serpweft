@@ -160,6 +160,7 @@ def _parse_traffic(raw, client, site, commit):
             "capped",
             "source",
             "from",
+            "timezone",
             "matched_files",
             "unmatched_rows",
             "requests",
@@ -177,6 +178,9 @@ def _parse_traffic(raw, client, site, commit):
         if not _num(clicks):
             raise ValueError("Invalid traffic weight")
     through = _check_date(raw["through"]) if "through" in raw and raw["through"] is not None else None
+    start = _check_date(raw["from"]) if raw.get("from") is not None else None
+    if start and through and start>through:
+        raise ValueError("Invalid traffic window")
     matched = sum(weights.values())
     missed = raw.get("unmatched_clicks")
     returned = raw.get("returned_clicks")
@@ -191,6 +195,7 @@ def _parse_traffic(raw, client, site, commit):
     return {
         "weights": weights,
         "through": through,
+        "start": start,
         "matched": matched,
         "unmatched": missed,
         "returned": returned,
@@ -212,6 +217,7 @@ def _parse_business(raw, client, site, commit):
             "skipped",
             "coverage",
             "channel",
+            "timezone",
             "client",
             "site_url",
             "commit",
@@ -525,14 +531,28 @@ def workspace(data):
         gaps.append("missing_business")
     elif business["incomplete"]:
         gaps.append("business_coverage_incomplete")
-    if (
-        traffic
-        and business
-        and traffic["through"]
-        and business["end"]
-        and traffic["through"] != business["end"]
-    ):
-        gaps.append("date_window_mismatch")
+    compatible = False
+    if business:
+        ga, gsc = data["business"], data.get("traffic") or {}
+        issues = []
+        if (not traffic or not business["start"] or not business["end"]
+                or (traffic["start"], traffic["through"]) != (business["start"], business["end"])):
+            issues.append("date_window_mismatch")
+        if (not isinstance(ga.get("timezone"),str) or not ga["timezone"].strip()
+                or ga["timezone"] != gsc.get("timezone")):
+            issues.append("timezone_mismatch")
+        if (gsc.get("site_url") != site or ga.get("site_url") != site
+                or ga.get("origin") != "https://" + urlsplit(page).netloc):
+            issues.append("business_scope_unconfirmed")
+        if ga.get("channel") != "Organic Search":
+            issues.append("business_channel_unconfirmed")
+        if gsc.get("capped") is not False:
+            issues.append("traffic_coverage_unconfirmed")
+        compatible = not issues and not business["incomplete"]
+        gaps.extend(issues)
+        if not compatible:
+            gaps.append("business_not_comparable")
+    change_impact["events_comparable"]=compatible
     if not perf or not perf["pages"]:
         gaps.append("missing_performance")
     if perf and any(item["status"] == "incomplete" for item in data["performance"].get("entries", [])):
@@ -611,7 +631,9 @@ def workspace(data):
         )
         score += 25 if url in affected else 0
         score += (30 if dec else 0) + (20 if url in siblings else 0) + (15 if warns else 0)
-        score += min(20, (clicks or 0) / 50) + min(15, (biz or {}).get("key_events") or 0)
+        score += min(20, (clicks or 0) / 50)
+        if compatible and clicks is not None and urlsplit(url).netloc==urlsplit(page).netloc:
+            score += min(15, (biz or {}).get("key_events") or 0)
         tier = (
             "p0"
             if errs or (pf and pf["regressed"])
