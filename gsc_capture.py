@@ -926,6 +926,7 @@ def capture_pages(
     *,
     device: str = "desktop",
     wait_until: str = "load",
+    settle_ms: int = 0,
     timeout_ms: int = DEFAULT_TIMEOUT_MS,
     total_timeout_s: int = DEFAULT_TOTAL_TIMEOUT_S,
     max_pages: int = DEFAULT_MAX_PAGES,
@@ -941,6 +942,8 @@ def capture_pages(
     canonical_origin, origin_key = validate_origin(origin)
     if device not in DEVICES:
         raise ValueError("Invalid device profile")
+    if type(settle_ms) is not int or not 0 <= settle_ms <= min(5000,timeout_ms):
+        raise ValueError("Invalid settle delay")
     if wait_until not in ("load", "domcontentloaded", "networkidle"):
         raise ValueError("Invalid wait_until mode")
     limits = _validate_limits(
@@ -1080,8 +1083,12 @@ def capture_pages(
                     network: dict[str, int] = active["network"]  # type: ignore[assignment]
                     aborted_ids: set[int] = active["aborted_ids"]  # type: ignore[assignment]
 
+                    timing = {"delay_ms":settle_ms, "hydration_hints":0}
+
                     def on_console(msg) -> None:
                         kind = getattr(msg, "type", "")
+                        if settle_ms and kind in ("error","warning") and "hydrat" in getattr(msg,"text","").lower():
+                            timing["hydration_hints"] += 1
                         if kind == "error":
                             console["error_count"] += 1
                             console["total_failure_count"] += 1
@@ -1217,6 +1224,27 @@ def capture_pages(
                                 dom_html, dom_err = _read_dom_html(
                                     page, limits["max_html_bytes"]
                                 )
+                                if settle_ms and dom_err is None:
+                                    if time.monotonic()+settle_ms/1000 > deadline:
+                                        raise TimeoutError
+                                    page.wait_for_timeout(settle_ms)
+                                    if page.url != resp_url:
+                                        raise ValueError("Route changed during observation")
+                                    late, dom_err = _read_dom_html(page,limits["max_html_bytes"])
+                                    timing["early_vs_late"] = compare_first_html_vs_dom(final_url,dom_html,late)
+                                    dom_html = late
+                                    counts = page.evaluate("""() => {
+                                        let roots=0, links=0;
+                                        for (const e of document.querySelectorAll('*')) {
+                                            if (e.shadowRoot) {
+                                                roots++;
+                                                links+=e.shadowRoot.querySelectorAll('a[href]').length;
+                                            }
+                                        }
+                                        return [roots,links]
+                                    }""")
+                                    if isinstance(counts,list) and len(counts)==2 and all(type(n) is int and 0<=n<=10000000 for n in counts):
+                                        timing["open_shadow_roots"], timing["shadow_links"] = counts
                                 if dom_err is not None:
                                     error_code = dom_err
 
@@ -1288,6 +1316,8 @@ def capture_pages(
                         "console": console,
                         "network": network,
                     }
+                    if settle_ms:
+                        record["timing"] = timing
                     if screenshot_info is not None:
                         record["screenshot"] = screenshot_info
                     page_records.append(record)
@@ -1764,6 +1794,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Allow overwriting existing regular output files (never follows symlinks)",
     )
+    parser.add_argument("--settle-ms", type=int, default=0)
     parser.add_argument("--timeout-ms", type=int, default=DEFAULT_TIMEOUT_MS)
     parser.add_argument("--total-timeout-s", type=int, default=DEFAULT_TOTAL_TIMEOUT_S)
     parser.add_argument("--max-pages", type=int, default=DEFAULT_MAX_PAGES)
@@ -1788,7 +1819,7 @@ def main(argv: list[str] | None = None) -> int:
         _check_output_path(args.deployment_out, args.overwrite)
         _check_output_path(args.diagnostics_out, args.overwrite)
         if args.import_json is not None:
-            if args.paths or args.paths_file is not None or args.screenshot_dir is not None or args.wait_until is not None:
+            if args.settle_ms or args.paths or args.paths_file is not None or args.screenshot_dir is not None or args.wait_until is not None:
                 parser.error(
                     "--import-json cannot be combined with --path, --paths-file, "
                     "--screenshot-dir, or --wait-until."
@@ -1817,6 +1848,7 @@ def main(argv: list[str] | None = None) -> int:
                 collected_paths,
                 device=args.device,
                 wait_until=args.wait_until or "load",
+                settle_ms=args.settle_ms,
                 timeout_ms=args.timeout_ms,
                 total_timeout_s=args.total_timeout_s,
                 max_pages=args.max_pages,

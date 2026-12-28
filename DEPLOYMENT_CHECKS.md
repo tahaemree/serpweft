@@ -123,3 +123,7 @@ If the destination fails any of these checks, `redirect_bad_target` (or `redirec
 - Redirect checks evaluate `robots.txt` separately from `removed_page` retention; pre-existing `robots.txt` blocks on redirect destinations are not treated as `redirect_bad_target`.
 
 HTTP Link checks support simple canonical and alternate relations on matching paths. HTML or header conflicts need human review. Robots exclusion can prevent a crawler seeing noindex. Route checks use supplied evidence only. Meta refresh is classified as instant or advisory. An expired date may predate both snapshots, so inspect baseline findings as well as regressions.
+
+## Late browser observations
+
+Capture identical route lists twice with `--settle-ms 500 --screenshot-dir before-shots` and then `after-shots`. Run `python scripts/visual_compare.py before-shots after-shots private.html`. Keep images and HTML private. Compare the same device and route order. Byte differences need visual inspection. Use a delay from 1 to 5000 ms within the timeout. The second DOM becomes the deployment input. Hydration messages are hints, and counts cover open shadow roots attached to light DOM only. Neither proves search visibility.

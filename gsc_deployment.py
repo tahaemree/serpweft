@@ -295,6 +295,8 @@ def check(args, result, old, new):
                         findings[-1].update(before=before, after=after, device=getattr(args,"device",None))
                 for key, label in (("titles","title"),("headings","h1")):
                     loss(label,len(source[key]),len(final[key]))
+                    if source[key] and final[key] and source[key] != final[key]:
+                        issue("render_" + label + "_changed")
                 links = set(source.get("internal",()))
                 loss("link",len(links),len(links.intersection(final["links"])))
                 originals = set(source["alternates"].items())

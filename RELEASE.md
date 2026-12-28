@@ -1,3 +1,3 @@
-## Plan scoped edits and rollback from route evidence
+## Compare late DOM changes and viewport captures
 
-Declare proposed change types by source in workspace change_types. CLI and MCP previews show verification requirements, representative routes and explicit rollback scope. See [workspace](WORKSPACE.md).
+Use --settle-ms 500 and --screenshot-dir with loopback capture. Diagnostics include late DOM changes, open shadow counts and hydration hints. [Capture guide](DEPLOYMENT_CHECKS.md) includes a private visual comparison.
