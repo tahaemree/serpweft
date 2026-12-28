@@ -1,3 +1,3 @@
-## Start an offline review in one command
+## Verify each repaired page before handoff
 
-Run `serpweft init` in a private parent folder. Open `serpweft-demo/index.html`, try `serpweft audit serpweft-demo/workspace.json` or `serpweft dashboard serpweft-demo/dashboard.json --output review.html`. `connect` prints setup for your client. Bare `serpweft` continues serving MCP over stdio.
+Start with `serpweft init`. Run `serpweft repair-check examples/repair-check.json` from the checkout. The v11 gate requires stable scope, mapped edited sources and device evidence for resolved findings. See [the migration guide](https://github.com/tahaemree/serpweft/blob/v11.0.0/V11.md).

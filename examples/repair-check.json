@@ -1,0 +1,116 @@
+{
+  "before": {
+    "client": "acme-web",
+    "site_url": "sc-domain:example.org",
+    "page": "https://example.org/guides/coffee/",
+    "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "review": {
+      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "focus": {
+        "url": "https://example.org/guides/coffee/",
+        "file": "guides/coffee/index.html"
+      },
+      "blocking": 1,
+      "regressions": [
+        {
+          "level": "error",
+          "file": "guides/coffee/index.html",
+          "code": "noindex",
+          "url": "https://example.org/guides/coffee/"
+        }
+      ],
+      "evidence": {
+        "routes": 2,
+        "status_observed": 2,
+        "render_observed": 2
+      },
+      "impact": {
+        "affected_pages": 1
+      },
+      "baseline": "ffffffffffffffffffffffffffffffffffffffff",
+      "after_pages": 2
+    },
+    "routes": {
+      "by_url": {
+        "https://example.org/guides/coffee/": "src/test.tsx"
+      },
+      "sources": {
+        "guides/coffee/index.html": "src/test.tsx"
+      },
+      "unknown": []
+    }
+  },
+  "after": {
+    "client": "acme-web",
+    "site_url": "sc-domain:example.org",
+    "page": "https://example.org/guides/coffee/",
+    "commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "review": {
+      "commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "focus": {
+        "url": "https://example.org/guides/coffee/",
+        "file": "guides/coffee/index.html"
+      },
+      "blocking": 0,
+      "regressions": [],
+      "evidence": {
+        "routes": 2,
+        "status_observed": 2,
+        "render_observed": 2
+      },
+      "impact": {
+        "affected_pages": 1
+      },
+      "baseline": "ffffffffffffffffffffffffffffffffffffffff",
+      "after_pages": 2
+    },
+    "routes": {
+      "by_url": {
+        "https://example.org/guides/coffee/": "src/test.tsx"
+      },
+      "sources": {
+        "guides/coffee/index.html": "src/test.tsx"
+      },
+      "unknown": []
+    },
+    "changed_files": [
+      "src/test.tsx"
+    ],
+    "devices": {
+      "commit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "pages": [
+        {
+          "path": "/guides/coffee/",
+          "missing": [],
+          "device_diff": {
+            "first_html_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "dom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "seo_changed": false
+          },
+          "mobile_settling": "stable",
+          "mobile_parsed": {
+            "first_html_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "dom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "mobile_rendered": {
+            "first_html_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "dom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "desktop_settling": "stable",
+          "desktop_parsed": {
+            "first_html_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "dom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "desktop_rendered": {
+            "first_html_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "dom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ]
+    }
+  },
+  "baseline": "ffffffffffffffffffffffffffffffffffffffff",
+  "authorized_sources": [
+    "src/test.tsx"
+  ]
+}
