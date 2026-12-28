@@ -1,3 +1,9 @@
+# SerpWeft 7.5.0
+
+## Plan scoped edits and rollback from route evidence
+
+Declare proposed change types by source in workspace change_types. CLI and MCP previews show verification requirements, representative routes and explicit rollback scope. See [workspace](WORKSPACE.md).
+
 # SerpWeft 7.4.0
 
 ## Measure pilot uncertainty and expand the public replay

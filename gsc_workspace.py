@@ -22,6 +22,7 @@ TOP_KEYS = {
     "max_pages",
     "required_evidence",
     "changed_files",
+    "change_types",
 }
 KINDS = {
     "title",
@@ -473,11 +474,16 @@ def workspace(data):
     for filename in changed:
         _check_path(filename)
     selected = set(changed)
+    kinds = data.get("change_types",{})
+    if not isinstance(kinds,dict) or any(path not in selected or not isinstance(k,str) or k not in KINDS for path,k in kinds.items()):
+        raise ValueError("Map changed files to known change types")
+    scope = {path:set() for path in selected}
     mapped_sources = set()
     affected = set()
     for url, src in by_url.items():
         if src in selected:
             mapped_sources.add(src)
+            scope[src].add(url)
             affected.add(url)
     for src, group in (data.get("routes") or {}).get("shared_templates",{}).items():
         if src in selected:
@@ -485,6 +491,7 @@ def workspace(data):
                 _check_page(site,url)
                 affected.add(url)
                 mapped_sources.add(src)
+                scope[src].add(url)
     weights = traffic["weights"] if traffic else {}
     measured = {url_to_file[u] for u in affected if url_to_file.get(u) in weights}
     clicks_at_risk = sum(weights[k] for k in measured)
@@ -603,6 +610,30 @@ def workspace(data):
                 candidates.add(file_to_url[bld])
     if business:
         candidates.update(business["pages"])
+    verification = {
+        "canonical":"Compare resolved HTML and HTTP canonicals and hreflang returns",
+        "indexing":"Verify status, robots.txt, X-Robots-Tag and rendered noindex",
+        "links":"Compare internal graph, nofollow and pagination variants",
+        "schema":"Validate structured entities against visible content and offers",
+        "template":"Compare shared head, navigation and structured data across route groups",
+        "title":"Check unique titles and search intent against the baseline",
+        "description":"Check descriptions for duplication and intent",
+        "content":"Compare visible text, headings and links against the baseline",
+    }
+    simulations = []
+    for path, urls in sorted(scope.items()):
+        kind = kinds.get(path,"other")
+        ordered = sorted(urls,key=lambda u:(-weights.get(url_to_file.get(u),0),u))
+        representatives = {}
+        for u in ordered:
+            representatives.setdefault(urlsplit(u).path.split("/")[1],u)
+        sample = list(dict.fromkeys([*representatives.values(),*ordered]))[:5]
+        simulations.append(dict(source=path,kind=kind,affected_count=len(urls),sample=sample,
+            confidence="mapped" if urls else "unmapped",
+            risk="unknown" if not urls else "high" if kind in ("canonical","indexing") or len(urls)>1 else "review",
+            verify=[verification.get(kind,"Inspect the source diff and map affected routes"),
+                    "Rebuild and compare raw and rendered pages on desktop and mobile"],
+            rollback=dict(baseline=commit,source=path,action="Revert only the proposed hunks and repeat verification")))
     tasks = []
     for url in candidates:
         bld = url_to_file.get(url)
@@ -738,6 +769,7 @@ def workspace(data):
         "unmapped": unmapped,
         "risk": risk,
         "blockers": blockers,
+        "simulation": simulations,
         "tasks": bounded,
         "total_candidates": len(tasks),
         "truncated": len(tasks) > len(bounded),
