@@ -1,3 +1,9 @@
+# SerpWeft 7.3.0
+
+## Reserve provider budgets before sending requests
+
+Provider previews issue a single-use approval for ten minutes. Execution requires an external SQLite ledger plus daily and monthly estimate caps. See [provider setup](PROVIDERS.md).
+
 # SerpWeft 7.2.0
 
 ## Retry failed watch observations independently

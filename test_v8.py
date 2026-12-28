@@ -52,3 +52,23 @@ class Retry(__import__("unittest").TestCase):
                     self.assertEqual(report["resolved"],["1:unobserved"])
             self.assertEqual(report["states"][1]["status"],"unreachable")
             self.assertEqual(report["completed"],[15])
+
+class Budgets(__import__("unittest").TestCase):
+    def test_race(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from unittest.mock import patch
+        from gsc_live import provider
+        data=dict(provider="semrush",target="https://example.org/",estimated_cents=2,budget_cents=2)
+        def attempt(_):
+            try:
+                provider(dict(data,execute=True))
+                return 1
+            except ValueError:
+                return 0
+        with TemporaryDirectory() as td, patch("gsc_live.request",return_value=(200,{},"q;p;url")) as req, patch.dict("os.environ",SERPWEFT_SEMRUSH_KEY="PRIVATE",SERPWEFT_LEDGER=str(Path(td)/"ledger.db"),SERPWEFT_DAILY_CENTS="5",SERPWEFT_MONTHLY_CENTS="3"):
+            for count in (1,0):
+                with patch.dict("os.environ",SERPWEFT_APPROVE=provider(data)["approval"]), ThreadPoolExecutor(4) as pool:
+                    self.assertEqual(sum(pool.map(attempt,range(4))),count)
+            self.assertEqual(req.call_count,1)
