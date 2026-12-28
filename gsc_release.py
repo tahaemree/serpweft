@@ -1,12 +1,29 @@
 """Prepare a private, reviewable release folder. No publishing or network calls."""
 
 import hashlib
+import os
 import json
 from pathlib import Path
 import tempfile
 
 from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
+
+
+PRODUCER = "8.0.2"
+
+
+def strict_json(raw):
+    def unique(items):
+        result = dict(items)
+        if len(result) != len(items):
+            raise ValueError("Repeated JSON field")
+        return result
+
+    def reject(value):
+        raise ValueError("Non-finite JSON number")
+
+    return json.loads(raw, object_pairs_hook=unique, parse_constant=reject)
 
 
 def prepare(data, destination):
@@ -65,13 +82,23 @@ Changed-file mapping covers {impact["affected_pages"]} pages. {len(impact["unmap
 
 Human review required. This bundle never publishes a change.
 """
+    decision = plan["publish"]["effective"]
+    stopped = decision in {"rejected", "hold"}
     handoff = dict(
+        publish=plan["publish"],
+        change_impact=impact,
+        unmapped=plan["unmapped"],
+        decision_reason=plan["publish"]["note"],
+        required_approval=True,
+        allowed_actions=["inspect"] if stopped else ["inspect", "propose", "verify"],
         schema="serpweft-agent/1",
         commit=plan["commit"],
         client=plan["client"],
         property=plan["site_url"],
         auto_publish=False,
-        next_step="resolve_blockers"
+        next_step="stop"
+        if stopped
+        else "resolve_blockers"
         if blockers
         else "collect_evidence"
         if plan["evidence_gaps"]
@@ -95,6 +122,7 @@ Human review required. This bundle never publishes a change.
     files = {k: hashlib.sha256(v.encode()).hexdigest() for k, v in payloads.items()}
     manifest = dict(
         schema="serpweft-release/2",
+        producer=PRODUCER,
         commit=source["commit"],
         review_sha256=plan["verification"]["review_sha256"],
         files=files,
@@ -124,13 +152,19 @@ def verify(folder):
         "report.html",
         "review.md",
     }
-    if path.is_symlink() or {p.name for p in path.iterdir()} != expected | {
-        "manifest.json"
-    }:
+    entries = list(path.iterdir()) if not path.is_symlink() else []
+    if path.is_symlink() or {p.name for p in entries} != expected | {"manifest.json"}:
         raise ValueError("Unexpected folder")
-    if any(p.is_symlink() or not p.is_file() for p in path.iterdir()):
+    if any(p.is_symlink() or not p.is_file() for p in entries):
         raise ValueError("Unexpected artifact")
-    manifest = json.loads((path / "manifest.json").read_bytes())
+    raw = (path / "manifest.json").read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    pin = os.getenv("SERPWEFT_MANIFEST_SHA256")
+    if pin is not None and digest != pin.lower():
+        raise ValueError("Unexpected manifest digest")
+    manifest = strict_json(raw)
+    if manifest.get("producer") != PRODUCER:
+        raise ValueError("Use the producing SerpWeft version")
     if manifest["schema"] != "serpweft-release/2" or set(manifest["files"]) != expected:
         raise ValueError("Invalid manifest")
     for name in expected:
@@ -139,8 +173,8 @@ def verify(folder):
             != manifest["files"][name]
         ):
             raise ValueError("Changed artifact")
-    panels = json.loads((path / "panels.json").read_bytes())
-    source = json.loads((path / "workspace.json").read_bytes())
+    panels = strict_json((path / "panels.json").read_bytes())
+    source = strict_json((path / "workspace.json").read_bytes())
     if not isinstance(panels, dict) or set(panels) - {
         "operations",
         "trend",
@@ -156,6 +190,9 @@ def verify(folder):
             raise ValueError("Inconsistent manifest or output")
     return dict(
         verified=True,
+        producer=PRODUCER,
+        manifest_sha256=digest,
+        pinned=pin is not None,
         commit=manifest["commit"],
         blocking=manifest["blocking"],
         auto_publish=False,

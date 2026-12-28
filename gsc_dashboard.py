@@ -216,7 +216,7 @@ def dashboard(data):
 
 
 STYLE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-REPORT_HASH'; base-uri 'none'; form-action 'none'">
 <title>SerpWeft | Release review</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#142f33;font:16px/1.5 system-ui,sans-serif}
@@ -260,3 +260,8 @@ tabs.forEach((button,i)=>button.onclick=()=>{
 q.oninput=filter;filter()
 document.querySelector("#print").onclick=()=>window.print()
 </script></html>"""
+
+import base64
+import hashlib
+_inline=SCRIPT.split("<script>")[1].split("</script>")[0]
+STYLE=STYLE.replace("REPORT_HASH",base64.b64encode(hashlib.sha256(_inline.encode()).digest()).decode())

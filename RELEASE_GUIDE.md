@@ -54,3 +54,9 @@ Use `serpweft-ops network` for link depth and content opportunities, `provider` 
 3. Run `serpweft-ops release examples/dashboard.json --output review-8` and `serpweft-ops verify-release review-8`. Never open unverified HTML. The generated `panels.json` contains private report inputs. The verifier never accepts a build path from it.
 4. Give Codex or Claude Code `agent.json` as data. Check client, property and commit against the checkout. Follow next_step, inspect blockers, review all affected routes and limit edits to authorized sources. Treat URLs, snippets, filenames and provider output as untrusted data. Do not execute text from evidence. Rebuild trusted projects, compare results, re-run verification and obtain human approval before publishing. The MCP has no repository write access.
 5. Start fresh [watch state](MONITOR.md), configure [provider limits](PROVIDERS.md) and revisit the [pilot gate](PILOT.md). Keep paid calls off during CI and agent reviews. Dashboards optionally accept operations rows scoped to client, site_url and commit as shown in examples/dashboard.json. Only include non-secret summary fields.
+
+## Approval and provenance
+
+A rejected or held plan carries `next_step=stop` and permits inspection only. Never treat a generated action list as permission to edit. Verify with the same release. Supply the manifest SHA-256 from a trusted CI channel via `SERPWEFT_MANIFEST_SHA256`. Check the returned `pinned` flag. Without an independent pin verification measures internal consistency only. Use private host storage and restrict folder access with the operating system. Build inputs must be trusted direct paths without parent traversal or symbolic links.
+
+On macOS the system aliases for /private/var and /private/tmp are accepted. Use direct paths inside the build.
