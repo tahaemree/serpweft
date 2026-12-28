@@ -124,33 +124,56 @@ def watch(data, now=None):
             raise ValueError("Invalid watch target")
     previous = data.get("previous", {})
     scope = hashlib.sha256(
-        json.dumps([revision, data["published_at"], pages], sort_keys=True).encode()
+        json.dumps([revision, data["published_at"], pages, data.get("checkpoints")], sort_keys=True).encode()
     ).hexdigest()
     if previous and previous["scope"] != scope:
         raise ValueError("Watch scope changed")
-    done = previous.get("completed", [])
-    missed = previous.get("missed", [])
-    due = [m for m in (15, 1440) if age >= 60 * m and m not in done + missed]
-    if not due:
-        return {
-            **previous,
-            "scope": scope,
-            "requests": 0,
-            "new_alerts": [],
-            "resolved": [],
-            "completed": done,
-        }
-    incidents = [f"{i}:{code}" for i, row in enumerate(pages) for code in observe(row)]
+    minute = int(age // 60)
+    if minute < previous.get("minute",0):
+        raise ValueError("Watch clock moved backwards")
+    schedules = [row.get("checkpoints",data.get("checkpoints",[15,1440])) for row in pages]
+    for times in schedules:
+        if (not isinstance(times,list) or not times or
+                any(type(t) is not int or t not in (5,15,60,1440,10080,20160,40320) for t in times)
+                or times != sorted(set(times))):
+            raise ValueError("Invalid checkpoints")
+    states = previous.get("states",[{"status":"pending","completed":[],"missed":[],"issues":[]} for _ in pages])
+    result = []
+    requests = 0
+    for row, times, old in zip(pages,schedules,states,strict=True):
+        state = dict(old)
+        result.append(state)
+        due = [t for t in times if t <= minute and t not in old["completed"]+old["missed"]]
+        if not due:
+            continue
+        point = due[-1]
+        state["missed"] = old["missed"] + due[:-1]
+        same = old.get("checkpoint") == point
+        if same and minute < old.get("retry_at",0):
+            continue
+        state.pop("retry_at",None)
+        attempt = old["attempt"]+1 if same else 1
+        requests += 1
+        issues = observe(row)
+        unavailable = any(code in ("unobserved","http_429") or code.startswith("http_5") for code in issues)
+        state.update(checkpoint=point, attempt=attempt, observed_at=minute)
+        if unavailable:
+            state["issues"] = sorted(set(issues) | {c for c in old["issues"] if not c.startswith("http_") and c != "unobserved"})
+            if attempt < 3:
+                state.update(status="retry_pending",retry_at=minute+(5 if attempt==1 else 15))
+                continue
+            state["status"]="unreachable"
+            state["missed"].append(point)
+        else:
+            state.update(issues=issues,status="drift_detected" if issues else "verified",
+                         completed=old["completed"]+[point])
+    incidents = sorted(f"{i}:{code}" for i,state in enumerate(result) for code in state["issues"])
     prior = set(previous.get("incidents", []))
-    return dict(
-        scope=scope,
-        completed=done + [due[-1]],
-        missed=missed + due[:-1],
-        requests=len(pages),
-        incidents=incidents,
-        new_alerts=sorted(set(incidents) - prior),
-        resolved=sorted(prior - set(incidents)),
-    )
+    return dict(scope=scope, minute=minute, states=result,
+        completed=sorted(t for t in set().union(*schedules) if all(t in st["completed"] for st, ts in zip(result,schedules) if t in ts)),
+        missed=sorted(set().union(*(st["missed"] for st in result))),
+        requests=requests, incidents=incidents,new_alerts=sorted(set(incidents)-prior),
+        resolved=sorted(prior-set(incidents)))
 
 
 ENDPOINTS = {

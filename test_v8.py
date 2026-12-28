@@ -35,3 +35,20 @@ class Window(unittest.TestCase):
             bad=workspace(data)
             self.assertFalse(bad["change_impact"]["events_comparable"])
             self.assertEqual(original["tasks"][0]["priority_score"]-bad["tasks"][0]["priority_score"],6)
+
+class Retry(__import__("unittest").TestCase):
+    def test_independent(self):
+        from unittest.mock import patch
+        from datetime import datetime,timezone,timedelta
+        from gsc_live import watch
+        now=datetime.now(timezone.utc)
+        data=dict(commit="a"*40,published_at=now.isoformat(),budget=2,pages=[
+            dict(url="https://example.org/"+str(i),canonical=None,indexable=True) for i in range(2)])
+        with patch.dict("os.environ",SERPWEFT_WATCH_HOSTS="example.org"), patch("gsc_live.observe",side_effect=[[],["unobserved"],[],["title"],["unobserved"],["unobserved"],["unobserved"]]):
+            for m,n in [(15,2),(16,0),(20,1),(1440,2),(1445,1),(1460,1),(1461,0)]:
+                report=data["previous"]=watch(data,now+timedelta(minutes=m))
+                self.assertEqual(report["requests"],n)
+                if m==20:
+                    self.assertEqual(report["resolved"],["1:unobserved"])
+            self.assertEqual(report["states"][1]["status"],"unreachable")
+            self.assertEqual(report["completed"],[15])
