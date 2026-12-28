@@ -1,3 +1,9 @@
+# SerpWeft 9.5.0
+
+## Review multilingual intent, coverage and competing pages
+
+Run serpweft-ops content-map examples/content-map.json. Inspect Turkish topic gaps, protected names, equivalent terms, overlapping targets and missing links before an edit. These are advisory signals.
+
 # SerpWeft 9.4.0
 
 ## Join crawl exports with authorized ranking evidence

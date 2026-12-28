@@ -753,3 +753,68 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+def content_map(data):
+    """Group pages by a declared query, never by a guessed ranking."""
+    import unicodedata
+
+    locale = data["locale"].lower()
+    if not re.fullmatch("[a-z]{2}(?:-[a-z]{2})?", locale):
+        raise ValueError("Expected language or language-region")
+    turkish = locale.split("-")[0] == "tr"
+
+    def fold(text):
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("Expected text")
+        text = unicodedata.normalize("NFC", text)
+        if turkish:
+            text = text.translate(str.maketrans("İI", "iı"))
+        return text.casefold()
+
+    aliases = {fold(k): fold(v) for k,v in data.get("aliases", {}).items()}
+    names = data.get("protected", [])
+    protected = {part for name in names for part in fold(name).split()}
+
+    def tokens(text):
+        result = set()
+        for word in re.findall(r"[^\W_]+", fold(text)):
+            if word not in protected:
+                if turkish and len(word) > 6:
+                    word = re.sub(r"(?:lar|ler)(?:ı|i|ın|in|dan|den)?$", "", word)
+                word = aliases.get(word, word)
+            result.add(word)
+        return result
+
+    groups = defaultdict(list)
+    pages = {}
+    if not 1 <= len(data["pages"]) <= 5000:
+        raise ValueError("Expected 1..5000 pages")
+    for page in data["pages"]:
+        url = normalize_url(page["url"])
+        if url in pages or urlsplit(url).netloc != data["host"]:
+            raise ValueError("Duplicate or foreign URL")
+        query = tokens(page["query"])
+        if not query:
+            raise ValueError("Empty query")
+        key = tuple(sorted(query))
+        groups[key].append(url)
+        words = tokens(page["text"])
+        intent = _intent(query)
+        missing_names = [name for name in names if re.search(
+            r"(?<!\w)" + re.escape(fold(name)) + r"(?!\w)", fold(page["text"])) is None]
+        pages[url] = dict(url=url, missing=sorted(query-words),
+            missing_names=missing_names, intent=sorted(intent),
+            intent_gap=bool(intent and not intent.intersection(_intent(words))),
+            intentional=page.get("intentional") is True,
+            links={normalize_url(x) for x in page.get("links",[])})
+    overlaps = []
+    for key, urls in sorted(groups.items()):
+        if len(urls)>1:
+            overlaps.append(dict(terms=key, urls=sorted(urls)))
+        best = min(urls, key=lambda u: (len(pages[u]["missing"]),u))
+        for url in urls:
+            entry = pages[url]
+            links = entry.pop("links")
+            entry["link_candidate"] = (best if url!=best and best not in links
+                and not entry["intentional"] and not pages[best]["missing"] else None)
+    return dict(locale=locale, advisory=True, overlaps=overlaps, pages=list(pages.values()))

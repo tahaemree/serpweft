@@ -118,3 +118,18 @@ class Reconcile(unittest.TestCase):
             with self.assertRaises(ValueError):
                 reconcile(data)
             data["exports"][1][key]=old
+
+class Language(unittest.TestCase):
+    def test_turkish(self):
+        import json
+        from pathlib import Path
+        from gsc_verify import content_map
+        d=json.loads(Path("examples/content-map.json").read_bytes())
+        a,b=content_map(d)["pages"]
+        self.assertEqual(a["missing_names"],[])
+        self.assertEqual(b["link_candidate"],a["url"])
+        self.assertEqual(b["missing"],["fiyat"])
+        d["pages"][1].update(intentional=True,text="İzmirli")
+        b=content_map(d)["pages"][1]
+        self.assertIsNone(b["link_candidate"])
+        self.assertEqual(b["missing_names"],["İzmir"])

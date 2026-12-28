@@ -88,3 +88,7 @@ Run `serpweft-ops page-summary page.json` with `{"page_url":"https://example.org
 ### Resumable local inventory
 
 Run `serpweft-ops inventory scan.json` repeatedly with `{"root":"dist","state":"private/inventory.db","batch":500,"base":"https://example.org/","commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}`. Create the private directory first. Use a single writer on an immutable, trusted build and a dedicated new database outside the build. Each transaction persists up to 5,000 local page summaries. Read `inventory_pages(url,evidence)` to recover previous batches. Completion covers the discovered HTML files only. Directory enumeration repeats per invocation. Changes to revision, producer, file names, sizes or modification times require fresh state. File statistics cannot detect all edits. Always verify content separately before deployment.
+
+### Language review
+
+`serpweft-ops content-map examples/content-map.json` groups one host and language at a time. Supply a target query and public text per page. Turkish matching handles dotted I and common plural suffixes. Use one-word aliases for known equivalents and protected names for required entities. Mark planned rewrites with `intentional: true` to suppress link suggestions from that page. The deterministic heuristic prefers complete term coverage, then URL order. Inspect actual ranking queries before inferring cannibalization. No automatic edits or deployment blocks.
