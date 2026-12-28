@@ -42,3 +42,30 @@ class Screens(unittest.TestCase):
             self.assertIn("unobserved",check(title))
         for title in ("Access denied errors in Python","How to log in","Erişim engellendi hatası"):
             self.assertEqual(check(title),["index_intent"])
+
+class Gate(unittest.TestCase):
+    def test_boundaries(self):
+        from gsc_ops import cohort
+        for v in (109,110,111):
+            report=cohort(dict(commit="a"*40,days=28,pairs=[["a","b"]],pages=dict(a=[100,v,125],b=[100,100,100]),overlap=False))
+            self.assertEqual(report["excluded_pairs"], int(v>110))
+
+    def test_cluster_override(self):
+        from gsc_study import business_outcomes
+        d=json.loads(Path("examples/outcomes.json").read_bytes())
+        d["clusters"]={u:"one" for u in d["pages"]}
+        with self.assertRaises(ValueError):
+            business_outcomes(d)
+
+    def test_strict(self):
+        from gsc_release import prepare, verify
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as t:
+            dest=Path(t)/"proof"
+            prepare(json.loads(Path("examples/dashboard.json").read_bytes()),dest)
+            r=verify(dest)
+            with patch.dict(os.environ,SERPWEFT_STRICT_CI="1",SERPWEFT_EXPECT_COMMIT=r["commit"]):
+                with self.assertRaises(ValueError):
+                    verify(dest)
+                os.environ["SERPWEFT_MANIFEST_SHA256"]=r["manifest_sha256"]
+                self.assertTrue(verify(dest)["pinned"])

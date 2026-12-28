@@ -138,7 +138,7 @@ def cohort(data):
         pair_reasons = []
         if min(a, b, x, y) < 20:
             pair_reasons.append("low_volume")
-        if abs(b / max(a, 1) - y / max(x, 1)) > .1:
+        if 10 * abs(b * max(x, 1) - y * max(a, 1)) > max(a, 1) * max(x, 1):
             pair_reasons.append("pretrend")
         if max(b, y) > 2 * min(b, y):
             pair_reasons.append("poor_match")

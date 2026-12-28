@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "10.0.2"
+PRODUCER = "10.0.3"
 
 
 def strict_json(raw):
@@ -170,6 +170,9 @@ def verify(folder):
         raise ValueError("Unexpected manifest digest")
     manifest = strict_json(raw)
     expected_commit = os.getenv("SERPWEFT_EXPECT_COMMIT")
+    strict = os.getenv("SERPWEFT_STRICT_CI", "0")
+    if strict not in ("0", "1") or (strict == "1" and (not expected_commit or not (pin or public))):
+        raise ValueError("Strict verification requires commit and independently trusted proof")
     if expected_commit is not None and expected_commit != manifest["commit"]:
         raise ValueError("Wrong build revision")
     if manifest.get("producer") != PRODUCER:

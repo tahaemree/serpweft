@@ -1,3 +1,3 @@
-## Separate multilingual access screens from articles
+## Freeze experiment groups and verify CI provenance
 
-Watch recognizes common challenge titles in five languages and retains genuine article checks. See MONITOR.md.
+Register clusters inside the study. Pre-trend screening now includes exactly ten percentage points. Strict CI can require both a commit and independent evidence.
