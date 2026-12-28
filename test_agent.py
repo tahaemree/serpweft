@@ -107,21 +107,21 @@ class TestAgent(unittest.IsolatedAsyncioTestCase):
                 "file:///tmp/private",
                 "https://example.com/#fragment",
             ]:
-                self.assertTrue((await mod.plan_page_fix(SITE, url)).isError)
+                self.assertTrue((await mod.plan_page_fix(SITE, url)).is_error)
             self.assertTrue(
-                (await mod.plan_page_fix(PAGE, "https://example.com/other/")).isError
+                (await mod.plan_page_fix(PAGE, "https://example.com/other/")).is_error
             )
             self.assertTrue(
-                (await mod.measure_page_change(SITE, PAGE, "2026-02-30")).isError
+                (await mod.measure_page_change(SITE, PAGE, "2026-02-30")).is_error
             )
             self.assertTrue(
-                (await mod.measure_page_change(SITE, PAGE, "2026-02-10", 5)).isError
+                (await mod.measure_page_change(SITE, PAGE, "2026-02-10", 5)).is_error
             )
             self.assertTrue(
-                (await mod.audit_page_html(SITE, PAGE, "x" * 500001)).isError
+                (await mod.audit_page_html(SITE, PAGE, "x" * 500001)).is_error
             )
             self.assertTrue(
-                (await mod.plan_page_fix(PAGE, PAGE + "%2e%2e/other")).isError
+                (await mod.plan_page_fix(PAGE, PAGE + "%2e%2e/other")).is_error
             )
             auth.assert_not_called()
 

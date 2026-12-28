@@ -211,7 +211,7 @@ class Regression(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(
                 (
                     await m.seo_health_report(SITE, page_prefix="https://other.com/")
-                ).isError
+                ).is_error
             )
             service.assert_not_called()
             report = await m.seo_health_report(
@@ -236,7 +236,7 @@ class Regression(unittest.IsolatedAsyncioTestCase):
     async def test_mcp_contract(self):
         m = _load_module()
         tools = {t.name: t for t in await m.mcp.list_tools()}
-        self.assertTrue(all(t.outputSchema for t in tools.values()))
+        self.assertTrue(all(t.output_schema for t in tools.values()))
         import re
 
         for skill in Path("skills").glob("*/SKILL.md"):
@@ -259,7 +259,7 @@ class Regression(unittest.IsolatedAsyncioTestCase):
                 ):
                     self.assertIn(name, tools)
         self.assertIn(
-            "sort_by", tools["get_advanced_search_analytics"].inputSchema["properties"]
+            "sort_by", tools["get_advanced_search_analytics"].input_schema["properties"]
         )
 
     def test_sitemap_and_impact(self):
@@ -343,7 +343,7 @@ class Regression(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(
                 (
                     await m.preview_seo_change(SITE, PAGE, "content", ["../draft"])
-                ).isError
+                ).is_error
             )
             service.assert_not_called()
             result = await m.preview_seo_change(

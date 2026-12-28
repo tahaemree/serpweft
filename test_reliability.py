@@ -54,7 +54,7 @@ class Reliability(unittest.IsolatedAsyncioTestCase):
                 {"dimensions": "page,"},
             ]:
                 self.assertTrue(
-                    (await m.get_advanced_search_analytics(SITE, **args)).isError
+                    (await m.get_advanced_search_analytics(SITE, **args)).is_error
                 )
             api.assert_not_called()
 

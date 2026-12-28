@@ -130,7 +130,7 @@ class TestListProperties(unittest.IsolatedAsyncioTestCase):
         mod = _load_module()
         with patch("gsc_server.get_gsc_service", side_effect=Exception("API error")):
             result = await mod.list_properties()
-        self.assertTrue(result.isError)
+        self.assertTrue(result.is_error)
         self.assertIn("Error", _text(result))
 
     async def test_masks_file_error(self):
@@ -140,7 +140,7 @@ class TestListProperties(unittest.IsolatedAsyncioTestCase):
         )
         with patch("gsc_server.get_gsc_service", side_effect=real_error):
             result = await mod.list_properties()
-        self.assertTrue(result.isError)
+        self.assertTrue(result.is_error)
         self.assertNotIn("OAuth token is missing", _text(result))
         self.assertNotIn("1. Create a service account in Google Cloud Console", _text(result))
 
@@ -198,7 +198,7 @@ class TestGetSearchAnalytics(unittest.IsolatedAsyncioTestCase):
         mod = _load_module()
         with patch("gsc_server.get_gsc_service", side_effect=mod.HttpError(MagicMock(status=404), b"{}")):
             result = await mod.get_search_analytics("https://example.com/")
-        self.assertTrue(result.isError)
+        self.assertTrue(result.is_error)
         self.assertIn("not found", _text(result).lower())
 
 
@@ -225,7 +225,7 @@ class TestGetSiteDetails(unittest.IsolatedAsyncioTestCase):
         mod = _load_module()
         with patch("gsc_server.get_gsc_service", side_effect=mod.HttpError(MagicMock(status=404), b"{}")):
             result = await mod.get_site_details("https://example.com/")
-        self.assertTrue(result.isError)
+        self.assertTrue(result.is_error)
         self.assertIn("Error", _text(result))
 
 
@@ -404,7 +404,7 @@ class TestBatchUrlInspection(unittest.IsolatedAsyncioTestCase):
         with patch("gsc_server.get_gsc_service", return_value=_make_service()):
             urls = "\n".join([f"https://example.com/{i}/" for i in range(11)])
             result = await mod.batch_url_inspection("https://example.com/", urls)
-        self.assertTrue(result.isError)
+        self.assertTrue(result.is_error)
         self.assertIn("Too many URLs", _text(result))
 
     async def test_processes_all_urls_in_input_order(self):
@@ -599,7 +599,7 @@ class TestGetAdvancedSearchAnalytics(unittest.IsolatedAsyncioTestCase):
             result = await mod.get_advanced_search_analytics(
                 "https://example.com/", filters="not valid json"
             )
-        self.assertTrue(result.isError)
+        self.assertTrue(result.is_error)
         self.assertIn("Invalid filters", _text(result))
 
     async def test_pagination_info_included(self):
@@ -911,7 +911,7 @@ class TestToolSchemas(unittest.IsolatedAsyncioTestCase):
         mod = _load_module()
         bad = []
         for tool in await mod.mcp.list_tools():
-            for name, prop in tool.inputSchema.get("properties", {}).items():
+            for name, prop in tool.input_schema.get("properties", {}).items():
                 if "default" in prop and prop["default"] is None:
                     types = [prop.get("type")] + [b.get("type") for b in prop.get("anyOf", [])]
                     if "null" not in types:
@@ -1183,22 +1183,22 @@ class TestDiagnoseTrafficDrop(unittest.IsolatedAsyncioTestCase):
         mod = _load_module()
         with patch("gsc_server.get_gsc_service", side_effect=Exception("boom")):
             result = await mod.diagnose_traffic_drop("sc-domain:example.com")
-        self.assertTrue(result.isError)
+        self.assertTrue(result.is_error)
         self.assertNotIn("boom", _text(result))
 
 
 class TestToolErrorFlag(unittest.IsolatedAsyncioTestCase):
-    """Failures must set isError and keep the hand-written message (#53)."""
+    """Failures must set is_error and keep the hand-written message (#53)."""
 
     async def test_call_tool_marks_failure_without_sdk_prefix(self):
         mod = _load_module()
         with patch("gsc_server.get_gsc_service", side_effect=Exception("API error")):
             result = await mod.mcp.call_tool("list_properties", {})
-        self.assertTrue(result.isError)
+        self.assertTrue(result.is_error)
         text = result.content[0].text
         self.assertNotIn("API error", text)
         self.assertNotIn("Error executing tool", text)
-        self.assertEqual(result.structuredContent["result"], text)
+        self.assertEqual(result.structured_content["result"], text)
 
     async def test_empty_property_list_stays_a_success(self):
         mod = _load_module()
@@ -1209,7 +1209,7 @@ class TestToolErrorFlag(unittest.IsolatedAsyncioTestCase):
             via_mcp = await mod.mcp.call_tool("list_properties", {})
         self.assertIsInstance(direct, str)
         self.assertIn("No Search Console properties", direct)
-        self.assertFalse(getattr(via_mcp, "isError", False))
+        self.assertFalse(getattr(via_mcp, "is_error", False))
 
 
 def _bodies(service) -> list:
@@ -1292,7 +1292,7 @@ class TestAiScope(unittest.IsolatedAsyncioTestCase):
                 service = _make_service()
                 with patch("gsc_server.get_gsc_service", return_value=service):
                     result = await call(mod)
-                self.assertTrue(result.isError)
+                self.assertTrue(result.is_error)
                 self.assertIn(expected, _text(result))
                 self.assertEqual(service.searchanalytics().query.call_count, 0)
 
@@ -1395,7 +1395,7 @@ class TestAiPerformanceTool(unittest.IsolatedAsyncioTestCase):
             with self.subTest(kwargs=kwargs):
                 with patch("gsc_server.get_gsc_service", return_value=_make_service()):
                     result = await mod.get_ai_performance("sc-domain:example.com", **kwargs)
-                self.assertTrue(result.isError)
+                self.assertTrue(result.is_error)
 
 
 class TestSearchTypeAndFilterLists(unittest.IsolatedAsyncioTestCase):
@@ -1418,7 +1418,7 @@ class TestSearchTypeAndFilterLists(unittest.IsolatedAsyncioTestCase):
         service = _make_service()
         with patch("gsc_server.get_gsc_service", return_value=service):
             result = await mod.get_advanced_search_analytics("sc-domain:example.com", search_type="shopping")
-        self.assertTrue(result.isError)
+        self.assertTrue(result.is_error)
         self.assertIn("WEB_MULTIMODAL", _text(result))
         self.assertEqual(service.searchanalytics().query.call_count, 0)
 
@@ -1450,7 +1450,7 @@ class TestSearchTypeAndFilterLists(unittest.IsolatedAsyncioTestCase):
                 service = _make_service()
                 with patch("gsc_server.get_gsc_service", return_value=service):
                     result = await mod.get_advanced_search_analytics("sc-domain:example.com", **kwargs)
-                self.assertTrue(result.isError)
+                self.assertTrue(result.is_error)
                 self.assertIn(expected, _text(result))
                 self.assertEqual(service.searchanalytics().query.call_count, 0)
 
@@ -1522,7 +1522,7 @@ class TestPlatformProperties(unittest.IsolatedAsyncioTestCase):
             with self.subTest(name):
                 with patch("gsc_server.get_gsc_service") as get_service:
                     result = await call()
-                self.assertTrue(result.isError)
+                self.assertTrue(result.is_error)
                 self.assertIn("Not available for platform properties", _text(result))
                 get_service.assert_not_called()
 
