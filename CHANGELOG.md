@@ -1,3 +1,9 @@
+# SerpWeft 9.8.0
+
+## Account for shared templates in revenue estimates
+
+Optional predeclared clusters in outcomes give each independent group equal weight. Intervals require complete observations and at least five independent units. See MEASURE.md.
+
 # SerpWeft 9.7.0
 
 ## Connect recurring incidents to deployments

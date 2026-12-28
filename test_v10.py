@@ -163,3 +163,22 @@ class Incidents(unittest.TestCase):
         event=incident_history(dict(reports=reports+[report(4,"verified")]))["events"][0]
         self.assertEqual(event["resolved_on"],"4")
         self.assertEqual(event["commits"],["1","3"])
+
+class Clusters(unittest.TestCase):
+    def test_units(self):
+        import json
+        from pathlib import Path
+        from gsc_study import business_outcomes
+        d=json.loads(Path("examples/outcomes.json").read_bytes())
+        pairs=d["study"]["pairs"]
+        d["clusters"]={u:"one" for pair in pairs for u in pair}
+        result=business_outcomes(d)["metrics"]["revenue_minor"]
+        self.assertEqual(result["units"],1)
+        self.assertIsNone(result["bootstrap95"])
+        d["clusters"]={u:str(i) for i,pair in enumerate(pairs) for u in pair}
+        grouped=business_outcomes(d)["metrics"]["key_events"]
+        self.assertEqual(grouped["units"],5)
+        self.assertIsNotNone(grouped["bootstrap95"])
+        d["clusters"][pairs[0][0]]="other"
+        with self.assertRaises(ValueError):
+            business_outcomes(d)

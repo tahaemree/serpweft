@@ -1287,8 +1287,16 @@ def business_outcomes(data):
     allowed={url for pair in study["pairs"] for url in pair}
     if not isinstance(pages,dict) or not set(pages)<=allowed:
         raise ValueError("Invalid outcome page")
+    clusters=data.get("clusters")
+    if clusters is not None:
+        if (not isinstance(clusters,dict) or set(clusters)!=allowed
+                or any(not isinstance(k,str) or not re.fullmatch("[a-zA-Z0-9_.-]{1,80}",k)
+                       for k in clusters.values())
+                or any(clusters[a]!=clusters[b] for a,b in study["pairs"])):
+            raise ValueError("Assign every complete pair to a common cluster")
     metrics={}
     for metric in ("key_events","revenue_minor"):
+        groups={}
         deltas,placebos=[],[]
         for left,right in study["pairs"]:
             differences=[]
@@ -1300,14 +1308,21 @@ def business_outcomes(data):
                     break
                 differences.append(values[0]-values[1])
             if len(differences)==3:
+                unit = clusters[left] if clusters is not None else left
+                groups.setdefault(unit,[]).append((differences[2]-differences[1],
+                                                   differences[1]-differences[0]))
                 deltas.append(differences[2]-differences[1])
                 placebos.append(differences[1]-differences[0])
         n=len(deltas)
-        enough=n==len(study["pairs"]) and n>=5
+        if clusters is not None:
+            deltas = [statistics.mean(x[0] for x in group) for group in groups.values()]
+            placebos = [statistics.mean(x[1] for x in group) for group in groups.values()]
+        enough=n==len(study["pairs"]) and len(deltas)>=5
         ci=list(_bootstrap_ci(deltas)) if enough else None
         pre=list(_bootstrap_ci(placebos)) if enough else None
         status=("insufficient_data" if not enough else "pretrend_warning" if _excludes_zero(*pre)
                 else "uncertain" if not _excludes_zero(*ci) else "review_increase" if ci[0]>0 else "review_decrease")
-        metrics[metric]=dict(status=status,pairs=n,missing=len(study["pairs"])-n,
+        metrics[metric]=dict(status=status,pairs=n,units=len(deltas),
+            unit="cluster" if clusters is not None else "pair",missing=len(study["pairs"])-n,
             mean_difference=statistics.mean(deltas) if n else None,bootstrap95=ci,placebo95=pre)
     return dict(study_id=study["id"],currency=data["currency"],metrics=metrics,causal=False,secondary=True)
