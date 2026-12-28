@@ -1,3 +1,3 @@
-## Check provider freshness and mapping before analysis
+## Track scheduled AI citation panels
 
-Run `serpweft-ops provider-check examples/provider-check.json` for an offline quality gate across saved provider responses. See PROVIDERS.md.
+Run `serpweft-ops geo-track examples/geo-track.json` to compare matched citation and mention rates and flag missed collection dates, including never-observed prompts.

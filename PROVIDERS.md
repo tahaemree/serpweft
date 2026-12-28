@@ -26,3 +26,7 @@ Run `serpweft-ops normalize saved-response.json` on a private SerpWeft provider 
 ## Offline quality gate
 
 Run `serpweft-ops provider-check examples/provider-check.json` with saved response envelopes. Set a timezone-aware evaluation instant and freshness limit in hours. Any future, stale, duplicate normalized observation, invalid envelope or unmapped payload blocks the batch (exit 1). Compare the digest only within the same normalizer version. This checks mapped fields. It cannot attest authenticity or detect every upstream schema change. Cost is per row where reported, missing cost is unknown. No API calls. Keep inputs and fingerprints private.
+
+## Scheduled AI visibility
+
+Use `examples/geo-track.json` as a fictional four-source template. Maintain a private rolling file from authorized exports. Append each completed day to dates and append observations with stable prompt IDs, topics and the exact model. Replace the file atomically. Run `serpweft-ops geo-track /private/panel.json` in your daily scheduler after ingestion. Archive stdout privately even on exit 1, which signals missing slots. Keep planned slots even when collection fails. Compare adjacent dates on matched prompts only. Rates use the same denominator for up to five competitors. Switching models requires a new panel. No scraping or inferred answers.

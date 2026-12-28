@@ -616,3 +616,39 @@ def geo_history(data):
             for k,observed in sorted(series.items()) if len(observed)<len(dates)]
     return dict(windows=trend, gaps=gaps, observations=len(data["observations"]),
                 expected=len(series)*len(dates), requests=0, inferred=False)
+
+def geo_track(data):
+    """Evaluate a predeclared panel including prompts that never returned."""
+    fields = ("source", "model", "locale", "device", "prompt_id")
+
+    def key(row):
+        return tuple(_text(row[f]).casefold() for f in fields[:-1]) + (_text(row["prompt_id"]),)
+
+    schedule = _list(data["schedule"], "schedule")
+    planned = {key(row): _text(row["topic"]) for row in schedule}
+    rivals = _list(data["competitors"], "competitors")
+    if (not planned or len(planned) != len(schedule) or len(rivals) > 5
+            or len(planned) * len(data["dates"]) * (1 + len(rivals)) > 500000):
+        raise ValueError("Invalid or oversized schedule")
+    history = geo_history(data)
+    observed = set()
+    for row in data["observations"]:
+        identity = key(row)
+        if planned.get(identity) != row["topic"]:
+            raise ValueError("Unscheduled prompt or topic")
+        observed.add(identity)
+    for identity in sorted(planned.keys() - observed):
+        history["gaps"].append(dict(zip(fields, identity), missing=data["dates"]))
+    history["expected"] = len(planned) * len(data["dates"])
+    history["missing"] = history["expected"] - history["observations"]
+    history["competitors"] = []
+    domains = {_text(data["domain"]).lower()}
+    for rival in rivals:
+        domain = _text(rival["domain"]).lower()
+        if domain in domains:
+            raise ValueError("Repeated domain")
+        domains.add(domain)
+        comparison = geo_history(dict(data, domain=domain, brand=rival["brand"]))
+        history["competitors"].append(dict(domain=domain, windows=comparison["windows"]))
+    history["blocking"] = int(bool(history["missing"]))
+    return history
