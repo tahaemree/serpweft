@@ -58,3 +58,5 @@ Use `serpweft-ops network` for link depth and content opportunities, `provider` 
 ## Approval and provenance
 
 A rejected or held plan carries `next_step=stop` and permits inspection only. Never treat a generated action list as permission to edit. Verify with the same release. Supply the manifest SHA-256 from a trusted CI channel via `SERPWEFT_MANIFEST_SHA256`. Check the returned `pinned` flag. Without an independent pin verification measures internal consistency only. Use private host storage and restrict folder access with the operating system. Build inputs must be trusted direct paths without parent traversal or symbolic links.
+
+On macOS the system aliases for /private/var and /private/tmp are accepted. Use direct paths inside the build.

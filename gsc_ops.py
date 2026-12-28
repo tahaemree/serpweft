@@ -393,6 +393,11 @@ def review(data):
         value = data.get(name) if name in ("before","after") else options.get(name)
         if value is not None:
             path=Path(value)
+            # macOS exposes system temp roots through /var and /tmp.
+            if path.is_absolute() and len(path.parts)>2 and path.parts[1] in {"var","tmp"}:
+                root=Path(*path.parts[:2])
+                if root.is_symlink() and root.resolve()==Path("/private")/root.name:
+                    path=root.resolve().joinpath(*path.parts[2:])
             if ".." in path.parts or any(p.is_symlink() for p in (path,*path.parents)):
                 raise ValueError("Use direct paths without parent traversal or symlinks")
     options.setdefault("profile","balanced")
