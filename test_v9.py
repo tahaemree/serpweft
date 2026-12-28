@@ -69,3 +69,21 @@ class Bundle(unittest.TestCase):
         for raw in ('{"a":1,"a":2}', "[NaN]"):
             with self.assertRaises(ValueError):
                 strict_json(raw)
+
+class Incremental(unittest.TestCase):
+    def test_no_read(self):
+        from gsc_verify import ParseCache,scan
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            page=root/"index.html"
+            page.write_text("<title>Example</title>")
+            cache=ParseCache(root/"cache",True)
+            first=scan(root,URL,cache=cache)
+            cache.save()
+            second=ParseCache(root/"cache",True)
+            with patch.object(Path,"read_bytes",side_effect=AssertionError):
+                self.assertEqual(scan(root,URL,cache=second),first)
+            page.write_text("<meta name=robots content=noindex>")
+            self.assertIn("noindex",scan(root,URL,cache=second)["index.html"])
