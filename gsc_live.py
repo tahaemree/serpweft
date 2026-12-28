@@ -87,6 +87,15 @@ def observe(row, *, fetch=None):
             return ["http_" + str(status)]
         report, _ = inspect_markup(row["url"], html, True, full_metadata=True)
         report["metadata"]["url"] = normalize_url(row["url"])
+        titles = report["metadata"]["titles"]
+        title = " ".join(titles).strip().casefold()
+        marker = row.get("required_text")
+        if (title.startswith(("your request has been blocked.", "unsupported client –",
+                              "verify you are human", "just a moment...", "access denied"))
+                or (re.search(r"\b(captcha|sign in|log in)\b", title)
+                    and re.search(r"(?i)<(?:form|iframe)\b", html))
+                or (marker and marker.casefold() not in html.casefold())):
+            return ["unobserved", "suspected_interstitial"]
         codes = {x["code"] for x in report["findings"]}
         robots = "\n".join(headers.get_all("X-Robots-Tag", []))
         seen = {}
@@ -151,6 +160,8 @@ def watch(data, now=None):
             or not url.isprintable()
             or type(row["indexable"]) != bool
             or "canonical" not in row
+            or ("required_text" in row and (type(row["required_text"]) is not str
+                or not row["required_text"].strip() or len(row["required_text"]) > 256))
         ):
             raise ValueError("Invalid watch target")
     if any(
@@ -231,7 +242,7 @@ def watch(data, now=None):
                 | {
                     code
                     for code in old["issues"]
-                    if not code.startswith("http_") and code != "unobserved"
+                    if not code.startswith("http_") and code not in ("unobserved", "suspected_interstitial")
                 }
             )
         unavailable = any(
@@ -245,7 +256,7 @@ def watch(data, now=None):
                 | {
                     c
                     for c in old["issues"]
-                    if not c.startswith("http_") and c != "unobserved"
+                    if not c.startswith("http_") and c not in ("unobserved", "suspected_interstitial")
                 }
             )
             if attempt < 3:
