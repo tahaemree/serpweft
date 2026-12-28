@@ -133,3 +133,17 @@ class RepairScope(unittest.TestCase):
         b["review"]["baseline"]="a"*40
         with self.assertRaises(ValueError):
             repair_check(data)
+
+class Inflections(unittest.TestCase):
+    def test_queries(self):
+        from gsc_verify import content_map
+        def missing(query,text,locale="tr",protected=None):
+            data=dict(host="example.org",locale=locale,protected=protected or [],
+                      pages=[dict(url="https://example.org/",query=query,text=text)])
+            return content_map(data)["pages"][0]["missing"]
+        for text in ["kahve fiyatları","kahvenin fiyatı","kahve fiyatlarını",
+                     "kahve fiyatlarından","kahve fiyatlarıyla"]:
+            self.assertEqual(missing("kahve fiyat",text),[],text)
+        self.assertEqual(missing("coffee cup","coffee cups","en"),[])
+        self.assertEqual(missing("kitap","kitaplık"),["kitap"])
+        self.assertEqual(missing("Atlas","Atla",protected=["Atlas"]),["atlas"])

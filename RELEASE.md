@@ -1,3 +1,3 @@
-## Verify scoped agent repairs against a common baseline
+## Match Turkish forms against declared query terms
 
-Use serpweft-ops repair-check on two workspace snapshots and a trusted source allowlist. Approval remains manual. See the seo-fix skill.
+Content maps now expose term coverage, common Turkish case and possessive forms, multilingual intent words and protected names. Keep editorial review for ambiguous words.

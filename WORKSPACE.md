@@ -96,3 +96,7 @@ Run `serpweft-ops inventory scan.json` repeatedly with `{"root":"dist","state":"
 ### Compare an editor repair
 
 See [seo-fix](skills/seo-fix/SKILL.md). `repair-check` evaluates supplied reports, not a live checkout. Independently verify the base, commits and file list in CI. Coverage loss, suppression, missing device or route evidence, a new finding, or no disappearing finding stops the handoff. Review remaining findings even on exit 0. The operation does not modify files.
+
+### Term coverage
+
+The advisory matcher tests common Turkish possessive, case and plural combinations against the declared query vocabulary. Short English, Spanish and French plurals also use that vocabulary. Explicit aliases take precedence. Preserve product and brand tokens with `protected`. Review the missing terms and `term_coverage` together. The ratio reflects unique matching query terms, not search relevance or a semantic probability. Ambiguous roots and irregular inflections require editorial review.

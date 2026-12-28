@@ -1,3 +1,9 @@
+# SerpWeft 10.5.0
+
+## Match Turkish forms against declared query terms
+
+Content maps now expose term coverage, common Turkish case and possessive forms, multilingual intent words and protected names. Keep editorial review for ambiguous words.
+
 # SerpWeft 10.4.0
 
 ## Verify scoped agent repairs against a common baseline

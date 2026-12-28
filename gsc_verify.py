@@ -296,6 +296,9 @@ def _intent(words):
     groups = {"purchase":{"buy","price","shop","satın","fiyat","fiyatları"},
               "research":{"guide","how","tutorial","nasıl","rehber","rehberi"},
               "comparison":{"best","compare","versus","karşılaştırma","iyi"}}
+    groups["purchase"].update({"acheter","prix","comprar","precio","kaufen","preis"})
+    groups["research"].update({"comment","guide","cómo","guía","anleitung"})
+    groups["comparison"].update({"meilleur","comparar","vergleich","mejor"})
     return {k for k,v in groups.items() if words & v}
 
 
@@ -775,20 +778,36 @@ def content_map(data):
     names = data.get("protected", [])
     protected = {part for name in names for part in fold(name).split()}
 
+    # Strip ambiguous endings only when a declared query stem supports the match.
+    if not 1 <= len(data["pages"]) <= 5000:
+        raise ValueError("Expected 1..5000 pages")
+    vocabulary = set(aliases) | set(aliases.values())
+    for p in data["pages"]:
+        vocabulary.update(re.findall(r"[^\W_]+",fold(p["query"])))
+    language = locale.split("-")[0]
+    endings = {
+        "tr": r"(?:lar|ler)(?:[ıiuü](?:n[ıiuü]|n[da][ae]n?|ndan|nden|yla|yle)?|[dt][ae]n?|[ıi]n|la|le)?|n?[ıiuü]n|[ıiuü]|[dt][ae]n?|y?[ae]|y?l[ae]",
+        "en": r"es|s", "es": r"es|s", "fr": r"s|x"
+    }
     def tokens(text):
         result = set()
         for word in re.findall(r"[^\W_]+", fold(text)):
             if word not in protected:
-                if turkish and len(word) > 6:
-                    word = re.sub(r"(?:lar|ler)(?:ı|i|ın|in|dan|den)?$", "", word)
-                word = aliases.get(word, word)
+                if word not in aliases and language in endings and word.isalpha():
+                    for i in range(max(3,len(word)-10),len(word)):
+                        stem = word[:i]
+                        if stem in vocabulary and stem not in protected and re.fullmatch(endings[language],word[i:]):
+                            word = stem
+                            break
+                    else:
+                        if turkish and len(word)>6:
+                            word = re.sub(r"(?:lar|ler)(?:ı|i|ın|in|dan|den)?$", "", word)
+                word = aliases.get(word,word)
             result.add(word)
         return result
 
     groups = defaultdict(list)
     pages = {}
-    if not 1 <= len(data["pages"]) <= 5000:
-        raise ValueError("Expected 1..5000 pages")
     for page in data["pages"]:
         url = normalize_url(page["url"])
         if url in pages or urlsplit(url).netloc != data["host"]:
@@ -803,6 +822,7 @@ def content_map(data):
         missing_names = [name for name in names if re.search(
             r"(?<!\w)" + re.escape(fold(name)) + r"(?!\w)", fold(page["text"])) is None]
         pages[url] = dict(url=url, missing=sorted(query-words),
+            term_coverage=round(len(query & words)/len(query),4),
             missing_names=missing_names, intent=sorted(intent),
             intent_gap=bool(intent and not intent.intersection(_intent(words))),
             intentional=page.get("intentional") is True,
