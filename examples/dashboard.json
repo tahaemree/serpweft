@@ -161,7 +161,10 @@
     },
     "changed_files": [
       "src/guides/template.tsx"
-    ]
+    ],
+    "change_types": {
+      "src/guides/template.tsx": "template"
+    }
   },
   "trend": {
     "client": "acme-web",
@@ -265,5 +268,26 @@
         ]
       }
     }
+  },
+  "operations": {
+    "client": "acme-web",
+    "site_url": "sc-domain:example.org",
+    "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "rows": [
+      {
+        "date": "May 9",
+        "service": "Deployment watch",
+        "status": "verified",
+        "requests": 2
+      },
+      {
+        "date": "May 10",
+        "service": "DataForSEO",
+        "status": "observed",
+        "requests": 1,
+        "reserved_cents": 10,
+        "reported_cost_usd": 0.05
+      }
+    ]
   }
 }

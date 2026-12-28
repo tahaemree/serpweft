@@ -277,3 +277,19 @@ class Observations(unittest.TestCase):
                 self.assertEqual(len(normalize_provider(data)["metrics"]), 1)
                 data["result"] = [] if name == "semrush" else {}
                 self.assertEqual(normalize_provider(data)["status"], "unmapped")
+
+
+class Dashboard(unittest.TestCase):
+    def test_revision(self):
+        from pathlib import Path
+        import json
+        from gsc_dashboard import dashboard
+
+        data = json.loads(
+            (Path(__file__).parent / "examples/dashboard.json").read_text()
+        )
+        data["operations"]["rows"][0]["service"] = "<img src=x>"
+        self.assertIn("&lt;img src=x&gt;", dashboard(data))
+        data["operations"]["commit"] = "a" * 40
+        with self.assertRaises(ValueError):
+            dashboard(data)

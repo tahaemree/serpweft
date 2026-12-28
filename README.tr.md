@@ -1,6 +1,6 @@
-![SerpWeft](https://raw.githubusercontent.com/tahaemree/serpweft/v7.8.0/assets/banner.png)
+![SerpWeft](https://raw.githubusercontent.com/tahaemree/serpweft/v7.9.0/assets/banner.png)
 
-[English](README.md) · [GitHub Release](https://github.com/tahaemree/serpweft/releases/tag/v7.8.0) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
+[English](README.md) · [GitHub Release](https://github.com/tahaemree/serpweft/releases/tag/v7.9.0) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
 
 [60 saniyelik inceleme](https://tahaemree.github.io/serpweft/) · [v7 yayın paketi](RELEASE_GUIDE.md) · [Örnek panel](https://tahaemree.github.io/serpweft/sample.html) · [Editör kurulumu](#editör-kurulumu)
 
@@ -25,14 +25,14 @@ Depoda `python -S scripts/shop_demo.py` komutunu çalıştırın. 100 sayfalık 
 [uv](https://docs.astral.sh/uv/) kuruluysa aşağıdaki komut sürüm paketini indirip yerel yapılandırmayı denetler. Google hesabına bağlanmaz. İlk çalıştırmada profil ve mülk eksikliği beklenir.
 
 ```sh
-uvx --from https://github.com/tahaemree/serpweft/releases/download/v7.8.0/serpweft-7.8.0-py3-none-any.whl serpweft doctor
+uvx --from https://github.com/tahaemree/serpweft/releases/download/v7.9.0/serpweft-7.9.0-py3-none-any.whl serpweft doctor
 ```
 
 [Kurulum ve yetkilendirme](#windows-kurulumu) · [Claude](#claude) · [Codex](#codex) · [Örnek çıktı](examples/site-report.json)
 
 > /tr/ altındaki mobil trafik düşüşünü araştır. Eksik satırları kayıp sayma. Ortak şablonu değiştirmeden önce etkilenen rotaları ve geri alma planını göster. Sonra iki derlemeyi karşılaştır.
 
-![SerpWeft offline example](https://raw.githubusercontent.com/tahaemree/serpweft/v7.8.0/assets/review.png)
+![SerpWeft offline example](https://raw.githubusercontent.com/tahaemree/serpweft/v7.9.0/assets/review.png)
 
 ## Beş adımda SEO çalışması
 
@@ -71,7 +71,7 @@ MCP istemcilerini yeniden başlatın. Eski metin ayrıştırıcılarında yapıl
 3. Git ve [uv](https://docs.astral.sh/uv/getting-started/installation/) kuruluysa PowerShell’de aşağıdaki komutları çalıştır. Örnekteki dosya yolunu değiştir.
 
 ```powershell
-git clone --branch v7.8.0 https://github.com/tahaemree/serpweft.git
+git clone --branch v7.9.0 https://github.com/tahaemree/serpweft.git
 Set-Location serpweft
 uv sync --locked --no-dev --no-editable
 .\.venv\Scripts\serpweft.exe login --profile seo --client "C:\Ozel\client.json"
@@ -158,7 +158,7 @@ HTML kontrolü sayfa açmaz. `include_metadata=true` ile JSON-LD türleri, başl
 
 ### 1.x sürümünden geçiş
 
-Proje klasöründe kaydedilmemiş değişiklik olmadığını kontrol et. `git fetch origin --tags`, `git switch --detach v7.8.0`, ardından `uv sync --locked --no-dev --no-editable --reinstall-package serpweft` çalıştır. Aynı profil ve program yolunu koruyarak MCP istemcisini yeniden başlat.
+Proje klasöründe kaydedilmemiş değişiklik olmadığını kontrol et. `git fetch origin --tags`, `git switch --detach v7.9.0`, ardından `uv sync --locked --no-dev --no-editable --reinstall-package serpweft` çalıştır. Aynı profil ve program yolunu koruyarak MCP istemcisini yeniden başlat.
 
 ## Yetkiler ve sorun giderme
 
@@ -171,16 +171,16 @@ Proje klasöründe kaydedilmemiş değişiklik olmadığını kontrol et. `git f
 
 [Tüm araçlar ve doğrulama komutları](README.md) · [Güvenlik modeli](SECURITY.md)
 
-## 7.8.0 geçişi
+## 7.9.0 geçişi
 
 - Eski sürümden geçerken yeni depoyu ayrı klasöre kurun. İstemcide eski sunucunun komut yolunu değiştirin. Aynı sunucuyu iki kez başlatmayın. Önceki kasa profili, GSC değişkenleri ve `gsc-readonly` ile `gsc-verify` komutları çalışmaya devam eder.
-- Claude Desktop için uv ve yerel kasa profili gerekir. [Sürüm dosyalarından](https://github.com/tahaemree/serpweft/releases/tag/v7.8.0) .mcpb paketini seçin. Docker için indirilen arşivi `docker load -i serpweft-docker.tar.gz` ile yükleyin. Servis hesabını salt okunur bağlayın.
+- Claude Desktop için uv ve yerel kasa profili gerekir. [Sürüm dosyalarından](https://github.com/tahaemree/serpweft/releases/tag/v7.9.0) .mcpb paketini seçin. Docker için indirilen arşivi `docker load -i serpweft-docker.tar.gz` ile yükleyin. Servis hesabını salt okunur bağlayın.
 - `return_limit=20` sıralamadan sonra ajan çıktısını sınırlar. `row_limit` API sorgusunu sınırlar. Güven hesabı eşleşen sorguların **net** kaybını dikkate alır. plan_page_fix için `include_ai=true` 18 Mayıs 2026 sonrasındaki AI gösterim payını karşılaştırır. 10 puanlık fark inceleme gerektirir. `history_days` 7, 14 veya 28 olabilir. `confounded_by` çakışan yayınları gösterir. `pre_trend=true` bir ek dönem sorgular.
 - `GSC_MAX_SESSION_CALLS` bir süreçteki API denemelerini sınırlar. Varsayılan 0 sınırsızdır. `doctor` ile kullanımı kontrol edin.
 - `serpweft-verify` için `--format sarif` veya `--weights weights.json` kullanabilirsiniz. Ağırlıklar göreli HTML dosyalarına atanır. Örneğin `{"index.html":9,"blog/index.html":1}`. `at_risk_share` değişen dosyaların toplam ağırlık içindeki payıdır. Trafik tahmini değildir.
 
 ```sh
-docker run --rm -i --mount type=bind,src=/absolute/private/sa.json,dst=/run/sa.json,readonly -e GSC_CREDENTIALS_PATH=/run/sa.json -e GSC_ALLOWED_SITES=sc-domain:example.com ghcr.io/tahaemree/serpweft:v7.8.0
+docker run --rm -i --mount type=bind,src=/absolute/private/sa.json,dst=/run/sa.json,readonly -e GSC_CREDENTIALS_PATH=/run/sa.json -e GSC_ALLOWED_SITES=sc-domain:example.com ghcr.io/tahaemree/serpweft:v7.9.0
 ```
 
 [seo-fix](skills/seo-fix/SKILL.md) · [indexing-audit](skills/indexing-audit/SKILL.md) · [content-opportunities](skills/content-opportunities/SKILL.md) · [cannibalization-check](skills/cannibalization-check/SKILL.md) · [seo-weekly-report](skills/seo-weekly-report/SKILL.md)
@@ -207,7 +207,7 @@ Karşılıklı hreflang, belge dili, başlık sırası ve metin uzunluklarını 
 
 ## Sürüm notları
 
-[7.8.0 · SerpWeft](RELEASE.md)
+[7.9.0 · SerpWeft](RELEASE.md)
 
 ### Önceki iyileştirmeler
 
@@ -228,7 +228,7 @@ PR işinde iki statik derleme oluşturduktan sonra aşağıdaki adımı Python 3
 [SerpWeft SEO Review](https://github.com/tahaemree/serpweft-action) ayrıca JSON, SARIF, iş özeti ve yalnızca uyarı modu sunar. Depoya gömülü Action da kullanılabilir.
 
 ```yaml
-- uses: tahaemree/serpweft@v7.8.0
+- uses: tahaemree/serpweft@v7.9.0
   with:
     base: https://example.org/
     before: build-main
@@ -374,7 +374,7 @@ Türkçe alternatif bağlantılar, ürün teklifleri ve kaynak yolları doğrula
 ## Editör kurulumu
 
 ```sh
-uv tool install https://github.com/tahaemree/serpweft/releases/download/v7.8.0/serpweft-7.8.0-py3-none-any.whl
+uv tool install https://github.com/tahaemree/serpweft/releases/download/v7.9.0/serpweft-7.9.0-py3-none-any.whl
 serpweft login --client /private/desktop-oauth.json --profile seo
 serpweft setup --client codex --profile seo --site sc-domain:example.org
 ```
@@ -433,46 +433,50 @@ Yayın sonrası HTTP durumu, başlık, robots ve canonical sapmalarını 15 daki
 
 `release` komutu MCP girdisini, HTML panelini, doğrulama adımlarını ve geri alma planını özel bir dizine yazar. `verify-release` dosya bütünlüğünü ve yeniden hesaplanan planı denetler. Yayın kararı insanda kalır.
 
-### 7.8.0
+### 7.9.0
 
 Yayın kapısı artık hedef sayfa ve rota sayısını denetler. Sıfır tıklama ile eksik kayıt ayrı değerlendirilir.
 
-### 7.8.0
+### 7.9.0
 
 Uyumsuz dönemler, kanallar, mülkler ve saat dilimleri sıralamaya katılmaz. Gözlemler ayrı kalır.
 
-### 7.8.0
+### 7.9.0
 
 Canlı izleme HTTP canonical ve dil bağlantılarını HTML ile karşılaştırır. Süre sonu ve gövdedeki etiketler ayrıca denetlenir.
 
-### 7.8.0
+### 7.9.0
 
 Sayfa ve dil parametreleri render karşılaştırmasında korunur. Yalnız herkese açık değerlerde SERPWEFT_QUERY_KEYS=category,color kullanın. Dosya erişilebilirliği sorgusuz rota üzerinden hesaplanır.
 
-### 7.8.0
+### 7.9.0
 
 İzleme her sayfa için ayrı takvim ve iki sınırlı tekrar destekler. Önceki izleme dosyasını arşivleyip yeni durum dosyası oluşturun. Ölçülemeyen sayfalar düzelmiş sayılmaz.
 
-### 7.8.0
+### 7.9.0
 
 Sağlayıcı isteklerinde on dakika geçerli tek kullanımlık onay ve günlük, aylık tahmini harcama sınırları zorunlu oldu. Kurulum PROVIDERS.md içinde.
 
-### 7.8.0
+### 7.9.0
 
 Yedi depodan 125 PR ile çevrimdışı deney yapıldı. Pilot raporu artık güven aralıklarını, 28 günlük takibi ve örnek yeterliliğini ayrı gösterir.
 
-### 7.8.0
+### 7.9.0
 
 Kaynak dosya bazlı değişiklik önizlemesi, doğrulama ve geri alma kapsamı CLI ile MCP çıktısına eklendi. Dosyalara otomatik yazılmaz.
 
-### 7.8.0
+### 7.9.0
 
 Yerel tarayıcıda geç DOM değişimleri, açık Shadow DOM sayıları ve hydration uyarıları ölçülür. Ekran görüntülerini özel bir HTML dosyasında karşılaştırabilirsiniz.
 
-### 7.8.0
+### 7.9.0
 
 Deney kaydından önce serpweft-ops match examples/match.json komutuyla dört haftalık karşılaştırılabilir kontrol sayfaları bulun. Eşleşme nedensellik kanıtı değildir.
 
-### 7.8.0
+### 7.9.0
 
 Altı sağlayıcı için kaynak, pazar ve ölçüm zamanı korunur. Eski yanıtları serpweft-ops normalize DOSYA ile ücretsiz çevrimdışı işleyebilirsiniz.
+
+### 7.9.0
+
+Özel rapora dosya ve satır, önceki ve sonraki değer, izleme durumu ve sağlayıcı maliyetleri eklendi. Windows ekran görüntülerinde yazılımsal çizim kullanılır.

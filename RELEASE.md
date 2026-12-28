@@ -1,3 +1,3 @@
-## Normalize provider observations with provenance
+## Review source changes and monitoring in one private report
 
-Provider results include a versioned observations envelope, explicit scope and optional reported cost. Reprocess saved outputs offline with serpweft-ops normalize FILE. Missing metrics remain unknown. See [providers](PROVIDERS.md).
+The dashboard shows before and after values, source lines, scope, watch status, reserved cents and reported USD. Optional operations rows must match the client, property and revision. Windows screenshot capture uses software rendering.

@@ -25,7 +25,14 @@ def dashboard(data):
     source = data["workspace"]
     plan = workspace(source)
     site = plan["site_url"]
-    for key in ("trend", "keywords", "competition", "visibility", "graph"):
+    for key in (
+        "trend",
+        "keywords",
+        "competition",
+        "visibility",
+        "graph",
+        "operations",
+    ):
         if key in data and (
             data[key]["client"] != plan["client"] or data[key]["site_url"] != site
         ):
@@ -34,6 +41,8 @@ def dashboard(data):
     def rows(key):
         return data.get(key, {}).get("rows", [])
 
+    if "operations" in data and data["operations"].get("commit") != plan["commit"]:
+        raise ValueError("Operations revision mismatch")
     tasks = plan["tasks"]
     trend = rows("trend")
     if any(type(row.get("clicks")) != int or row["clicks"] < 0 for row in trend):
@@ -43,6 +52,10 @@ def dashboard(data):
         f'<div class="col"><b>{r["clicks"]}</b><i style="height:{100 * r["clicks"] / high:.2f}px"></i><small>{text(r["date"])}</small></div>'
         for r in trend[-14:]
     )
+    delta = ""
+    if len(trend) >= 2:
+        diff = trend[-1]["clicks"] - trend[-2]["clicks"]
+        delta = f'<small class="delta">{diff:+,} vs previous observation</small>'
     if not chart:
         chart = "<p>No traffic series supplied.</p>"
     route_rows = []
@@ -82,6 +95,50 @@ def dashboard(data):
         "Pages": table(
             ["Priority", "Page", "Source", "Clicks", "Key events", "Review"], route_rows
         ),
+        "Changes": table(
+            ["Source", "Line", "Finding", "Before", "After", "Level"],
+            [
+                (
+                    r.get("source") or r.get("file"),
+                    r.get("line"),
+                    r["code"],
+                    r.get("before"),
+                    r.get("after"),
+                    r["level"],
+                )
+                for r in source["review"]["regressions"]
+            ],
+        )
+        + "<h3>Proposed edits</h3>"
+        + table(
+            ["Source", "Change", "Risk", "Routes", "Verification"],
+            [
+                (r["source"], r["kind"], r["risk"], r["affected_count"], r["verify"][0])
+                for r in plan["simulation"]
+            ],
+        ),
+        "Operations": table(
+            [
+                "Observed",
+                "Service",
+                "Status",
+                "Requests",
+                "Reserved (¢)",
+                "Reported (USD)",
+            ],
+            [
+                (
+                    r["date"],
+                    r["service"],
+                    r["status"],
+                    r.get("requests"),
+                    r.get("reserved_cents"),
+                    r.get("reported_cost_usd"),
+                )
+                for r in rows("operations")
+            ],
+        )
+        + "<p>Reservations are estimates. A dash indicates missing data.</p>",
         "Evidence": table(
             ["Blocker", "Scope", "Details"],
             [(r["code"], r["scope"], r["detail"]) for r in plan["blockers"]],
@@ -149,7 +206,7 @@ def dashboard(data):
 <div class="overview"><div class="decision"><strong>{len(plan["blockers"])} blockers</strong>
 <p>{text(plan["risk"]).capitalize()} risk</p>
 <div>{text(plan["blockers"][0]["detail"] if plan["blockers"] else "Confirm the evidence before deployment.")}</div></div>
-<div class="plot"><h2>Organic clicks</h2><div class="chart">{chart}</div></div></div>
+<div class="plot"><h2>Organic clicks {delta}</h2><div class="chart">{chart}</div></div></div>
 <nav>{tabs}</nav><div class="filter"><input type="search" placeholder="Filter visible rows" aria-label="Filter visible rows"><output></output></div>
 {panes}
 <footer>Local snapshot · {len(tasks)} of {plan["total_candidates"]} tasks · {min(len(edges), 500)} of {len(edges)} links · No automatic publishing</footer></main>
@@ -179,6 +236,10 @@ button[aria-pressed=true]{border-color:#00745e;color:#00614b}.filter{margin:20px
 .scroll{overflow:auto}table{width:100%;border-collapse:collapse;background:white;font-size:14px;margin-bottom:14px}
 td,th{text-align:left;padding:15px;border-bottom:1px solid #dae2dc;white-space:nowrap}th{background:#e1ebe5}tr:hover{background:#fff8dd}
 td:first-child{font-weight:650}footer{font-size:13px;color:#526763;padding:16px 0}
+.delta{display:inline-block;letter-spacing:0;font:500 13px system-ui;margin-left:8px}
+.chart{background:repeating-linear-gradient(0deg,transparent,transparent 39px,#edf3f0 39px,#edf3f0 40px)}
+.col:last-child i{background:#0d4545}.col:last-child b{color:#0d4545}
+td,.col{font-variant-numeric:tabular-nums}button:focus-visible,input:focus-visible{outline:3px solid #a76100;outline-offset:2px}
 @media(max-width:720px){.overview{grid-template-columns:1fr}.heading button{margin-left:0}main{margin:24px auto}nav button{font-size:14px;padding:9px}.plot,.decision{padding:17px}}
 @media print{nav,.filter,button{display:none}section[hidden],tr[hidden]{display:revert}.scroll{overflow:visible}td,th{white-space:normal;overflow-wrap:anywhere}}
 </style>"""
