@@ -1,0 +1,47 @@
+{
+  "host": "example.org",
+  "exports": [
+    {
+      "provider": "screamingfrog",
+      "authorized": true,
+      "as_of": "2026-04-20",
+      "country": "tr",
+      "device": "mobile",
+      "rows": [
+        {
+          "Address": "https://example.org/coffee/",
+          "Status Code": "200",
+          "Indexability": "Non-Indexable"
+        }
+      ]
+    },
+    {
+      "provider": "semrush",
+      "authorized": true,
+      "as_of": "2026-04-20",
+      "country": "tr",
+      "device": "mobile",
+      "rows": [
+        {
+          "Keyword": "kahve",
+          "Position": "5",
+          "URL": "https://example.org/coffee/"
+        }
+      ]
+    },
+    {
+      "provider": "ahrefs",
+      "authorized": true,
+      "as_of": "2026-04-20",
+      "country": "tr",
+      "device": "mobile",
+      "rows": [
+        {
+          "Keyword": "kahve",
+          "Current position": 7,
+          "Current URL": "https://example.org/coffee/"
+        }
+      ]
+    }
+  ]
+}

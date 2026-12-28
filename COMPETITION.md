@@ -140,3 +140,7 @@ Findings are deterministically sorted by priority (0–100, heuristic) and cappe
 ## Saved provider bridge
 
 Use `reports` in the competition input alongside own_domain. Each entry requires authorized=true, device (verified from the originating report) and response (saved SerpWeft Semrush response). Optional cost_usd records reported cost. Use the same UTC fetch date, provider, device and market. Querying the domain report supports row_limit 1–1000, default 10. Preview and approve each exact plan, including the estimated cost for every row. Unknown keyword volume stays null in findings. Continue using authorized backlink exports for referring-domain gaps. [Semrush field reference](https://developer.semrush.com/api/v3/seo/domain-reports/).
+
+### Crawl and ranking reconciliation
+
+Convert authorized spreadsheet or MCP exports into arrays of rows as shown in `examples/reconcile.json`. Preserve the original column names. Run `serpweft-ops reconcile examples/reconcile.json`. Include a Screaming Frog crawl and one or both ranking providers. Use the same collection day, country, device and exact hostname. Exclude queries and fragments explicitly. Missing rows stay unknown. Disagreement is reported per query without averaging positions. A ranking URL marked non-indexable requires manual inspection. No new account or live API call is required.

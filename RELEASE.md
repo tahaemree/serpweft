@@ -1,3 +1,3 @@
-## Bind repair plans to device evidence and signed manifests
+## Join crawl exports with authorized ranking evidence
 
-Workspace tasks separate generated lines from declared source locations. Require devices for focus and affected pages. Optionally verify a detached Ed25519 signature from trusted CI. See RELEASE_GUIDE.md.
+Run serpweft-ops reconcile examples/reconcile.json. Pair Screaming Frog Internal HTML rows with saved Semrush and Ahrefs exports. Review unmatched URLs, technical conflicts and provider disagreements independently.

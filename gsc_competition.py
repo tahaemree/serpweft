@@ -639,3 +639,59 @@ def import_reports(data):
     if len({(e["as_of"],e["locale"],e["device"],e["provider"]) for e in exports})!=1:
         raise ValueError("Use matching observations")
     return dict(data,exports=exports)
+
+def reconcile(data):
+    """Match authorized snapshots without blending provider estimates."""
+    from gsc_page import normalize_url
+
+    exports = data["exports"]
+    host = data["host"]
+    if (not HOST_RE.fullmatch(host) or not 2 <= len(exports) <= 3
+            or sum(len(e["rows"]) for e in exports) > HARD_MAX_ROWS):
+        raise ValueError("Invalid export set")
+    providers = set()
+    scope = None
+    pages = {}
+    seen = set()
+    for export in exports:
+        provider = export["provider"]
+        key = (date.fromisoformat(export["as_of"]).isoformat(), export["country"], export["device"])
+        if (provider not in ("screamingfrog", "semrush", "ahrefs") or provider in providers
+                or export["authorized"] is not True or not export["rows"]
+                or not re.fullmatch("[a-z]{2}", key[1]) or key[2] not in ("desktop","mobile")
+                or scope and key != scope):
+            raise ValueError("Incompatible snapshots")
+        scope = key
+        providers.add(provider)
+        for row in export["rows"]:
+            crawl = provider == "screamingfrog"
+            raw = row["Address"] if crawl else _pick(row, KW_MAP[provider]["url"])
+            parts = urlsplit(raw)
+            if (parts.netloc != host or parts.scheme not in ("http","https")
+                    or parts.query or parts.fragment or not _safe_url(raw)):
+                raise ValueError("Expected a clean URL on the exact host")
+            url = normalize_url(raw)
+            page = pages.setdefault(url, dict(url=url, crawl=None, rankings={}))
+            if crawl:
+                status = str(row["Status Code"])
+                if page["crawl"] or not re.fullmatch("[1-5][0-9]{2}",status):
+                    raise ValueError("Ambiguous crawl row")
+                page["crawl"] = dict(status=int(status), indexability=_text(row["Indexability"]))
+            else:
+                keyword = _text(_pick(row, KW_MAP[provider]["keyword"])).casefold()
+                rank = str(_pick(row, KW_MAP[provider]["position"]))
+                identity = (url, keyword, provider)
+                if not keyword or not re.fullmatch("[1-9][0-9]{0,4}",rank) or identity in seen:
+                    raise ValueError("Ambiguous rank")
+                seen.add(identity)
+                page["rankings"].setdefault(keyword,{})[provider] = int(rank)
+    if "screamingfrog" not in providers:
+        raise ValueError("Missing crawl")
+    for page in pages.values():
+        crawl = page["crawl"]
+        page["status"] = ("not_crawled" if not crawl else "no_rank_data" if not page["rankings"]
+                          else "review" if crawl["status"] != 200 or crawl["indexability"].lower() != "indexable"
+                          else "matched")
+        page["disagreements"] = sorted(k for k,v in page["rankings"].items() if len(set(v.values())) > 1)
+    return dict(host=host, as_of=scope[0], country=scope[1], device=scope[2],
+                providers=sorted(providers), pages=[pages[u] for u in sorted(pages)], requests=0)
