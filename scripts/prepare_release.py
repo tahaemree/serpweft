@@ -28,7 +28,7 @@ def main():
     docs = [Path("README.md"), Path("README.tr.md")]
     release, history = Path("RELEASE.md"), Path("CHANGELOG.md")
     files = {p: p.read_text(encoding="utf8") for p in
-             [project, lock, *plugins, *docs, Path("server.json"), release, history]}
+             [Path("gsc_release.py"), project, lock, *plugins, *docs, Path("server.json"), release, history]}
     old = tomllib.loads(files[project])["project"]["version"]
     if not re.fullmatch(r"\d+\.\d+\.\d+", old):
         parser.error("Expected a stable project version")
@@ -54,6 +54,8 @@ def main():
     if not args.notes or not (notes := args.notes.read_text(encoding="utf8").strip()):
         parser.error("Supply a nonempty Markdown file with --notes")
     new = bump(old, args.part)
+    module=Path("gsc_release.py")
+    files[module]=files[module].replace(f'PRODUCER = "{old}"', f'PRODUCER = "{new}"')
     for path in (project, lock):
         files[path] = files[path].replace(marker, marker.replace(old, new))
     for path in plugins:

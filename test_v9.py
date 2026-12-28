@@ -41,3 +41,31 @@ class Live(unittest.TestCase):
         ):
             data["previous"] = watch(data, now + timedelta(minutes=15))
             self.assertFalse(watch(data, now + timedelta(days=1))["resolved"])
+
+
+class Bundle(unittest.TestCase):
+    def test_decisions(self):
+        import tempfile, json
+        from pathlib import Path
+        from test_v600 import clean_base
+        from gsc_release import prepare, verify, strict_json
+
+        for decision in ("hold", "reject"):
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "review"
+                prepare(
+                    dict(workspace=dict(clean_base(), publish=dict(decision=decision))),
+                    path,
+                )
+                agent = json.loads((path / "agent.json").read_bytes())
+                self.assertEqual(agent["next_step"], "stop")
+                self.assertEqual(agent["allowed_actions"], ["inspect"])
+                digest = verify(path)["manifest_sha256"]
+                with patch.dict("os.environ", SERPWEFT_MANIFEST_SHA256=digest):
+                    self.assertTrue(verify(path)["pinned"])
+                with patch.dict("os.environ", SERPWEFT_MANIFEST_SHA256="0" * 64):
+                    with self.assertRaises(ValueError):
+                        verify(path)
+        for raw in ('{"a":1,"a":2}', "[NaN]"):
+            with self.assertRaises(ValueError):
+                strict_json(raw)

@@ -389,6 +389,12 @@ def review(data):
     if options.keys() - {"url-style","sitemap","headers","deployment","device","redirects","policy",
                          "parse-cache","weights","sources","max-risk-share","max-affected","profile"}:
         raise ValueError
+    for name in ("before","after","sitemap","headers","deployment","redirects","policy","parse-cache","weights","sources"):
+        value = data.get(name) if name in ("before","after") else options.get(name)
+        if value is not None:
+            path=Path(value)
+            if ".." in path.parts or any(p.is_symlink() for p in (path,*path.parents)):
+                raise ValueError("Use direct paths without parent traversal or symlinks")
     options.setdefault("profile","balanced")
     options.update({k:data[k] for k in ("base","before","after")})
     with TemporaryDirectory() as tmp:
@@ -668,11 +674,11 @@ def main():
         parser.error("Supply --output only for dashboard and release")
     try:
         if args.operation in ("release", "verify-release"):
-            from gsc_release import prepare, verify
+            from gsc_release import prepare, verify, strict_json
 
             if args.operation == "release":
                 report = prepare(
-                    json.loads(args.input.read_text(encoding="utf-8-sig")), args.output
+                    strict_json(args.input.read_text(encoding="utf-8-sig")), args.output
                 )
             else:
                 report = verify(args.input)
