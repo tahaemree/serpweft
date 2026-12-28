@@ -1,3 +1,9 @@
+# SerpWeft 9.3.0
+
+## Bind repair plans to device evidence and signed manifests
+
+Workspace tasks separate generated lines from declared source locations. Require devices for focus and affected pages. Optionally verify a detached Ed25519 signature from trusted CI. See RELEASE_GUIDE.md.
+
 # SerpWeft 9.2.0
 
 ## Resume large local SEO inventories in bounded batches

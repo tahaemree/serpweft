@@ -60,3 +60,9 @@ Use `serpweft-ops network` for link depth and content opportunities, `provider` 
 A rejected or held plan carries `next_step=stop` and permits inspection only. Never treat a generated action list as permission to edit. Verify with the same release. Supply the manifest SHA-256 from a trusted CI channel via `SERPWEFT_MANIFEST_SHA256`. Check the returned `pinned` flag. Without an independent pin verification measures internal consistency only. Use private host storage and restrict folder access with the operating system. Build inputs must be trusted direct paths without parent traversal or symbolic links.
 
 On macOS the system aliases for /private/var and /private/tmp are accepted. Use direct paths inside the build.
+
+### Repair evidence
+
+In workspace JSON, map source paths to verified 1-based lines in `source_lines`. Missing locations remain null. Never apply generated `build_lines` to source code. Check action, error codes, siblings, clicks and rollback steps together. To gate a release, include `"devices"` in `required_evidence` and pass the output of `serpweft-ops devices` as `devices` for the same commit and focus host. Missing captures and differences in rendered SEO fields require review.
+
+For detached CI signatures use a protected Ed25519 signing service to sign the exact bytes of `manifest.json` after review. Keep private keys out of the checkout and PR jobs. Configure `SERPWEFT_VERIFY_KEY` with the independently pinned 32-byte public key in hex and `SERPWEFT_SIGNATURE` with the 64-byte signature in hex. Require `signed=true` and check the expected commit. Signature verification proves key possession, not edit approval. No signing credentials are provisioned by this tool.
