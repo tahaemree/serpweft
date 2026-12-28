@@ -1,3 +1,3 @@
-## Detect weak anchors and incomplete JavaScript renders
+## Flag topic drift without blocking deliberate rewrites
 
-Inspect generic link text, JavaScript-only navigation, empty app roots, blocked scripts and styles, rendered noindex and canonical destination status. These signals warrant review in context.
+The offline comparison adds non-blocking content_advice for lexical drift, intent changes, heading and title divergence, lost copy and competing titles. The evidence is heuristic. No text is sent to an external model.
