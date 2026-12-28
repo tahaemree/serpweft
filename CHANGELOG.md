@@ -1,3 +1,9 @@
+# SerpWeft 10.8.0
+
+## Distinguish bulk rollouts from repeated evidence
+
+Inspect the Lessons tab for deployment windows, positive windows and distinct commits. Source recommendations now require repeated evidence and retain the decline veto.
+
 # SerpWeft 10.7.0
 
 ## Track scheduled AI citation panels

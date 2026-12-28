@@ -100,3 +100,7 @@ See [seo-fix](skills/seo-fix/SKILL.md). `repair-check` evaluates supplied report
 ### Term coverage
 
 The advisory matcher tests common Turkish possessive, case and plural combinations against the declared query vocabulary. Short English, Spanish and French plurals also use that vocabulary. Explicit aliases take precedence. Preserve product and brand tokens with `protected`. Review the missing terms and `term_coverage` together. The ratio reflects unique matching query terms, not search relevance or a semantic probability. Ambiguous roots and irregular inflections require editorial review.
+
+## Source evidence
+
+Each mapped source and change kind uses only this property's records. Inspect exclusion_reasons for rollbacks, overlaps and uncertain observations. Connected deployments within twice the analysis window count as one window. A controlled retest suggestion requires three distinct commits, three separate windows and a positive median click change in a majority of windows. Any eligible negative observation takes precedence. These are descriptive guardrails. Do not assume causation or deploy automatically.
