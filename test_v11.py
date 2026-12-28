@@ -191,3 +191,16 @@ class Memory(unittest.TestCase):
         self.assertEqual(learn()["exclusion_reasons"]["uncertain"],1)
         rows[0]["outcome"].update(status="down",click_delta=-5)
         self.assertEqual(learn()["recommendation"],"review_declines")
+
+class Starter(unittest.TestCase):
+    def test_private_example(self):
+        import subprocess, sys
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"starter"
+            cmd=[sys.executable,"-m","gsc_server","init",str(path)]
+            report=json.loads(subprocess.check_output(cmd))
+            self.assertEqual(report["requests"],0)
+            self.assertIn("Fictional example",(path/"index.html").read_text(encoding="utf8"))
+            (path/"index.html").write_text("keep")
+            self.assertEqual(subprocess.run(cmd,capture_output=True).returncode,2)
+            self.assertEqual((path/"index.html").read_text(),"keep")

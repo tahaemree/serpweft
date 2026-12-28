@@ -1,3 +1,3 @@
-## Distinguish bulk rollouts from repeated evidence
+## Start an offline review in one command
 
-Inspect the Lessons tab for deployment windows, positive windows and distinct commits. Source recommendations now require repeated evidence and retain the decline veto.
+Run `serpweft init` in a private parent folder. Open `serpweft-demo/index.html`, try `serpweft audit serpweft-demo/workspace.json` or `serpweft dashboard serpweft-demo/dashboard.json --output review.html`. `connect` prints setup for your client. Bare `serpweft` continues serving MCP over stdio.
