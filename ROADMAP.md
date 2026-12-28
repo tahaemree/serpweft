@@ -1,6 +1,6 @@
 # SerpWeft roadmap
 
-[Version 11](V11.md) combines code review, device observations, signed evidence, content coverage, crawl snapshots and measured outcomes. [Field validation](PILOT.md) still needs consented production data, independent labels and 28-day follow-up. The [interactive example](https://tahaemree.github.io/serpweft/) uses fictional data.
+[Version 12](V12.md) combines code review, device observations, signed evidence, content coverage, crawl snapshots and measured outcomes. [Field validation](PILOT.md) still needs consented production data, independent labels and 28-day follow-up. The [interactive example](https://tahaemree.github.io/serpweft/) uses fictional data.
 
 The [release workflow](WORKFLOW.md) connects build evidence to a deployment digest and saved measurements. Next, validate accuracy and adoption on consented sites. Track false blocks per rule, time to first verified repair and the proportion of deployments measured at day 28.
 

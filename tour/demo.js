@@ -8,7 +8,7 @@ function render() {
   put("title", t("Catch SEO bugs before you merge.", "SEO hatalarını yayından önce yakala."))
   put("intro", t("Trace a traffic risk to the source file, check the fix on a fresh build and follow the result for 28 days. Works with Codex and Claude Code.", "Trafiği etkileyebilecek hatayı kaynak dosyada bul, düzeltmeyi yeni derlemede doğrula ve sonucu 28 gün izle. Codex ve Claude Code ile çalışır."))
   put("start", t("Get started →", "Kuruluma geç →"))
-  el("start").href = "https://github.com/tahaemree/serpweft/blob/v11.0.0/README" + t("", ".tr") + ".md"
+  el("start").href = "https://github.com/tahaemree/serpweft/blob/v12.0.0/README" + t("", ".tr") + ".md"
   put("guide", t("Release guide", "Yayın kılavuzu"))
   put("panel", t("Open sample dashboard","Örnek paneli aç"))
   put("security", t("Security", "Güvenlik"))
@@ -19,7 +19,7 @@ function render() {
     [t("Review blocked", "Yayın engellendi"), "products/1.html", '+ <meta name="robots" content="noindex">', t("Three blockers across the build. One product asks search engines to drop it from the index. Two more checks flag a broken link and an orphan page.", "Üç engel var. Bir ürün arama dizininden çıkmayı istiyor. Ayrıca kırık bir bağlantı ve bağlantı almayan bir sayfa bulundu.")],
     [t("How much is at risk?", "Trafiğin ne kadarı riskte?"), t("Clicks on pages with errors", "Hatalı sayfalardaki tıklamalar"), "██████████░░░░░░░░░░  50%"+String.fromCharCode(10)+"████████░░░░░░░░░░░░  40%", t("500 clicks represent half of the 1,000 matched clicks and 40% of all 1,250 returned clicks. These are past visits, not a forecast.", "500 tıklama, eşleşen 1.000 tıklamanın yarısı ve dönen 1.250 tıklamanın %40’ı. Bu oranlar geçmiş trafiği gösterir.")],
     [t("Fix the source", "Kaynağı düzelt"), "src/products/item-1.html", '- <meta name="robots" content="noindex">', t("Confirm the product should be indexed. Remove the directive, repair navigation and shorten the long title. Rebuild and compare against the same baseline.", "Ürünün dizine girmesi gerektiğini doğrula. Direktifi kaldır, bağlantıları onar ve uzun başlığı kısalt. Tekrar derle ve aynı referansla karşılaştır.")],
-    [t("Ready for review", "İncelemeye hazır"), "serpweft-verify", t("✓ 0 blockers   ✓ 0 affected pages", "✓ 0 engel   ✓ 0 etkilenen sayfa"), t("The repaired fixture passes. After human review and deployment, record the date and commit. Compare settled traffic on days 7, 14 and 28.", "Düzeltilen örnek testi geçti. İnsan onayı ve yayın sonrasında tarihi ve commit’i kaydet. 7, 14 ve 28. günlerde kesinleşmiş trafiği karşılaştır.")]
+    [t("Ready for review", "İncelemeye hazır"), "serpweft handoff", t("✓ 0 blockers   ✓ 0 affected pages", "✓ 0 engel   ✓ 0 etkilenen sayfa"), t("The repaired fixture passes. After human review and deployment, record the date and commit. Compare settled traffic on days 7, 14 and 28.", "Düzeltilen örnek testi geçti. İnsan onayı ve yayın sonrasında tarihi ve commit’i kaydet. 7, 14 ve 28. günlerde kesinleşmiş trafiği karşılaştır.")]
   ]
   put("step", "0"+(index+1)+" / 04")
   ;["head","path","diff","detail"].forEach((id,i) => put(id,scenes[index][i]))

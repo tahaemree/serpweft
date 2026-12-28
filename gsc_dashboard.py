@@ -283,6 +283,14 @@ def dashboard(data):
               t["sibling_count"],"missing" if not t["devices"] or not t["devices"]["complete"]
               else "compare" if t["devices"]["fields"] else "observed"," · ".join(t["checks"])) for t in tasks])
         + "<h3>Evidence gaps</h3>" + table(["Review"],[(g,) for g in plan["evidence_gaps"]]))
+    sections["Evidence"] = (
+        "<h3>What needs verification?</h3>"
+        + table(["Evidence", "Status"], [(k, "present" if v else "missing")
+            for k, v in plan["evidence_status"].items()])
+        + "<h3>Review blockers</h3>" + table(["Code", "Reason"],
+            [(b["code"], b["detail"]) for b in plan["blockers"]])
+        + "<h3>Rollback</h3>" + table(["Steps"], [(s,) for s in plan["rollback"]["steps"]])
+    )
     tabs = "".join(
         f'<button aria-pressed="{str(i == 0).lower()}">{name}</button>'
         for i, name in enumerate(sections)

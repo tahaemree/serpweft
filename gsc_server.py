@@ -741,7 +741,7 @@ async def get_capabilities() -> str:
                 "track_seo_experiment",
             ],
             "prompt": "seo_fix",
-            "repair_workflow": ["preview_seo_change", "host_editor", "scripts/pr_check.py", "serpweft repair-check", "human_review"],
+            "repair_workflow": ["preview_seo_change", "host_editor", "scripts/pr_check.py", "serpweft handoff", "human_review"],
             "data_state": DATA_STATE,
             "credential_source": _credential_mode(),
             "experiments_configured": bool(os.getenv("GSC_EXPERIMENTS_DIR")),
@@ -3151,6 +3151,12 @@ async def doctor(live: bool = False) -> dict[str, Any]:
         "google": "unchecked",
         "issues": issues,
         "verifier": bool(_verifier()),
+        "repair_environment": {
+            "git": bool(shutil.which("git")),
+            "experiments_directory": os.path.isdir(os.getenv("GSC_EXPERIMENTS_DIR","")),
+            "client": bool(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", os.getenv("SERPWEFT_CLIENT",""))),
+            "revision": bool(re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", os.getenv("SERPWEFT_COMMIT",""))),
+        },
         "session_usage": dict(_usage),
         "inspection_session_remaining": max(0, _inspection_budget - _usage["inspections"]) if _inspection_budget else None,
         "persistent_cache_enabled": bool(_cache_path),
@@ -3950,6 +3956,10 @@ def main():
     login.add_argument("--profile", required=True)
     logout = cmds.add_parser("logout", help="Forget a local login")
     logout.add_argument("--profile", required=True)
+    hand = cmds.add_parser("handoff", help="Verify repair scope from Git and prepare a private candidate bundle")
+    hand.add_argument("input", type=Path)
+    hand.add_argument("--allow-source", action="append", required=True)
+    hand.add_argument("--output", type=Path, required=True)
     starter = cmds.add_parser("init", help="Create a new offline example and dashboard")
     starter.add_argument("directory", type=Path, nargs="?", default=Path("serpweft-demo"))
     for operation in ("dashboard", "review", "repair-check", "audit"):
@@ -4050,6 +4060,16 @@ def main():
                 "Check GSC_EXPERIMENTS_DIR, ID, deployment date and public URL without query parameters."
             )
         print("Deployment recorded locally.")
+        return
+    if args.command == "handoff":
+        from gsc_release import handoff, strict_json
+        try:
+            result = handoff(strict_json(args.input.read_bytes()), args.allow_source, args.output)
+        except (ValueError, KeyError, TypeError, AttributeError, OSError, RecursionError, OverflowError):
+            parser.error("Check input, allowed sources, local Git ancestry, HEAD and output directory")
+        print(json.dumps(result, allow_nan=False))
+        if result["blocking"]:
+            raise SystemExit(1)
         return
     if args.command in ("review", "dashboard", "repair-check", "audit"):
         from gsc_ops import main as run_ops

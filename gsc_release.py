@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "11.6.0"
+PRODUCER = "12.0.0"
 
 
 def strict_json(raw):
@@ -230,3 +230,51 @@ def verify(folder):
         decision=manifest["decision"],
         auto_publish=False,
     )
+
+def handoff(data, allowed, destination):
+    """Recompute repair scope from the checked-out repository, without running a build."""
+    import subprocess
+    from gsc_workspace import COMMIT_RE, _check_path, repair_check
+
+    before, after = data["before"], dict(data["after"])
+    revisions = [data["baseline"], before["commit"], after["commit"]]
+    if not all(COMMIT_RE.fullmatch(sha) for sha in revisions) or len(set(revisions)) != 3:
+        raise ValueError("Expected three distinct full Git revisions")
+    for name in allowed:
+        _check_path(name)
+    if destination.exists() or destination.is_symlink():
+        raise ValueError("Use a new output directory")
+
+    def git(*args):
+        try:
+            return subprocess.check_output(["git", "--no-replace-objects", *args], stderr=subprocess.DEVNULL,
+                                           timeout=60).decode("utf8")
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+            raise ValueError("Unable to verify the local Git history") from exc
+
+    if git("rev-parse", "HEAD").strip() != revisions[2]:
+        raise ValueError("Check out the reviewed candidate")
+    for start, end in zip(revisions, revisions[1:]):
+        git("merge-base", "--is-ancestor", start, end)
+    names = git("diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", *revisions[1:], "--")
+    after["changed_files"] = sorted(k for k in names.split(chr(0)) if k)
+    after["required_evidence"] = sorted(set(after.get("required_evidence", [])) | {"devices","routes"})
+    result = repair_check(dict(data, after=after, authorized_sources=allowed))
+    result["changed_files"] = after["changed_files"]
+    result["before_commit"] = revisions[1]
+    result["producer"] = PRODUCER
+    result["baseline_review_sha256"] = workspace(before)["review"]["review_sha256"]
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
+        root = Path(temp)/"handoff"
+        root.mkdir(mode=0o700)
+        manifest = prepare(dict(workspace=after), root/"candidate")
+        result["candidate_manifest_sha256"] = hashlib.sha256((root/"candidate/manifest.json").read_bytes()).hexdigest()
+        if manifest["blocking"] or manifest["decision"] in ("hold","rejected"):
+            result["next_step"] = "stop"
+            result["blocking"] = max(1,result["blocking"])
+        (root/"repair.json").write_text(json.dumps(result, indent=2, allow_nan=False),encoding="utf8")
+        if destination.exists() or destination.is_symlink():
+            raise ValueError("Output exists")
+        root.rename(destination)
+    return result

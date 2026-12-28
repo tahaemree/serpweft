@@ -751,6 +751,7 @@ COMMANDS = {
 
 
 def main(argv=None):
+    import sqlite3
     parser = argparse.ArgumentParser()
     parser.add_argument("operation", choices=[*COMMANDS, "release", "verify-release", "doctor"])
     parser.add_argument("input", type=Path, nargs="?")
@@ -816,6 +817,7 @@ def main(argv=None):
         OverflowError,
         IndexError,
         RecursionError,
+        sqlite3.Error,
     ):
         parser.error("Check private input format and required fields.")
     if args.operation == "pulse" and (report["deferred_until"] or report["blocked"]):
