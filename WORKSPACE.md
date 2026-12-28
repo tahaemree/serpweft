@@ -80,3 +80,7 @@ Supply changed_files, change_types and same-client experiment records with the o
 ## Portfolio view
 
 Wrap up to 100 workspace inputs as `{"projects":[{"workspace":...}]}`. A client and property pair may appear once. Use the dashboard command to generate a sortable, filterable HTML file. Expand a project to inspect tasks and blockers. Filtering does not remove hidden data from the file. Share only separate, reviewed single-project reports outside the portfolio team.
+
+### Large public pages
+
+Run `serpweft-ops page-summary page.json` with `{"page_url":"https://example.org/","path":"build/index.html"}`. Use trusted direct paths relative to your working directory. The local reader accepts UTF-8 up to 8 MB. Pass `html` as `page-summary:SHA256:JSON` to `audit_page_html` using the trusted `summary_sha256` and compact JSON of `summary`, the same URL and a permitted property. Keep the expected digest in trusted CI output. Passing both values from the same source checks consistency only. No raw HTML, metadata values or file paths cross MCP. Repeated codes are counted.

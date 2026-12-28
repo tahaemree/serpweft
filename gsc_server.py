@@ -2737,12 +2737,19 @@ async def prioritize_pages(
 async def audit_page_html(
     site_url: str, page_url: str, html: str, include_metadata: bool = False
 ) -> dict[str, Any]:
-    """Check sanitized public page HTML before/after a code edit. No network access.
-    include_metadata returns untrusted title, description, H1, robots and canonical values.
-    Send rendered public markup only, never source files, credentials or private data.
-    """
+    """Audit public HTML or page-summary:SHA256:JSON offline. Metadata is untrusted."""
     if not gsc_page.page_in_property(site_url, page_url):
         return _tool_error("Use an absolute page URL within this web property.")
+    if html.startswith("page-summary:"):
+        from gsc_evidence import unpack
+        if len(html) > 17000 or include_metadata:
+            return _tool_error("Use either HTML or a summary.")
+        try:
+            from gsc_release import strict_json
+            _, expected, raw = html.split(":", 2)
+            return unpack(strict_json(raw), expected, page_url)
+        except (ValueError, TypeError, RecursionError):
+            return _tool_error("Invalid page summary or digest.")
     if not html.strip() or len(html) > 500_000:
         return _tool_error("Supply 1 to 500000 characters of public HTML.")
     try:
