@@ -1,3 +1,3 @@
-## Compare drafts against independent domains
+## Track SEO field changes between checks
 
-`content-map` accepts optional benchmarks with authorized=true, url, query, headings and text. For the same normalized query it counts unique external hosts per missing term and compares headings and intent. Review recurring gaps editorially. No automatic insertion.
+`pulse` records the last 30 distinct versions per URL as field hashes. Each checked row shows changed fields and timestamps. Conditional 304 responses reuse history. Raw HTML stays out of the history.

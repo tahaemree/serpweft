@@ -129,3 +129,21 @@ class Content(unittest.TestCase):
         data["benchmarks"][0]["authorized"] = False
         with self.assertRaises(ValueError):
             content_map(data)
+
+class History(unittest.TestCase):
+    def test_history(self):
+        from gsc_live import pulse
+        h = Message()
+        h["Content-Type"] = "text/html"
+        bodies = iter(["one","two","two"])
+        def get(url,headers):
+            if url.endswith("robots.txt"):
+                return 404,h,""
+            return 200,h,"<title>"+next(bodies)+"</title>"
+        data = dict(authorized=True, host="example.org",interval_seconds=60,
+                    pages=[dict(url="https://example.org/",indexable=True,canonical=None)])
+        with tempfile.TemporaryDirectory() as tmp, patch("time.sleep"), patch("gsc_live.request",get), patch.dict(
+                os.environ,SERPWEFT_PULSE_DB=str(Path(tmp).resolve()/"jobs.db"),SERPWEFT_WATCH_HOSTS="example.org"):
+            rows = [pulse(data,now=t)["checked"][0] for t in (100,160,220)]
+            self.assertEqual([r["changed"] for r in rows],[[],["title"],[]])
+            self.assertEqual(rows[-1]["revisions"],[160,100])

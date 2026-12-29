@@ -112,7 +112,7 @@ def _http_evidence(report, headers):
     return codes, canonical
 
 
-def observe(row, *, fetch=None):
+def observe(row, *, fetch=None, snapshot=None):
     fetch = fetch or request
     try:
         current = row["url"]
@@ -172,6 +172,10 @@ def observe(row, *, fetch=None):
         expected = row["canonical"]
         if actual != (normalize_url(expected) if expected else None):
             issues.append("canonical")
+        if snapshot is not None:
+            snapshot.update(title=titles, canonical=actual, noindex="noindex" in codes,
+                            hreflang=report["metadata"]["alternates"],
+                            schema=sorted(report["metadata"]["schema_types"]))
         if "title" in row and report["metadata"]["titles"] != [row["title"]]:
             issues.append("title")
         if len(visited) > 1 and current != row.get("expected_final"):
@@ -1251,6 +1255,7 @@ def _pulse_tick(data, *, now=None):
         db.execute("CREATE TABLE IF NOT EXISTS pauses(host TEXT PRIMARY KEY, until INTEGER)")
         db.execute("CREATE TABLE IF NOT EXISTS events(ts INTEGER, url TEXT, event TEXT, issue TEXT)")
         db.execute("CREATE INDEX IF NOT EXISTS recent_events ON events(ts)")
+        db.execute("CREATE TABLE IF NOT EXISTS revisions(url TEXT, ts INTEGER, fields TEXT, PRIMARY KEY(url, ts))")
         db.execute("CREATE TABLE IF NOT EXISTS deliveries(host TEXT PRIMARY KEY, cursor INTEGER)")
         paused = db.execute("SELECT until FROM pauses WHERE host=?", (host,)).fetchone()
         due = []
@@ -1310,7 +1315,8 @@ def _pulse_tick(data, *, now=None):
                 pause(headers)
                 break
             else:
-                current = set(observe(row,fetch=lambda _: (status,headers,body)))
+                snapshot = {"status":status}
+                current = set(observe(row,fetch=lambda _: (status,headers,body),snapshot=snapshot))
                 if "unobserved" in current or (status==200 and headers.get_content_type()!="text/html"):
                     retry(url, saved, "unsupported_content" if status == 200 else "unobserved", headers)
                     continue
@@ -1322,7 +1328,23 @@ def _pulse_tick(data, *, now=None):
                     report["new_alerts"] += int(event=="opened")
             db.execute("INSERT OR REPLACE INTO jobs VALUES(?,?,?,?,?)",
                        (url,jobs[url],timestamp+interval,tag,json.dumps(sorted(current))))
-            report["checked"].append(dict(url=url,status=status,issues=sorted(current)))
+            history = db.execute("SELECT ts, fields FROM revisions WHERE url=? ORDER BY ts DESC LIMIT 30",
+                                 (url,)).fetchall()
+            changed = []
+            if status != 304:
+                fields = {k:hashlib.sha256(json.dumps(v,sort_keys=True).encode()).hexdigest()
+                          for k,v in snapshot.items()}
+                old_fields = json.loads(history[0][1]) if history else {}
+                if history:
+                    changed = sorted(k for k in fields.keys() | old_fields.keys()
+                                     if fields.get(k)!=old_fields.get(k))
+                if changed or not history:
+                    db.execute("INSERT OR REPLACE INTO revisions VALUES(?,?,?)",(url,timestamp,json.dumps(fields)))
+                    db.execute("DELETE FROM revisions WHERE url=? AND ts NOT IN "
+                               "(SELECT ts FROM revisions WHERE url=? ORDER BY ts DESC LIMIT 30)",(url,url))
+                    history.insert(0,(timestamp,json.dumps(fields)))
+            report["checked"].append(dict(url=url,status=status,issues=sorted(current),changed=changed,
+                                          revisions=[t for t,_ in history[:30]]))
             report["pending"] -= 1
     return report
 
