@@ -54,3 +54,20 @@ class PulseTest(unittest.TestCase):
             self.assertEqual(first["retries"][0]["due"], 1000)
             self.assertEqual(first["checked"][0]["url"], "https://example.org/z")
             self.assertEqual(second["requests"], 0)
+
+class Quality(unittest.TestCase):
+    def test_scope(self):
+        from gsc_competition import provider_matrix
+        p = example("provider-matrix")
+        p["responses"][1]["target"] = "https://example.org/"
+        self.assertEqual(len(provider_matrix(p)["series"]), 1)
+        p["responses"][0]["as_of"] = "n/a"
+        self.assertEqual(provider_matrix(p)["blocking"], 1)
+
+    def test_uncertainty(self):
+        from gsc_study import business_outcomes
+        d = example("outcomes")
+        self.assertEqual(business_outcomes(d)["metrics"]["key_events"]["status"], "zero_variance_warning")
+        for field, value in (("crm", None), ("gsc", dict(data_state="all", overlap=True))):
+            with self.assertRaises(ValueError):
+                business_outcomes(dict(d, **{field: value}))

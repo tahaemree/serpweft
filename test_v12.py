@@ -222,7 +222,7 @@ class Business(unittest.TestCase):
         d = example("outcomes")
         for key, metric in (("crm","qualified_leads"),("gsc","clicks")):
             d[key] = {k:d[k] for k in ("site_url","windows","study_digest","commit","device","locale","channel")}
-            d[key].update(authorized=True,complete=True,search_type="web",
+            d[key].update(authorized=True,complete=True,search_type="web",data_state="final",overlap=False,
                 pages={url:{p:{metric:1} for p in ("pre1","pre2","post")} for url in d["pages"]})
         results = business_outcomes(d)["metrics"]
         self.assertEqual(results["clicks"]["mean_difference"],0)
