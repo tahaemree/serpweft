@@ -28,3 +28,29 @@ class ReleaseTests(unittest.TestCase):
             rows.append(proof["pages"][0])
             with self.assertRaises(ValueError):
                 repair_check(d)
+
+def pulse_fixture(temp):
+    from email.message import Message
+    from unittest.mock import patch
+    from gsc_live import pulse
+    import os
+    calls=[]
+    def http(url,headers):
+     calls.append(url)
+     h=Message()
+     h["Content-Type"]="application/pdf" if url.endswith("pdf") else "text/html"
+     return (404,h,'') if url.endswith("robots.txt") else (200,h,'<title>Test</title>')
+    with patch.dict(os.environ,SERPWEFT_PULSE_DB=str((Path(temp)/'p.db').resolve()),SERPWEFT_WATCH_HOSTS="example.org"),patch("time.sleep"),patch("gsc_live.request",http):
+     p=dict(authorized=True,host="example.org",pages=[dict(url="https://example.org/"+s,indexable=True,canonical=None) for s in ("a.pdf","z")])
+
+     return pulse(p, now=100), pulse(p, now=101)
+
+
+class PulseTest(unittest.TestCase):
+    def test_isolation(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp:
+            first, second = pulse_fixture(temp)
+            self.assertEqual(first["retries"][0]["due"], 1000)
+            self.assertEqual(first["checked"][0]["url"], "https://example.org/z")
+            self.assertEqual(second["requests"], 0)

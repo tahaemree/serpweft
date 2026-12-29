@@ -1,3 +1,3 @@
-## Verify every shared route beyond the task preview
+## Isolate monitoring retries
 
-Repair checks use all mapped pages, even with max_pages=1. Supply devices.pages or devices.batches with matching commit and unique paths. Missing siblings stop review.
+Pulse stores URL retries separately for transport failures, unexpected 304 and unsupported content. Prior incidents and ETags survive. Host policy, rate limits and 5xx still pause the host.
