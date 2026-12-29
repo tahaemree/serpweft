@@ -219,3 +219,16 @@ class Rehearsal(unittest.TestCase):
             with self.assertRaises(ValueError):
                 rehearse(root,plan,raw,["other"],sha256(raw).hexdigest(),hook)
             self.assertEqual(src.read_bytes(),b"old")
+
+class Outcomes(unittest.TestCase):
+    def test_windows(self):
+        from gsc_study import follow_up
+        p = example("follow-up")
+        report = follow_up(p)
+        self.assertEqual([r["status"] for r in report["timeline"]],["missing","measured","pending"])
+        self.assertFalse(report["causal"])
+        self.assertIsNone(report["timeline"][1]["outcome"]["scenario"])
+        with self.assertRaises(ValueError):
+            follow_up(dict(p,as_of="2026-01-03"))
+        with self.assertRaises(ValueError):
+            follow_up(dict(p,observations=p["observations"]*2))

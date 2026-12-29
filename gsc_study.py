@@ -1354,3 +1354,41 @@ def business_outcomes(data):
             unit="cluster" if clusters is not None else "pair",missing=len(study["pairs"])-n,
             mean_difference=statistics.mean(deltas) if n else None,bootstrap95=ci,placebo95=pre)
     return dict(study_id=study["id"],currency=data["currency"],metrics=metrics,causal=False,secondary=True)
+
+def follow_up(data):
+    """Track pre-registered windows without picking the most flattering horizon."""
+    as_of = _parse_iso_date(data["as_of"], "as_of")
+    observations = data["observations"]
+    if not isinstance(observations,list) or not 1 <= len(observations) <= len(HORIZONS):
+        raise ValueError("Supply one registered outcome per measured horizon")
+    first = verify_study(observations[0]["study"])
+    currency = observations[0]["currency"]
+    cost = data.get("cost_minor")
+    if cost is not None and (type(cost) is not int or not 1 <= cost <= 10**15
+                             or data["currency"] != currency):
+        raise ValueError("Specify a positive cost in the study currency")
+    reports = {}
+    for item in observations:
+        study = verify_study(item["study"])
+        horizon = study["horizon_days"]
+        if (horizon in reports or item["currency"] != currency or any(study.get(k)!=first.get(k)
+                for k in ("site_url","device","locale","commit","deployed_on","pairs","clusters",
+                          "template","search_type","primary_metric"))):
+            raise ValueError("Use unique windows with the same registered cohort")
+        if study["registered_on"] > study["deployed_on"] or item["windows"]["post"][1] > as_of.isoformat():
+            raise ValueError("Unregistered or immature observation")
+        report = business_outcomes(item)
+        revenue = report["metrics"]["revenue_minor"]
+        scenario = None
+        if cost and revenue["unit"]=="pair" and revenue["status"] in ("review_increase","review_decrease"):
+            n = revenue["pairs"]
+            scenario = dict(cost_minor=cost, net_revenue_range_minor=[
+                round(v*n-cost) for v in revenue["family95"]], profit_estimate=False)
+        reports[horizon] = dict(report, scenario=scenario)
+    timeline = []
+    for days in HORIZONS:
+        due = window_dates(first["deployed_on"],days)["post"][1]
+        status = "measured" if days in reports else "pending" if due>as_of.isoformat() else "missing"
+        timeline.append(dict(days=days, due=due, status=status, outcome=reports.get(days)))
+    return dict(commit=first["commit"], timeline=timeline, causal=False, exploratory=True,
+                missing=sum(row["status"]=="missing" for row in timeline))
