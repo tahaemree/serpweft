@@ -67,3 +67,11 @@ class Chunks(unittest.TestCase):
             (folder/"extra.json").write_bytes((folder/"0.json").read_bytes())
             with self.assertRaises(ValueError):
                 render_inbox(data,folder)
+
+class Timing(unittest.TestCase):
+    def test_premature(self):
+        from unittest.mock import MagicMock
+        from gsc_capture import _settle
+        page = MagicMock(url="site")
+        page.evaluate_handle.return_value.evaluate.return_value = [0,"true"]
+        self.assertEqual(_settle(page,3750,float("inf"),"site",True)[0],8000)
