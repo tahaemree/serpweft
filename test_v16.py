@@ -100,3 +100,19 @@ class Batch(unittest.TestCase):
                 provider_batch(dict(items=jobs,budget_cents=5,execute=True))
             self.assertEqual(provider_batch(dict(items=jobs,budget_cents=6))["estimated_cents"],6)
             http.assert_not_called()
+
+class Sample(unittest.TestCase):
+    def test_citations(self):
+        from gsc_live import geo_sample
+        p = example("geo-sample")
+        self.assertEqual(geo_sample(p)["requests"],0)
+        part = dict(type="output_text",text="Example response",
+                    annotations=[dict(type="url_citation",url="https://example.org/")])
+        raw = dict(status="completed",output=[dict(type="web_search_call",status="completed"),
+                    dict(type="message",content=[part])])
+        with patch.dict(os.environ,SERPWEFT_OPENAI_KEY="dummy-test"), patch("gsc_live._reserve",return_value={}), patch(
+                "gsc_live.request",return_value=(200,None,json.dumps(raw))):
+            row = geo_sample(dict(p,execute=True))["observations"][0]
+            self.assertEqual(row["mentions"],["example"])
+            self.assertNotIn("answer",row)
+            self.assertEqual(row["citations"],["https://example.org/"])

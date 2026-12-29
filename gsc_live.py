@@ -1339,3 +1339,45 @@ def edge_csv(report):
                 raise ValueError("Unexpected crawl edge")
             writer.writerow((source, target))
     return stream.getvalue()
+
+def geo_sample(data):
+    from gsc_visibility import geo_track, geo_import
+    day = datetime.now(timezone.utc).date().isoformat()
+    prompt = data["prompt"]
+    cost, limit = data["estimated_cents"], data["budget_cents"]
+    if (not isinstance(prompt,str) or not prompt.strip() or len(prompt)>2000
+            or type(cost) is not int or type(limit) is not int or not 0 < cost <= limit
+            or not re.fullmatch(r"gpt-[a-zA-Z0-9.-]{1,60}",data["model"])):
+        raise ValueError("Invalid prompt, model or cost")
+    row = dict(source="openai-api",device="api", **{k:data[k] for k in
+               ("locale","topic","prompt_id","model")})
+    panel = dict(authorized=data["authorized"], domain=data["domain"],brand=data["brand"],
+                 competitors=data["competitors"], schedule=[row], dates=[day], observations=[])
+    geo_track(panel)
+    endpoint = "https://api.openai.com/v1/responses"
+    body = dict(model=row["model"], input=prompt, instructions="Answer in "+row["locale"],
+                tools=[dict(type="web_search")], tool_choice="required", store=False,
+                max_output_tokens=1500, max_tool_calls=1)
+    plan = dict(endpoint=endpoint, panel=panel, body=body, estimated_cents=cost,budget_cents=limit)
+    if data.get("execute") is not True:
+        return _preview(plan)
+    key = _credential("openai")
+    receipt = _reserve(plan)
+    try:
+        status, _, text = request(endpoint,body,{"Authorization":"Bearer "+key})
+        if status != 200 or key in text:
+            raise ValueError
+        response = json.loads(text)
+        output = response["output"]
+        if response["status"] != "completed" or not any(
+                i["type"]=="web_search_call" and i["status"]=="completed" for i in output):
+            raise ValueError
+        parts = [p for i in output if i["type"]=="message" for p in i["content"] if p["type"]=="output_text"]
+        links = sorted({a["url"] for p in parts for a in p["annotations"] if a["type"]=="url_citation"})
+        sample = dict(row,date=day,answer=" ".join(p["text"] for p in parts),citations=links,
+                      prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(),
+                      response_sha256=hashlib.sha256(text.encode()).hexdigest())
+        result = geo_import(panel,[dict(panel,observations=[sample])])
+        return dict(result, requests=1, budget=receipt)
+    except (ValueError, KeyError, OSError, TypeError, AttributeError, http.client.HTTPException):
+        raise ValueError("Unusable sample. Check reservation before retrying.") from None

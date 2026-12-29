@@ -1,0 +1,13 @@
+{
+  "authorized": true,
+  "domain": "example.org",
+  "brand": "Example",
+  "competitors": [],
+  "prompt": "Where is the example domain documented?",
+  "prompt_id": "doc1",
+  "topic": "documentation",
+  "locale": "en-US",
+  "model": "gpt-5-mini",
+  "estimated_cents": 10,
+  "budget_cents": 10
+}
