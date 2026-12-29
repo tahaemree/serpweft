@@ -119,3 +119,7 @@ Optional flags:
 ### Repair priority
 
 Shared group size counts distinct built files with active findings per mapped source. It is a lower bound. Review the corresponding private `review.md` and Repairs tab for before and after values, source lines, traffic exposure and rollback checks. Do not post private agent bundles in PR comments. Missing source mappings warrant investigation before editing a template.
+
+## Codex and Claude Code
+
+Run `serpweft fix --review --public out --allow-source app/page.tsx --output ../plan.json`. Keep this private plan outside the project. Confirm the source paths and permissions before editing. After the host agent edits and rebuilds, repeat the command with the same settings and `--baseline-plan ../plan.json` instead of --output. A blocked comparison exits 1. A successful comparison means the static checks found an improvement within the listed sources. It cannot detect unrelated changes outside the allowlist or authenticate the build. Continue with the full revision diff, both device captures and a verified handoff. Never publish from this comparison alone.

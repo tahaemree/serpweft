@@ -1,3 +1,3 @@
-## Monitor daily AI citations and missing observations
+## Compare agent repairs against a saved source plan
 
-Schedule `serpweft-ops geo-track panel.json --inbox exports --through YYYY-MM-DD`. Missing days stay visible. Citation domains are counted once per answer. Partial windows cannot generate comparable alerts. No paid model calls.
+Save `serpweft fix --review --public out --allow-source app/page.tsx --output ../plan.json`. Rebuild after approved edits and repeat with `--baseline-plan ../plan.json`. A clean comparison still requires browser evidence and Git handoff.

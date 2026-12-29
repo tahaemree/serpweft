@@ -4007,6 +4007,8 @@ def main():
     fix.add_argument("--review", action="store_true", required=True)
     fix.add_argument("--allow-source", action="append", required=True)
     fix.add_argument("--sources", type=Path)
+    fix.add_argument("--baseline-plan", type=Path)
+    fix.add_argument("--output", type=Path, help="New private JSON plan")
     for command in (fix, analyze):
         command.add_argument("root", nargs="?", type=Path, default=Path.cwd())
         command.add_argument("--public", type=Path)
@@ -4022,6 +4024,11 @@ def main():
             if args.command == "fix":
                 from gsc_workspace import review_tasks
                 report = review_tasks(args, report)
+                if args.output:
+                    with args.output.open("x", encoding="utf8") as stream:
+                        os.chmod(args.output, 0o600)
+                        json.dump(report, stream, allow_nan=False, indent=2)
+                    report = dict(output=str(args.output), tasks=len(report["tasks"]), next_step=report["next_step"])
             elif args.output:
                 from gsc_dashboard import project_report
                 html = project_report(report)
@@ -4030,6 +4037,8 @@ def main():
                     stream.write(html)
                 report = dict(output=str(args.output), pages=len(report["pages"]), skipped=report["skipped"])
             print(json.dumps(report, indent=2, allow_nan=False))
+            if args.command == "fix" and args.baseline_plan and report["next_step"] == "stop":
+                raise SystemExit(1)
         except (ValueError, OSError, TypeError, KeyError, AttributeError) as exc:
             parser.error(str(exc))
         return 0

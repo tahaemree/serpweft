@@ -182,3 +182,14 @@ class CitationMonitor(unittest.TestCase):
             self.assertEqual(result["alerts"][0]["delta_pp"],-100)
             self.assertEqual(result["missing"],10)
             self.assertIsNone(result["daily"][-1]["citation_delta_pp"])
+
+class Agent(unittest.TestCase):
+    def test_diff(self):
+        from gsc_workspace import compare_plans
+        old = dict(scope={}, sources={"a":"x"}, evidence={"/":[("noindex","")]}, skipped=0,
+                   unresolved=[], sitemap=[], tasks=[dict(source="a", routes=["/"],priority="P0")])
+        new = dict(old, sources={"a":"y"}, evidence={"/":[]}, tasks=[])
+        self.assertEqual(compare_plans(old,new)["reasons"], [])
+        for change in (dict(skipped=1),dict(evidence={}),dict(evidence={"/":[("unverified_link","/bad")]}),
+                       dict(sources=old["sources"]),dict(sitemap=[{"code":"sitemap_invalid"}])):
+            self.assertTrue(compare_plans(old,dict(new,**change))["reasons"])
