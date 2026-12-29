@@ -3956,6 +3956,12 @@ def main():
     login.add_argument("--profile", required=True)
     logout = cmds.add_parser("logout", help="Forget a local login")
     logout.add_argument("--profile", required=True)
+    trial = cmds.add_parser("rehearse", help="Run approved edits in a disposable copy with a trusted verifier")
+    trial.add_argument("plan", type=Path)
+    trial.add_argument("candidate", type=Path)
+    trial.add_argument("--allow-source", action="append", required=True)
+    trial.add_argument("--approve-sha256", required=True)
+    trial.add_argument("--trusted-check", type=Path, required=True)
     hand = cmds.add_parser("handoff", help="Verify repair scope from Git and prepare a private candidate bundle")
     hand.add_argument("input", type=Path)
     hand.add_argument("--allow-source", action="append", required=True)
@@ -4100,6 +4106,17 @@ def main():
                 "Check GSC_EXPERIMENTS_DIR, ID, deployment date and public URL without query parameters."
             )
         print("Deployment recorded locally.")
+        return
+    if args.command == "rehearse":
+        from gsc_release import rehearse, strict_json
+        try:
+            result = rehearse(Path.cwd(), strict_json(args.plan.read_bytes()), args.candidate.read_bytes(),
+                              args.allow_source, args.approve_sha256, args.trusted_check)
+        except (ValueError, KeyError, TypeError, AttributeError, OSError, RecursionError):
+            parser.error("Check baseline, Git checkout, approval, allowed sources and trusted verifier")
+        print(json.dumps(result, allow_nan=False))
+        if result["blocking"]:
+            raise SystemExit(1)
         return
     if args.command == "handoff":
         from gsc_release import handoff, strict_json

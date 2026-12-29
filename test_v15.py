@@ -185,3 +185,37 @@ class Frameworks(unittest.TestCase):
             report["origin"]="https://example.com"
             with self.assertRaises(ValueError):
                 review_tasks(args,report)
+
+class Rehearsal(unittest.TestCase):
+    @patch.dict(os.environ, GIT_CONFIG_COUNT="0")
+    def test_disposable(self):
+        import subprocess
+        from hashlib import sha256
+        from gsc_release import rehearse
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)/"repo"
+            root.mkdir()
+            def git(*args):
+                result = subprocess.run(["git", *args],cwd=root,capture_output=True)
+                self.assertEqual(result.returncode,0,result.stderr)
+            git("init")
+            git("config","commit.gpgsign","false")
+            src=root/"a.html"
+            src.write_bytes(b"old")
+            git("add",".")
+            git("-c","user.name=Test","-c","user.email=t@example.org","commit","-m","test")
+            plan=dict(sources={"a.html":sha256(b"old").hexdigest()},tasks=[dict(source="a.html")],
+                      unresolved=[],skipped=0,next_step="human_review")
+            raw=b'{"a.html":"new"}'
+            hook=Path(tmp)/"verify.py"
+            hook.write_text("from pathlib import Path\nassert Path('a.html').read_bytes()==b'new'")
+            with self.assertRaises(ValueError):
+                rehearse(root,plan,raw,["a.html"],"wrong",hook)
+            result=rehearse(root,plan,raw,["a.html"],sha256(raw).hexdigest(),hook)
+            self.assertFalse(result["blocking"])
+            self.assertEqual(src.read_bytes(),b"old")
+            hook.write_text("raise SystemExit(1)")
+            self.assertTrue(rehearse(root,plan,raw,["a.html"],sha256(raw).hexdigest(),hook)["blocking"])
+            with self.assertRaises(ValueError):
+                rehearse(root,plan,raw,["other"],sha256(raw).hexdigest(),hook)
+            self.assertEqual(src.read_bytes(),b"old")

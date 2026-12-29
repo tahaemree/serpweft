@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "14.6.0"
+PRODUCER = "14.7.0"
 
 
 def strict_json(raw):
@@ -331,3 +331,67 @@ def handoff(data, allowed, destination):
         (root/"seal").write_text(result["handoff_sha256"])
         root.rename(destination)
     return result
+
+def rehearse(root, plan, raw, allowed, approval, verifier):
+    """Exercise reviewed changes with an operator-supplied check outside the project."""
+    import subprocess
+    import sys
+    import shutil
+    from gsc_workspace import _check_path
+
+    root = root.resolve(strict=True)
+    verifier = verifier.resolve(strict=True)
+    if (not verifier.is_file() or verifier.is_relative_to(root) or verifier.suffix != ".py"
+            or len(raw)>8_000_000 or hashlib.sha256(raw).hexdigest() != approval):
+        raise ValueError("Check candidate approval and trusted external verifier")
+    changes = strict_json(raw)
+    planned = {t["source"] for t in plan["tasks"]}
+    if (not isinstance(changes,dict) or not changes or not set(changes) <= planned.intersection(allowed)
+            or plan["skipped"] or plan["unresolved"] or plan["next_step"]!="human_review"):
+        raise ValueError("Incomplete or unauthorized plan")
+    def git(*args):
+        try:
+            return subprocess.check_output(["git","--no-replace-objects",*args],cwd=root,
+                                           stderr=subprocess.DEVNULL,timeout=60).decode()
+        except subprocess.SubprocessError as exc:
+            raise ValueError("Unable to verify Git checkout") from exc
+    if git("rev-parse","--show-prefix").strip() or git("status","--porcelain","--untracked-files=no"):
+        raise ValueError("Use a clean repository root")
+    head = git("rev-parse","HEAD").strip()
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp).resolve()
+        # Copy only ordinary tracked files. Never follow submodules or links.
+        for entry in git("ls-files","--stage","-z").split(chr(0)):
+            if not entry:
+                continue
+            mode,name = entry.split(chr(9),1)
+            _check_path(name)
+            source = root/name
+            if (mode.split()[0] not in ("100644","100755") or source.resolve()!=source
+                    or not source.is_file() or ".git" in name.lower().split("/")):
+                raise ValueError("Use regular tracked files only")
+            target = work/name
+            target.parent.mkdir(exist_ok=True,parents=True)
+            shutil.copy(source,target)
+        hashes = {}
+        for name,text in changes.items():
+            _check_path(name)
+            path = work/name
+            if (not isinstance(text,str) or not path.is_file() or path.resolve()!=path
+                    or hashlib.sha256(path.read_bytes()).hexdigest()!=plan["sources"][name]):
+                raise ValueError("Changed baseline or invalid source")
+            raw_text = text.encode()
+            hashes[name] = hashlib.sha256(raw_text).hexdigest()
+            if hashes[name] == plan["sources"][name]:
+                raise ValueError("Empty change")
+            path.write_bytes(raw_text)
+        try:
+            result = subprocess.run([sys.executable,"-I",str(verifier)],cwd=work,timeout=600,
+                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            ok = result.returncode==0
+        except subprocess.TimeoutExpired:
+            ok = False
+        ok = ok and all((work/k).is_file() and (work/k).resolve()==work/k
+                        and hashlib.sha256((work/k).read_bytes()).hexdigest()==v for k,v in hashes.items())
+    return dict(head=head, candidate_sha256=approval, changes=hashes, blocking=int(not ok),
+                next_step="verify_devices_and_git" if ok else "stop", auto_publish=False)

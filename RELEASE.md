@@ -1,3 +1,3 @@
-## Use verified framework manifests for source reviews
+## Rehearse approved source edits in a disposable checkout
 
-Pass the JSON result of `serpweft-ops frameworks` to `fix --review --sources`. Only verified same-origin mappings are accepted from a framework report. Each source still needs --allow-source. Plans distinguish conventions from manifests and include framework checks and shared template coverage.
+See [the rehearsal guide](REHEARSE.md). A new local CLI verifies an approved candidate digest, source hashes, explicit scope and Git HEAD. It applies replacements only to a temporary copy, runs a separately chosen trusted check and discards the copy on either outcome. MCP stays read-only.
