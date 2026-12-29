@@ -778,13 +778,13 @@ def geo_track(data):
         seen = set()
         joined = []
         for item in _list(leads["rows"], "leads", 100000):
-            key = item["date"], identity_url(item["page"])
-            if (key in seen or key[0] not in data["dates"] or not ours(urlsplit(key[1]))
-                    or urlsplit(key[1]).query or not _is_count(item["qualified_leads"])):
+            lead_key = item["date"], identity_url(item["page"])
+            if (lead_key in seen or lead_key[0] not in data["dates"] or not ours(urlsplit(lead_key[1]))
+                    or urlsplit(lead_key[1]).query or not _is_count(item["qualified_leads"])):
                 raise ValueError("Invalid aggregate lead row")
-            seen.add(key)
-            if key in cited:
-                joined.append(dict(date=key[0], page=key[1], cited_answers=cited[key],
+            seen.add(lead_key)
+            if lead_key in cited:
+                joined.append(dict(date=lead_key[0], page=lead_key[1], cited_answers=cited[lead_key],
                                    organic_leads=item["qualified_leads"]))
         history["co_observations"] = dict(rows=joined, unmatched=len(seen)-len(joined), causal=False)
     if "market" in data:
@@ -805,7 +805,7 @@ def geo_track(data):
                 if not point["url"] or not samples[day]:
                     continue
                 url = identity_url(point["url"])
-                joined.append(dict(day=day, url=url, keyword=series["keyword"], rank=point["rank"],
+                joined.append(dict(day=day, url=url, host=series["host"], own=series["host"] == own, keyword=series["keyword"], rank=point["rank"],
                                    cited_answers=hits[day,url], samples=samples[day],
                                    partial=samples[day]!=expected_size))
         history["market"] = dict(rows=joined, provider=market["provider"], locale=market["locale"],
@@ -815,7 +815,7 @@ def geo_track(data):
     history["blocking"] = int(bool(history["missing"]))
     return history
 
-def geo_import(panel, batches):
+def _merge_geo(panel, batches):
     """Merge authorized daily deltas without overwriting earlier evidence."""
     index = {}
     dates = set(panel["dates"])
@@ -853,6 +853,11 @@ def geo_import(panel, batches):
     merged = dict(panel, dates=[date.fromordinal(day) for day in range(start.toordinal(),end.toordinal()+1)],
                   observations=list(index.values()))
     merged["dates"] = [day.isoformat() for day in merged["dates"]]
+    return merged
+
+
+def geo_import(panel, batches):
+    merged = _merge_geo(panel, batches)
     geo_track(merged)
     return merged
 
@@ -874,5 +879,8 @@ def geo_inbox(panel, folder, through):
             if any(_date(row["date"])>end for row in batch["observations"]):
                 raise ValueError("Future export")
             yield batch
-    merged = geo_import(dict(panel, dates=sorted(set(panel["dates"]) | {through})), load())
-    return geo_track(merged)
+    merged = _merge_geo(dict(panel, dates=sorted(set(panel["dates"]) | {through})), load())
+    import hashlib, json
+    result = geo_track(merged)
+    result["panel_sha256"] = hashlib.sha256(json.dumps(merged, sort_keys=True).encode()).hexdigest()
+    return result
