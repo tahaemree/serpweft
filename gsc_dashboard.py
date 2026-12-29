@@ -176,7 +176,7 @@ def dashboard(data):
             ["Unmapped file", "Level", "Finding"],
             [(r["file"], r["level"], r["code"]) for r in plan["unmapped"]],
         ),
-        "Links": table(["From", "", "To", "State"], edges[:500]),
+        "Links": table(["From", "", "To", "State"], edges),
         "Search": table(
             ["Query", "Previous rank", "Current rank", "Competitor"],
             [
@@ -276,6 +276,12 @@ def dashboard(data):
     coverage = (f'<label>Device evidence · {complete}/{len(tasks)} tasks '
                 f'<progress value="{complete}" max="{len(tasks)}"></progress></label>'
                 if tasks else "No repair tasks")
+    sections["Priorities"] = (
+        "<h3>Where to start</h3><p>Counts reflect observed traffic and events. Missing inputs are marked with a dash. "
+        "Review the full group on both devices and measure again after 7, 14 and 28 days.</p>"
+        + table(["Action", "Source", "Scope", "Routes", "Verified", "Clicks", "Key events", "Confidence"],
+                [(r["action"], r["source"], r["effort"], r["routes"], r["verified"], r["clicks"],
+                  r["key_events"], r["confidence"]) for r in plan["priorities"]]))
     sections["Repairs"] = (
         "<h3>Review before editing</h3><p>Next step · " + text(plan["agent_decision"]["next_step"])
         + "</p>" + table(["Page","Source","Source line","Build lines","Shared pages","Device proof","Check"],
@@ -311,7 +317,7 @@ def dashboard(data):
 <p>{coverage} · {len(plan["evidence_gaps"])} evidence gaps</p>
 <nav>{tabs}</nav><div class="filter"><input type="search" placeholder="Filter visible rows" aria-label="Filter visible rows"><output></output></div>
 {panes}
-<footer>Local snapshot · {len(tasks)} of {plan["total_candidates"]} tasks · {min(len(edges), 500)} of {len(edges)} links · No automatic publishing</footer></main>
+<footer>Local snapshot · {len(tasks)} of {plan["total_candidates"]} tasks · {len(edges)} links · No automatic publishing</footer></main>
 """
         + SCRIPT
     )
@@ -477,3 +483,24 @@ _inline = SCRIPT.split("<script>")[1].split("</script>")[0]
 STYLE = STYLE.replace(
     "REPORT_HASH", base64.b64encode(hashlib.sha256(_inline.encode()).digest()).decode()
 )
+
+def brief(data):
+    """An allowlisted aggregate view, independent of private dashboard markup."""
+    plan = workspace(data["workspace"])
+    groups = plan["priorities"]
+    decision = "Review blockers first" if plan["blockers"] else "Ready for human review"
+    rows = [(i, "Resolve errors" if r["blocking"] else "Review opportunity", r["routes"],
+             r["verified"], r["clicks"], r["key_events"], r["confidence"])
+            for i, r in enumerate(groups, 1)]
+    return (STYLE + "<header><b>SerpWeft</b> · Search performance</header><main>"
+            + '<div class="heading"><h1>Decision brief</h1><button id="print">Print report</button></div>'
+            + '<div class="overview"><div class="decision"><small>Next step</small><h2>' + decision
+            + '</h2></div><div class="plot"><small>Coverage</small><h2>'
+            + str(plan["total_candidates"]) + " candidate pages</h2>"
+            + str(len(plan["evidence_gaps"])) + " evidence gaps</div></div>"
+            + "<h2>Priority groups</h2>" + table(["Rank","Action","Routes","Verified","Clicks","Key events","Evidence"], rows)
+            + "<p>Clicks and key events reflect available observations. A dash means unavailable. "
+              "Partial evidence can understate exposure.</p><h2>Measurement plan</h2>"
+              "<p>Confirm intent and verify affected pages on mobile and desktop before approval. "
+              "Check comparable final search data on days 7, 14 and 28. "
+              "Traffic gains remain unproven until measured.</p></main>" + SCRIPT)

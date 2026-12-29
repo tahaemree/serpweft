@@ -1,6 +1,6 @@
 [project]
 name = "serpweft"
-version = "12.7.0"
+version = "12.8.0"
 description = "Local, property-scoped, read-only Google Search Console MCP server"
 readme = "README.md"
 requires-python = ">=3.11"

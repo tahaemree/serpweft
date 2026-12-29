@@ -552,6 +552,11 @@ def run_lessons(data):
     return lessons(data["site_url"], data["page"], data["kind"], data.get("days", 28))
 
 
+def run_brief(data):
+    from gsc_dashboard import brief
+    return brief(data)
+
+
 def run_dashboard(data):
     from gsc_dashboard import dashboard
 
@@ -727,6 +732,7 @@ COMMANDS = {
     "normalize": run_normalize,
     "match": run_match,
     "pilot": pilot,
+    "brief": run_brief,
     "dashboard": run_dashboard,
     "lessons": run_lessons,
     "network": network,
@@ -775,8 +781,8 @@ def main(argv=None):
         return
     if not args.input:
         parser.error("Supply an input file")
-    if bool(args.output) != (args.operation in ("dashboard", "release") or bool(args.append)):
-        parser.error("Supply --output only for dashboard and release")
+    if bool(args.output) != (args.operation in ("dashboard", "brief", "release") or bool(args.append)):
+        parser.error("Supply --output for dashboard, brief or release")
     try:
         if args.operation in ("release", "verify-release"):
             from gsc_release import prepare, verify, strict_json

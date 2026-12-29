@@ -1,3 +1,3 @@
-## Keep a private rolling incident digest
+## Show priorities and printable client briefs
 
-Use `serpweft-ops pulse` on a single persistent scheduler. Each tick includes trailing seven-day event counts. Set SERPWEFT_PULSE_NOTIFY=1 and configure SERPWEFT_NOTIFY to opt into count-only delivery. Pending deliveries retry on a later tick. Protect the SQLite file.
+Open Priorities in dashboard for the five highest-ranked groups. Links now shows all recorded edges. Generate a separate aggregate-only printable brief with `serpweft-ops brief examples/dashboard.json --output brief.html`. Inspect before sharing. No source names, routes or client identifiers appear in that brief.

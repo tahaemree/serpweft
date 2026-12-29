@@ -196,3 +196,14 @@ class Digest(unittest.TestCase):
             self.assertNotIn("private", str(send.call_args))
             self.assertGreater(result["delivered"], 0)
             self.assertEqual(pulse(data, now=102)["delivered"], 0)
+
+class Reports(unittest.TestCase):
+    def test_redaction(self):
+        from gsc_dashboard import brief, dashboard
+        d = example("dashboard")
+        private = dashboard(d)
+        public = brief(d)
+        self.assertIn("Where to start", private)
+        self.assertIn("Decision brief", public)
+        for field in ("client", "page", "commit", "site_url"):
+            self.assertNotIn(d["workspace"][field], public)
