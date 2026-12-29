@@ -1024,8 +1024,12 @@ def repair_check(data):
     if before["review"].get("profile") != after["review"].get("profile"):
         reasons.add("profile_changed")
     for file, _, resolved_url, *_ in initial-final:
-        previous = before.get("routes", {}).get("sources", {}).get(file)
-        current = after.get("routes", {}).get("sources", {}).get(file)
+        if file:
+            previous = before.get("routes", {}).get("sources", {}).get(file)
+            current = after.get("routes", {}).get("sources", {}).get(file)
+        else:
+            previous = prior["routes"].get(resolved_url)
+            current = current_map["routes"].get(resolved_url)
         if not previous or previous != current or current not in changed:
             reasons.add("unverified_source")
         elif current_map["routes"].get(resolved_url) != current or resolved_url not in current_map["verified"]:
