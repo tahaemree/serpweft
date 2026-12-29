@@ -1,3 +1,3 @@
-## Isolate monitoring retries
+## Validate observation dates and temper outcome estimates
 
-Pulse stores URL retries separately for transport failures, unexpected 304 and unsupported content. Prior incidents and ETags survive. Host policy, rate limits and 5xx still pause the host.
+Domain metrics share one HTTPS root identity. Use ISO dates and supply data_state=final and overlap=false on GSC outcomes. Family intervals use Bonferroni across outcomes. Constant differences warrant caution even with a narrow bootstrap interval.

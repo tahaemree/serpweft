@@ -429,11 +429,12 @@ def verify_study(record: dict, expected_id: str | None = None) -> dict:
     return {**rebuilt, "digest": stored_digest}
 
 
-def _bootstrap_ci(values: list[float], *, seed: int = BOOTSTRAP_SEED, resamples: int = BOOTSTRAP_RESAMPLES) -> tuple[float, float]:
+def _bootstrap_ci(values: list[float], *, seed: int = BOOTSTRAP_SEED, resamples: int = BOOTSTRAP_RESAMPLES, family: int = 1) -> tuple[float, float]:
     rng = random.Random(seed)
     n = len(values)
     samples = sorted(statistics.mean(rng.choices(values, k=n)) for _ in range(resamples))
-    return samples[49], samples[1949]
+    tail = max(1, resamples // (40 * family))
+    return samples[tail - 1], samples[-tail - 1 if family == 1 else -tail]
 
 
 def _excludes_zero(low: float, high: float) -> bool:
@@ -1303,6 +1304,9 @@ def business_outcomes(data):
         if key not in data:
             continue
         source = data[key]
+        if not isinstance(source, dict) or (key == "gsc" and (
+                source.get("data_state") != "final" or source.get("overlap") is not False)):
+            raise ValueError("Expected final non-overlapping series")
         if (source["authorized"] is not True or source["complete"] is not True
                 or any(source[k]!=data[k] for k in ("site_url","windows","study_digest","commit","device","locale"))
                 or not isinstance(source["pages"],dict) or not set(source["pages"]) <= allowed
@@ -1338,7 +1342,13 @@ def business_outcomes(data):
         pre=list(_bootstrap_ci(placebos)) if enough else None
         status=("insufficient_data" if not enough else "pretrend_warning" if _excludes_zero(*pre)
                 else "uncertain" if not _excludes_zero(*ci) else "review_increase" if ci[0]>0 else "review_decrease")
-        metrics[metric]=dict(status=status,pairs=n,units=len(deltas),
+        adjusted = list(_bootstrap_ci(deltas, family=len(sources))) if enough else None
+        if enough and status != "pretrend_warning":
+            if len(set(deltas)) == 1:
+                status = "zero_variance_warning"
+            elif not _excludes_zero(*adjusted):
+                status = "uncertain"
+        metrics[metric]=dict(status=status,pairs=n,units=len(deltas),family95=adjusted,
             unit="cluster" if clusters is not None else "pair",missing=len(study["pairs"])-n,
             mean_difference=statistics.mean(deltas) if n else None,bootstrap95=ci,placebo95=pre)
     return dict(study_id=study["id"],currency=data["currency"],metrics=metrics,causal=False,secondary=True)

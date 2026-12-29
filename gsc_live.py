@@ -591,6 +591,12 @@ def normalize_provider(response):
         k: response.get(k)
         for k in ("target", "as_of", "device", "database", "location_code", "language")
     }
+    if name not in ("crux", "pagespeed"):
+        scope["target"] = scoped.hostname
+    if scope["as_of"] is not None:
+        from datetime import date
+        if date.fromisoformat(scope["as_of"]).isoformat() != scope["as_of"]:
+            raise ValueError("Expected ISO date")
     result = response["result"]
     metrics = []
     reported = None
