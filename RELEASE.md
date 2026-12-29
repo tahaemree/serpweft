@@ -1,3 +1,3 @@
-## Map exported routes consistently
+## Observe late JavaScript before accepting device evidence
 
-Use --url-style strip-html or directory on analyze and fix. Enable --slash-aliases only on sites with known redirects. Ambiguous Next route groups still require an explicit map.
+Device comparisons now wait 3.75–5 seconds by default and require 750 ms without observed mutations. Explicit settle_ms remains fixed. See CAPTURE.md for limits.

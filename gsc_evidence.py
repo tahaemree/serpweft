@@ -61,13 +61,14 @@ def devices(data):
         raise ValueError("Expected a commit and distinct routes")
     rows = {path: {"path": path, "missing": []} for path in paths}
     desktop = {}
-    delay = data.get("settle_ms", 2400)
+    delay = data.get("settle_ms", 3750)
+    adaptive = "settle_ms" not in data
     for device in ("desktop", "mobile"):
         parsed = {}
         for scripting in (False, True):
             mode = device + ("_rendered" if scripting else "_parsed")
             build, diag = capture_pages(origin, paths, device=device, scripting=scripting,
-                                        settle_ms=delay if scripting else 0)
+                                        adaptive=adaptive and scripting, settle_ms=delay if scripting else 0)
             records = {p["path"]: p for p in diag["pages"]}
             for path, row in rows.items():
                 record = records.get(path, {})
@@ -84,7 +85,11 @@ def devices(data):
                     parsed[path] = body
                     continue
                 timing = record.get("timing", {}).get("early_vs_late", {})
+                measured = record.get("timing", {})
+                row[device+"_observation_ms"] = measured.get("delay_ms")
+                row[device+"_mutations"] = measured.get("mutations")
                 row[device+"_settling"] = (
+                    "unstable" if measured.get("quiet") is False else
                     "stable" if timing.get("seo_changed") is False else
                     "changed" if timing.get("seo_changed") else "unmeasured")
                 row[device+"_late_fields"] = timing.get("changed_fields", [])
@@ -98,9 +103,9 @@ def devices(data):
                 elif path in desktop:
                     row["device_diff"] = compare_first_html_vs_dom(origin+path, desktop[path], body)
     return dict(commit=data["commit"], origin=origin, pages=list(rows.values()),
-                settle_ms=delay,
+                settle_ms=delay, adaptive=adaptive,
                 blocking=sum(bool(r["missing"]) or bool(r.get("device_diff", {}).get("seo_changed")) or any(
-                    r.get(d+"_settling") != "stable" or bool({"robots", "canonical", "resolved_canonical", "hreflang"}
+                    r.get(d+"_source_changed") or r.get(d+"_settling") != "stable" or bool({"robots", "canonical", "resolved_canonical", "hreflang"}
                         .intersection(r.get(d+"_script", {}).get("changed_fields", []))) for d in ("desktop","mobile"))
                     for r in rows.values()))
 
