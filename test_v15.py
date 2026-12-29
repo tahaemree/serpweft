@@ -30,3 +30,32 @@ class Crawl(unittest.TestCase):
             result = crawl(dict(authorized=True,host="example.org",seeds=[base+"src"],budget=15,depth=5))
         self.assertIn((base+"src",base+"a"), result["failed_links"])
         self.assertIn("canonical_target_unverified",result["pages"][base+"src"]["codes"])
+
+class Identity(unittest.TestCase):
+    def test_nested(self):
+        from gsc_workspace import analyze_project, review_tasks
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            name = "src/app/(marketing)/(landing)/page.tsx"
+            (root/name).parent.mkdir(parents=True)
+            (root/name).write_text("test")
+            (root/"index.html").write_text("<title>Page</title>")
+            args = SimpleNamespace(root=root,public=None,base="https://example.org",sources=None,traffic=None,allow_source=[name])
+            self.assertFalse(review_tasks(args,analyze_project(args))["unresolved"])
+
+    def test_market(self):
+        from gsc_competition import market_history
+        d = example("market-history")
+        for batch,host in zip(d["exports"],["Example.org","example.org"]):
+            batch["keywords"][0]["url"]="https://"+host+"/Beans/"
+        row = next(x for x in market_history(d)["series"] if x["host"]=="example.org")
+        self.assertIs(row["url_changed"],False)
+        self.assertIn("/Beans/", next(iter(row["points"].values()))["url"])
+
+    def test_mentions(self):
+        from gsc_visibility import geo_import
+        p = example("geo-track")
+        r = p["observations"][0]
+        r["mentions"]=["Acme","Beta"]
+        result = geo_import(p,[dict(p,observations=[dict(r,mentions=["Beta","Acme"])])])
+        self.assertEqual(len(result["observations"]),len(p["observations"]))

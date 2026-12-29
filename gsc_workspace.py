@@ -1193,7 +1193,8 @@ def review_tasks(args, report):
 
     root = args.root.resolve(strict=True)
     mapping = strict_json(args.sources.read_bytes()) if args.sources else {}
-    if not isinstance(mapping, dict):
+    if not isinstance(mapping, dict) or any(not key.startswith("/") or not isinstance(v, str)
+                                            for key,v in mapping.items()):
         raise ValueError("Expected route map")
     allowed = {}
     for name in args.allow_source:
@@ -1218,7 +1219,7 @@ def review_tasks(args, report):
         matches = ({mapping[route]} if route in mapping else guesses) & allowed.keys()
         if route not in mapping:
             matches.update(name for name in allowed if name.startswith(("src/app/", "app/"))
-                           and re.sub(r"/\([^/]+\)/", "/", name) in guesses)
+                           and re.sub(r"/(?:\([^/]+\)/)+", "/", name) in guesses)
         if len(matches) != 1:
             if page["findings"]:
                 unresolved.append(route)
