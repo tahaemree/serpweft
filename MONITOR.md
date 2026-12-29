@@ -77,3 +77,7 @@ Rotate the private log. Exit 1 can indicate an incident, policy pause or retry. 
 ## Resuming crawls
 
 Set an absolute private SERPWEFT_CRAWL_DB. Choose a fresh run_id per snapshot and serialize writers. The checkpoint stores page summaries and URLs after a completed invocation. Reusing the ID continues the queue after refreshing robots. An interrupted invocation may repeat its unfinished tick. Review stop and honor service backoff before restarting. Rotate the database under your retention policy. Broken 404/410 edges remain in broken. Server errors and loops appear in failed_links.
+
+## Crawl budgets
+
+Use `serpweft-ops crawl-many jobs.json` with a sites list of one to four individually authorized crawl inputs on distinct hosts. Parallelism is across hosts. Use unique run_id values with a private SERPWEFT_CRAWL_DB and a single scheduler process. A 5xx pauses the host and rotates the failed page to the back on the next eligible tick, with quarantine after three attempts. A 429 preserves the URL at the front. Respect deferred_until. An empty result during a pause is incomplete. A checkpoint can discover 100,000 URLs over multiple bounded invocations. Watch memory, storage and the incomplete field before interpreting coverage.

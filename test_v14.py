@@ -92,3 +92,32 @@ class Timing(unittest.TestCase):
         self.assertEqual(_settle(page, 3750, float("inf"), page.url), (4250, 1, True))
         with self.assertRaises(TimeoutError):
             _settle(page, 3750, 0, page.url)
+
+class Scheduler(unittest.TestCase):
+    def test_fairness(self):
+        import os
+        from email.message import Message
+        from gsc_live import crawl, crawl_many
+        seen = []
+        def fetch(url):
+            h = Message()
+            h["Content-Type"] = "text/html"
+            h["Retry-After"] = "120"
+            seen.append(url)
+            if url.endswith("robots.txt"):
+                return 404,h,""
+            return (503,h,"") if url.endswith("/a") else (200,h,"<title>OK</title>")
+        base = "https://example.org/"
+        d = dict(authorized=True, host="example.org", run_id="fair", seeds=[base+"a",base+"b"], budget=3)
+        with (tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, SERPWEFT_WATCH_HOSTS="example.org",
+              SERPWEFT_CRAWL_DB=str(Path(tmp)/"scan")), patch("time.sleep"), patch("gsc_live.request", fetch),
+              patch("time.time", return_value=100) as clock):
+            self.assertEqual(crawl(d)["deferred_until"], 220)
+            self.assertEqual(crawl(d)["requests"], 0)
+            clock.return_value = 221
+            self.assertEqual(crawl(d)["pages"][base+"b"]["status"], 200)
+            clock.return_value = 342
+            self.assertEqual(crawl(d)["pages"][base+"a"]["state"], "quarantined")
+            self.assertEqual(seen.count(base+"b"), 1)
+            with self.assertRaises(ValueError):
+                crawl_many(dict(sites=[d,d]))

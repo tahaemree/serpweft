@@ -1,3 +1,9 @@
+# SerpWeft 13.2.0
+
+## Schedule bounded crawls across authorized hosts
+
+Use crawl-many with up to four distinct approved hosts. Persistent sessions honor server cooldowns, rotate failing pages and quarantine repeated 5xx responses. Inspect incomplete before relying on coverage.
+
 # SerpWeft 13.1.0
 
 ## Observe late JavaScript before accepting device evidence

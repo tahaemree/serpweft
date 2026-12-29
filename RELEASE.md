@@ -1,3 +1,3 @@
-## Observe late JavaScript before accepting device evidence
+## Schedule bounded crawls across authorized hosts
 
-Device comparisons now wait 3.75–5 seconds by default and require 750 ms without observed mutations. Explicit settle_ms remains fixed. See CAPTURE.md for limits.
+Use crawl-many with up to four distinct approved hosts. Persistent sessions honor server cooldowns, rotate failing pages and quarantine repeated 5xx responses. Inspect incomplete before relying on coverage.

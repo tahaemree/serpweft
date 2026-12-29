@@ -704,7 +704,7 @@ def run_outcomes(data):
     return business_outcomes(data)
 
 
-from gsc_live import incident_history, crawl, provider_check, pulse
+from gsc_live import incident_history, crawl, crawl_many, provider_check, pulse
 from gsc_visibility import geo_history, geo_track
 from gsc_verify import content_map
 from gsc_competition import reconcile
@@ -719,6 +719,7 @@ COMMANDS = {
     "provider-check": provider_check,
     "repair-check": run_repair_check,
     "crawl": crawl,
+    "crawl-many": crawl_many,
     "incident-history": incident_history,
     "geo-history": geo_history,
     "content-map": content_map,
