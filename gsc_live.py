@@ -1003,6 +1003,7 @@ def crawl(data):
             targets=sorted(u for u in meta["links"] if permitted(u))
             if len(targets)>2000:
                 row["truncated"]=True
+                targets.sort(key=set(meta["nofollow"]).__contains__)
             links[url]=targets[:2000]
             row["nofollow"] = sorted(set(links[url]).intersection(meta["nofollow"]))
             if level<depth:
@@ -1020,7 +1021,7 @@ def crawl(data):
             if stopped == "backoff" and status >= 500 and attempts[url] < 3:
                 pending.append((url, level, chain))
                 saved.pop(url, None)
-            elif status == 429:
+            elif status == 429 and attempts[url] < 3:
                 pending.insert(0, (url, level, chain))
                 saved.pop(url, None)
             else:
@@ -1069,7 +1070,10 @@ def crawl(data):
             titles[" ".join(row["title"].casefold().split())].append(url)
         target = pages.get(row["canonical"])
         codes = set(row["codes"])
-        if target and (target.get("status", 200) != 200 or "noindex" in target.get("codes", [])):
+        if row["canonical"] and (not target or target["state"] in (
+                "disallowed", "unobserved", "quarantined", "backoff", "interstitial")):
+            codes.add("canonical_target_unverified")
+        elif target and (target.get("status") != 200 or "noindex" in target.get("codes", [])):
             codes.add("canonical_target_not_indexable")
         elif target and target.get("canonical") and target["canonical"] != row["canonical"]:
             codes.add("canonical_chain")
@@ -1083,7 +1087,7 @@ def crawl(data):
                 incomplete=bool(queue or stopped or overflow or any(
                     r.get("truncated") or r["state"] in ("quarantined","unobserved") for r in pages.values())),
                 failed_links=[(src, dst) for src, targets in links.items() for dst in targets
-                              if pages.get(dst, {}).get("state") == "redirect_loop"
+                              if terminal.get(dst, dst) is None
                               or pages.get(terminal.get(dst, dst), {}).get("status", 0) >= 500],
                 duplicate_titles=[group for group in titles.values() if len(group) > 1],
                 queue_limit=overflow, broken=broken,

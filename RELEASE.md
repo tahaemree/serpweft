@@ -1,3 +1,3 @@
-## SerpWeft 14 · Review every changed source
+## Trace failed redirects and report uncertain canonicals
 
-[Start with an interactive audit](https://tahaemree.github.io/serpweft/audit.html) or [follow the migration guide](https://github.com/tahaemree/serpweft/blob/v14.0.0/V14.md). Track impact, architecture, competitor history and citation coverage. Regenerate baselines. A comparison now requires a cleared finding for each changed source. Routes linked only via a retained query variant are marked separately. Publishing stays manual.
+Crawl now reports links entering a loop and labels missing or inaccessible canonical targets canonical_target_unverified. A robots exclusion cannot prove non-indexability. Checkpointed scans quarantine HTTP 429 after three attempts and retain host cooldowns. Followed URLs get priority at the 2,000-link cap.
