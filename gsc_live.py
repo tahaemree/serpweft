@@ -998,7 +998,7 @@ def pulse(data, *, now=None):
         jobs[url] = hashlib.sha256(json.dumps({k:v for k,v in row.items() if k!="priority"},
                                               sort_keys=True).encode()).hexdigest()
     timestamp = int(time.time() if now is None else now)
-    report = dict(requests=0, events=[], checked=[], deferred_until=None, blocked=[], new_alerts=0)
+    report = dict(requests=0, events=[], retries=[], checked=[], deferred_until=None, blocked=[], new_alerts=0)
     def defer(headers):
         value = headers.get("Retry-After","")
         try:
@@ -1039,7 +1039,14 @@ def pulse(data, *, now=None):
             try:
                 return request(url,headers=headers)
             except (OSError,ValueError,http.client.HTTPException):
-                return 503, {}, ""
+                return 0, {}, ""
+
+        def retry(url, saved, reason, headers):
+            until = defer(headers)
+            db.execute("INSERT OR REPLACE INTO jobs VALUES(?,?,?,?,?)",
+                       (url, jobs[url], until, saved[2], saved[3]))
+            report["retries"].append(dict(url=url, reason=reason, due=until))
+            report["pending"] -= 1
 
         status, headers, body = fetch("https://"+host+"/robots.txt", {})
         if status not in (200,404):
@@ -1057,14 +1064,17 @@ def pulse(data, *, now=None):
             old = set(json.loads(saved[3]))
             if status==304 and saved[2]:
                 current, tag = old, saved[2]
-            elif status in (401,403,429,304) or status>=500:
+            elif status in (0, 304):
+                retry(url, saved, "transport" if not status else "unexpected_304", headers)
+                continue
+            elif status in (401,403,429) or status>=500:
                 pause(headers)
                 break
             else:
                 current = set(observe(row,fetch=lambda _: (status,headers,body)))
                 if "unobserved" in current or (status==200 and headers.get_content_type()!="text/html"):
-                    pause(headers)
-                    break
+                    retry(url, saved, "unsupported_content" if status == 200 else "unobserved", headers)
+                    continue
                 tag = headers.get("ETag") if status==200 else None
             for event, changes in (("opened",current-old), ("resolved",old-current)):
                 for issue in sorted(changes):
