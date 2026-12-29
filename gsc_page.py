@@ -511,7 +511,10 @@ def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=Fals
             norm_target = ""
         if valid and not re.match(r'^https?://', href, re.I):
             add("hreflang_relative", "Use a fully qualified alternate URL.")
-        if not valid or language in alternates or not search_language(language):
+        if valid and language == "es-419" and language not in alternates:
+            add("hreflang_region_review", "Latin America is a numeric region. Check search engine support.")
+            alternates[language] = norm_target
+        elif not valid or language in alternates or not search_language(language):
             add("hreflang_invalid", "Review duplicate or invalid alternate declarations.")
         else:
             alternates[language] = norm_target

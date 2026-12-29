@@ -112,3 +112,26 @@ class Tasks(unittest.TestCase):
             plan = review_tasks(args, dict(pages=[page, dict(page, path="/other")]))
             self.assertEqual(plan["unresolved"], ["/other"])
             self.assertEqual(plan["tasks"][0]["source"], "app/page.tsx")
+
+class Graph(unittest.TestCase):
+    def test_targets(self):
+        from unittest.mock import patch
+        from email.message import Message
+        from gsc_live import crawl, edge_csv
+        import os
+        root = "https://example.org/"
+        def fetch(url):
+            headers = Message()
+            headers["Content-Type"] = "text/html"
+            if url.endswith("robots.txt"):
+                return 404, headers, ""
+            html = ('<link rel="alternate" hreflang="tr" href="https://example.org/tr">'
+                    '<link rel="canonical" href="/tr"><a href="/tr">TR</a><a href="/?page=2">Next</a>')
+            return 200, headers, html if url == root else '<meta name="robots" content="noindex">'
+        with patch.dict(os.environ, SERPWEFT_WATCH_HOSTS="example.org"), patch("time.sleep"), patch("gsc_live.request", fetch):
+            report = crawl(dict(authorized=True, host="example.org", seeds=[root], budget=5, pagination=True))
+        codes = report["pages"][root]["codes"]
+        self.assertIn("hreflang_missing_return", codes)
+        self.assertIn("canonical_target_not_indexable", codes)
+        self.assertIn(root+"?page=2", report["pages"])
+        self.assertEqual(len(edge_csv(dict(links={root:[root+str(i) for i in range(1000)]})).splitlines()), 1001)

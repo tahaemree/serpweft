@@ -1,3 +1,3 @@
-## Prepare source-scoped agent reviews
+## Trace canonical and language relationships across pages
 
-Run `serpweft fix --review --public out --allow-source app/page.tsx` from a Next project. Repeat allow-source and pass `--sources routes.json` with `{"/":"app/page.tsx"}` for explicit mapping. Check the hash before edits. Only the host agent can edit. Handoffs distinguish repair_changed_files and cumulative_changed_files.
+Crawl checks observed canonical destinations, reciprocal alternates, inbound counts and duplicate titles. Enable pagination with pagination=true for bounded ?page=N. Resume using frontier URLs as fresh seeds with new robots checks. Export links with gsc_live.edge_csv. Unreached URLs remain candidates, never confirmed orphans.
