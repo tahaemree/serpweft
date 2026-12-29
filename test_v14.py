@@ -83,7 +83,7 @@ class Timing(unittest.TestCase):
             def evaluate_handle(self, code):
                 return self
             def evaluate(self, code):
-                return int(self.elapsed >= 3300)
+                return [int(self.elapsed >= 3300), "true"]
             def wait_for_timeout(self, ms):
                 self.elapsed += ms
             def dispose(self):

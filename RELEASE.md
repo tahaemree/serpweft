@@ -1,3 +1,3 @@
-## Verify URL-only repairs against both source maps
+## Wait for application readiness before ending DOM checks
 
-URL-only regression evidence can clear only when the same owner appears in both route maps, is changed within scope and has current device evidence. Missing or conflicting sources still block.
+Default device captures now take a second sample at five seconds. Trusted previews can set data-serpweft-ready="true" on html after hydration to finish earlier after a quiet interval. A pending signal blocks verification.
