@@ -178,3 +178,12 @@ class Recheck(unittest.TestCase):
                 r=rehearse(root,plan,raw,args.allow_source,sha256(raw).hexdigest(),hook,recheck=True)
                 self.assertEqual(r["blocking"],stop)
                 self.assertEqual(bool(r["review_draft"]),not stop)
+
+class Agreement(unittest.TestCase):
+    def test_disagreement(self):
+        from gsc_ops import pilot
+        row = dict(project="a",pr="1",production=True,seconds=1,reviewer="A",second_reviewer="B",
+                   labels=[dict(id="x",rule="robots",verdict="confirmed",second_verdict="missed")])
+        self.assertEqual(pilot(dict(reviews=[row]))["field"]["disagreements"],1)
+        with self.assertRaises(ValueError):
+            pilot(dict(reviews=[dict(row,second_reviewer="a")]))

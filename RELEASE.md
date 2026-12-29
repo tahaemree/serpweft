@@ -1,3 +1,3 @@
-## Recheck disposable builds before handoff
+## Measure independent label agreement
 
-Use `serpweft rehearse --recheck` with the same --sources and --traffic inputs as the plan. A trusted verifier must rebuild public files inside the copy. Recheck regenerates evidence, rejects scope or finding regressions and returns a draft review checklist. No project push. Trusted checks execute with your permissions.
+`pilot` accepts a second_reviewer and second_verdict per field label (reviewer on the review, verdict on the label). It reports paired agreement and outstanding disagreements separately. Run `python scripts/render_scale.py` for the bounded two-device fixture.
