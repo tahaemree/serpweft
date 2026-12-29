@@ -147,3 +147,34 @@ class History(unittest.TestCase):
             rows = [pulse(data,now=t)["checked"][0] for t in (100,160,220)]
             self.assertEqual([r["changed"] for r in rows],[[],["title"],[]])
             self.assertEqual(rows[-1]["revisions"],[160,100])
+
+class Recheck(unittest.TestCase):
+    @patch.dict(os.environ, GIT_CONFIG_COUNT="0")
+    def test_disposable(self):
+        import subprocess
+        from hashlib import sha256
+        from gsc_release import rehearse
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)/"repo"
+            root.mkdir()
+            def git(*args):
+                result = subprocess.run(["git", *args],cwd=root,capture_output=True)
+                self.assertEqual(result.returncode,0,result.stderr)
+            git("init")
+            git("config","commit.gpgsign","false")
+            src=root/"index.html"
+            src.write_bytes(b'<title>Base</title><meta name="robots" content="noindex">')
+            git("add",".")
+            git("-c","user.name=Test","-c","user.email=t@example.org","commit","-m","test")
+
+            from gsc_workspace import analyze_project, review_tasks
+            args=SimpleNamespace(root=root,public=None,base="https://example.org",traffic=None,
+                                 allow_source=["index.html"],sources=None)
+            plan=review_tasks(args,analyze_project(args))
+            hook=Path(tmp)/"verify.py"
+            hook.write_text("pass")
+            for html,stop in [("<title>Base</title>",0),("<title>Changed</title><meta name=robots content=noindex>",1)]:
+                raw=json.dumps({"index.html":html}).encode()
+                r=rehearse(root,plan,raw,args.allow_source,sha256(raw).hexdigest(),hook,recheck=True)
+                self.assertEqual(r["blocking"],stop)
+                self.assertEqual(bool(r["review_draft"]),not stop)

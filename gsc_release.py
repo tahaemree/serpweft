@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "15.7.0"
+PRODUCER = "15.8.0"
 
 
 def strict_json(raw):
@@ -332,7 +332,7 @@ def handoff(data, allowed, destination):
         root.rename(destination)
     return result
 
-def rehearse(root, plan, raw, allowed, approval, verifier):
+def rehearse(root, plan, raw, allowed, approval, verifier, *, recheck=False, sources=None, traffic=None):
     """Exercise reviewed changes with an operator-supplied check outside the project."""
     import subprocess
     import sys
@@ -391,7 +391,25 @@ def rehearse(root, plan, raw, allowed, approval, verifier):
             ok = result.returncode==0
         except subprocess.TimeoutExpired:
             ok = False
+        comparison = None
+        if ok and recheck:
+            from types import SimpleNamespace
+            from gsc_workspace import analyze_project, review_tasks, compare_plans
+            scope = plan["scope"]
+            args = SimpleNamespace(root=work,base=scope["origin"],public=scope["build"],
+                url_style=scope["url_style"],slash_aliases=scope["aliases"],robots_agent=scope["robots_agent"],
+                allow_source=list(plan["sources"]),sources=sources,traffic=traffic)
+            after = review_tasks(args,analyze_project(args))
+            comparison = compare_plans(plan,after)
+            ok = not comparison["reasons"] and set(comparison["changed"]) == set(changes)
         ok = ok and all((work/k).is_file() and (work/k).resolve()==work/k
                         and hashlib.sha256((work/k).read_bytes()).hexdigest()==v for k,v in hashes.items())
+    draft = None
+    if ok and comparison:
+        draft = (f"## SEO change review\nBaseline `{head}`, candidate `{approval}`.\n"
+                 f"Cleared {len(comparison['cleared'])} findings across {len(changes)} files.\n"
+                 "- [ ] Check desktop and mobile evidence\n- [ ] Verify Git diff and rollback\n"
+                 "- [ ] Register post-deployment measurements")
     return dict(head=head, candidate_sha256=approval, changes=hashes, blocking=int(not ok),
+                review_draft=draft, comparison=comparison,
                 next_step="verify_devices_and_git" if ok else "stop", auto_publish=False)

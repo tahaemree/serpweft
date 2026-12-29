@@ -1,3 +1,3 @@
-## Track SEO field changes between checks
+## Recheck disposable builds before handoff
 
-`pulse` records the last 30 distinct versions per URL as field hashes. Each checked row shows changed fields and timestamps. Conditional 304 responses reuse history. Raw HTML stays out of the history.
+Use `serpweft rehearse --recheck` with the same --sources and --traffic inputs as the plan. A trusted verifier must rebuild public files inside the copy. Recheck regenerates evidence, rejects scope or finding regressions and returns a draft review checklist. No project push. Trusted checks execute with your permissions.

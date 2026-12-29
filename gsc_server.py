@@ -4078,6 +4078,9 @@ def main():
     trial.add_argument("candidate", type=Path)
     trial.add_argument("--allow-source", action="append", required=True)
     trial.add_argument("--approve-sha256", required=True)
+    trial.add_argument("--recheck",action="store_true")
+    trial.add_argument("--sources",type=Path)
+    trial.add_argument("--traffic",type=Path)
     trial.add_argument("--trusted-check", type=Path, required=True)
     hand = cmds.add_parser("handoff", help="Verify repair scope from Git and prepare a private candidate bundle")
     hand.add_argument("input", type=Path)
@@ -4229,7 +4232,8 @@ def main():
         from gsc_release import rehearse, strict_json
         try:
             result = rehearse(Path.cwd(), strict_json(args.plan.read_bytes()), args.candidate.read_bytes(),
-                              args.allow_source, args.approve_sha256, args.trusted_check)
+                              args.allow_source, args.approve_sha256, args.trusted_check, recheck=args.recheck,
+                              sources=args.sources, traffic=args.traffic)
         except (ValueError, KeyError, TypeError, AttributeError, OSError, RecursionError):
             parser.error("Check baseline, Git checkout, approval, allowed sources and trusted verifier")
         print(json.dumps(result, allow_nan=False))
