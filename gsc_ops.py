@@ -611,6 +611,7 @@ def pilot(data):
             wrong += verdict in ("false_alarm", "intentional")
             missed += verdict == "missed"
     rules = {}
+    paired = disputed = field_due = 0
     field_projects = set()
     field_reviews = field_count = field_hits = field_wrong = field_missed = 0
     measured_projects = set()
@@ -621,9 +622,19 @@ def pilot(data):
             raise ValueError("A reviewer is required for field labels")
         field_projects.add(row["project"])
         field_reviews += 1
+        field_due += row.get("followup") == "due"
+        other = row.get("second_reviewer")
+        if other is not None and (not isinstance(other,str) or not other.strip()
+                or other.strip().casefold()==row["reviewer"].strip().casefold()):
+            raise ValueError("Choose distinct reviewers")
         if row.get("followup") == "measured":
             measured_projects.add(row["project"])
         for label in row["labels"]:
+            if "second_verdict" in label:
+                if not other or label["second_verdict"] not in ("confirmed","missed","intentional","false_alarm"):
+                    raise ValueError("Check second verdict and reviewer")
+                paired += 1
+                disputed += label["second_verdict"] != label["verdict"]
             rule = label["rule"]
             if not isinstance(rule,str) or not rule.strip():
                 raise ValueError("Missing rule")
@@ -641,13 +652,14 @@ def pilot(data):
     reviewed = field_hits+field_wrong
     enough_field = len(field_projects)>=5 and field_reviews>=100 and field_count>=500
     field_ready = (enough_field and not field_missed and field_hits>=0.95*reviewed
-                   and measured_projects == field_projects and tracked==settled)
+                   and measured_projects == field_projects and not field_due and not disputed)
     precision = real / (real + wrong) if real + wrong else None
     sufficient = len(sites)>=5 and len(prs)>=100 and len(ids)>=200 and tracked>0
     precision_ok = sufficient and real+wrong>=200 and precision>=0.95
     ready = precision_ok and tracked==settled and not missed
     return dict(
-        field=dict(projects=len(field_projects),reviews=field_reviews,labels=field_count,
+        field=dict(paired=paired, disagreements=disputed, agreement=1-disputed/paired if paired else None,
+                   unpaired=field_count-paired, outstanding=field_due, projects=len(field_projects),reviews=field_reviews,labels=field_count,
                    measured_projects=len(measured_projects),rules=rules,
                    precision_ci95=_wilson(field_hits,reviewed),
                    readiness="review_candidate" if field_ready else "hold" if enough_field else "insufficient_evidence"),
