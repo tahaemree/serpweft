@@ -281,6 +281,8 @@ class Handoff(unittest.TestCase):
             self.assertTrue(verify(root/"good/candidate")["verified"])
             self.assertTrue(verify(root/"good")["verified"])
             from gsc_release import _seal
+            with patch.dict(os.environ, SERPWEFT_HANDOFF_SHA256=_seal(root/"good").upper()):
+                self.assertTrue(verify(root/"good")["verified"])
             repair = json.loads((root/"good/repair.json").read_bytes())
             (root/"good/repair.json").write_text(json.dumps(dict(repair, blocking=5)))
             (root/"good/seal").write_text(_seal(root/"good"))

@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "13.0.0"
+PRODUCER = "13.0.1"
 
 
 def strict_json(raw):
@@ -182,7 +182,7 @@ def verify(folder):
                 raise ValueError("Invalid handoff signature") from exc
         if os.getenv("SERPWEFT_STRICT_CI") == "1" and not (signature or pin):
             raise ValueError("Pin the whole handoff independently")
-        if seal != (root/"seal").read_text() or seal != os.getenv("SERPWEFT_HANDOFF_SHA256", seal):
+        if seal != (root/"seal").read_text() or seal != os.getenv("SERPWEFT_HANDOFF_SHA256", seal).lower():
             raise ValueError("Repair evidence changed")
         verified = verify(root/"candidate")
         result = strict_json((root/"repair.json").read_bytes())

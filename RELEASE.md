@@ -1,3 +1,3 @@
-## From local site analysis to a verified repair
+## Keep target identity in repair checks
 
-Create a searchable offline audit in one step with `serpweft analyze . --public dist --base https://example.org --output ../audit.html`. Trace shared titles and internal paths, prepare source-scoped Codex or Claude Code tasks and verify the full Git handoff before human review. Use authorized daily AI and organic lead aggregates with explicit first-party aliases. See [the v13 guide](V13.md) for strict CI migration and [validation](V13-VALIDATION.md) for measured limits.
+Repair evidence includes target and schema identity. New targets block review even when totals fall. Skipped files stay visible in fix plans. Handoff pins accept either hex case.
