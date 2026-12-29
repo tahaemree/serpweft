@@ -59,3 +59,13 @@ class Identity(unittest.TestCase):
         r["mentions"]=["Acme","Beta"]
         result = geo_import(p,[dict(p,observations=[dict(r,mentions=["Beta","Acme"])])])
         self.assertEqual(len(result["observations"]),len(p["observations"]))
+
+class Ownership(unittest.TestCase):
+    def test_url_only(self):
+        from gsc_workspace import repair_check
+        d = example("repair-check")
+        row = d["before"]["review"]["regressions"][0]
+        del row["file"]
+        self.assertEqual(repair_check(d)["next_step"], "human_review")
+        row["url"] = "https://example.org/other/"
+        self.assertEqual(repair_check(d)["next_step"], "stop")

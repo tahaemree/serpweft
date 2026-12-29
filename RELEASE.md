@@ -1,3 +1,3 @@
-## Match nested routes and normalize comparison inputs
+## Verify URL-only repairs against both source maps
 
-Nested Next.js route groups now resolve together. Rank history normalizes hosts, breaks ties deterministically and exposes the observation interval. AI imports treat mentions as a set and reject substantive conflicts.
+URL-only regression evidence can clear only when the same owner appears in both route maps, is changed within scope and has current device evidence. Missing or conflicting sources still block.

@@ -1,3 +1,9 @@
+# SerpWeft 14.0.3
+
+## Verify URL-only repairs against both source maps
+
+URL-only regression evidence can clear only when the same owner appears in both route maps, is changed within scope and has current device evidence. Missing or conflicting sources still block.
+
 # SerpWeft 14.0.2
 
 ## Match nested routes and normalize comparison inputs
