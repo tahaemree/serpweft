@@ -71,3 +71,11 @@ class Quality(unittest.TestCase):
         for field, value in (("crm", None), ("gsc", dict(data_state="all", overlap=True))):
             with self.assertRaises(ValueError):
                 business_outcomes(dict(d, **{field: value}))
+
+class Render(unittest.TestCase):
+    def test_same_change(self):
+        for field in ("robots", "resolved_canonical"):
+            d = example("repair-check")
+            row = d["after"]["devices"]["pages"][0]
+            row["mobile_script"] = row["desktop_script"] = dict(changed_fields=[field])
+            self.assertIn("required_devices", repair_check(d)["reasons"])

@@ -29,6 +29,9 @@ def main():
     parser.add_argument("--draft", nargs=3, metavar=("OWNER/REPO", "BASE_BRANCH", "HEAD_BRANCH"))
     parser.add_argument("--trusted-build", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    if args.trusted_build is not None and (not args.trusted_build or any(
+            arg.split("=")[0] in parser._option_string_actions for arg in args.trusted_build)):
+        parser.error("Specify PR options before --trusted-build")
     _check_path(args.public)
     if args.prior and not (args.workspace and args.allow_source and args.deployment):
         parser.error("A repair needs workspace, deployment and allowed source paths")
@@ -56,6 +59,9 @@ def main():
             archive = folder.with_suffix(".zip")
             git("archive", "--format=zip", "--output="+str(archive), sha)
             with zipfile.ZipFile(archive) as stream:
+                tracked = set(git("ls-tree", "-rz", "--name-only", sha).split(chr(0))) - {""}
+                if tracked != {e.filename for e in stream.infolist() if not e.is_dir()}:
+                    parser.error("Incomplete Git snapshot, check export-ignore and submodules")
                 for entry in stream.infolist():
                     _check_path(entry.filename.rstrip("/"))
                     if entry.external_attr >> 28 == 10:

@@ -85,6 +85,7 @@ SAFE_ERROR_CODES = frozenset(
         "blocked_credentials",
         "import_failed_state",
         "context_error",
+        "route_change_during_settle",
     }
 )
 
@@ -450,7 +451,7 @@ def _read_dom_html(page: object, max_html_bytes: int) -> tuple[str | None, str |
     dom = page.content()
     if not isinstance(dom, str):
         return None, "navigation_error"
-    # Serialize only open shadow anchors, never execute or modify the original DOM.
+    # Serialize only open shadow anchors, headings and paragraphs, never execute or modify the original DOM.
     if callable(getattr(page, "evaluate", None)):
         anchors = page.evaluate("""limit => {
             const queue = [document], links = [];
@@ -458,10 +459,12 @@ def _read_dom_html(page: object, max_html_bytes: int) -> tuple[str | None, str |
             for (const root of queue) {
                 for (const el of root.querySelectorAll("*")) {
                     if (el.shadowRoot) queue.push(el.shadowRoot);
-                    if (root === document || !el.matches("a[href]")) continue;
-                    const a = document.createElement("a");
-                    a.href = el.href;
-                    a.rel = el.rel;
+                    if (root === document || !el.matches("a[href],h1,h2,h3,p")) continue;
+                    const a = document.createElement(el.localName);
+                    if (el.localName === "a") {
+                        a.href = el.href;
+                        a.rel = el.rel;
+                    }
                     a.textContent = el.textContent;
                     const html = a.outerHTML;
                     if ((size += html.length) > limit) return false;
@@ -1355,12 +1358,12 @@ def capture_pages(
                     if screenshot_info is not None:
                         record["screenshot"] = screenshot_info
                     page_records.append(record)
-                except Exception:
+                except Exception as exc:
                     page_records.append(
                         _make_failed_page_record(
                             route_path,
                             captured_at,
-                            "context_error",
+                            "route_change_during_settle" if str(exc) == "Route changed during observation" else "context_error",
                             console=active["console"],  # type: ignore[arg-type]
                             network=active["network"],  # type: ignore[arg-type]
                         )
