@@ -87,3 +87,23 @@ class LateRender(unittest.TestCase):
         for signal,expected in ((None,(5000,1,False)),("true",(3750,0,True)),("false",(5000,1,False))):
             page.elapsed,page.signal=0,signal
             self.assertEqual(_settle(page,3750,float("inf"),page.url),expected)
+
+class RenderReview(unittest.TestCase):
+    def test_deltas(self):
+        from gsc_evidence import render_review
+        p = example("render-review")
+        self.assertFalse(render_review(p)["blocking"])
+        p["captures"][1]["dom"] += '<meta name="robots" content="noindex">'
+        r = render_review(p)
+        self.assertTrue(r["blocking"])
+        self.assertIn("robots",r["rows"][1]["delta"]["changed_fields"])
+        self.assertNotIn("Office",json.dumps(r))
+        p["captures"].pop()
+        self.assertTrue(render_review(p)["partial"])
+        p["captures"][0]["html"] += "x"
+        with self.assertRaises(ValueError):
+            render_review(p)
+        p = example("render-review")
+        p["captures"] = [p["captures"][0]]*2
+        with self.assertRaises(ValueError):
+            render_review(p)

@@ -1,0 +1,26 @@
+{
+  "authorized": true,
+  "crawl": {
+    "pages": {
+      "https://example.org/": {
+        "state": "observed",
+        "html_sha256": "ddf22b0b0a74ccd7eb776a72b4402adc230e2df57bb11f56b2ac2d75ce9e05ef"
+      }
+    },
+    "incomplete": false
+  },
+  "captures": [
+    {
+      "url": "https://example.org/",
+      "device": "desktop",
+      "html": "<title>Office</title><a href=\"/desks/\">Desks</a>",
+      "dom": "<title>Office</title><a href=\"/desks/\">Desks</a>"
+    },
+    {
+      "url": "https://example.org/",
+      "device": "mobile",
+      "html": "<title>Office</title><a href=\"/desks/\">Desks</a>",
+      "dom": "<title>Office</title><a href=\"/desks/\">Desks</a>"
+    }
+  ]
+}
