@@ -1,3 +1,9 @@
+# SerpWeft 13.8.0
+
+## Explore risk and architecture in one offline report
+
+Use analyze --output for a printable standalone report. Pick a priority or depth to drill into matching routes. Compare coverage, missing targets, traffic components and sitemap discrepancies in the same file.
+
 # SerpWeft 13.7.0
 
 ## Compare agent repairs against a saved source plan

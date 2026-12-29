@@ -1,0 +1,137 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-PLhbMD4/fElyGqovvUfQmHRwWZ4Mj/my6RdYHfbI/Fk='; base-uri 'none'; form-action 'none'">
+<title>SerpWeft | Release review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#142f33;font:16px/1.5 system-ui,sans-serif}
+header,.heading,nav,.filter{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header{background:#082c30;color:white;padding:17px 6vw}header b{letter-spacing:-1px;font-size:23px;color:#84f8be}
+header code,.heading button,output{margin-left:auto}main{max-width:1440px;width:88%;margin:38px auto}
+h1{font-size:clamp(32px,4vw,54px);letter-spacing:-.045em;line-height:1.1;margin:0;overflow-wrap:anywhere}
+p{margin:8px 0;color:#546665}button,input{font:inherit;border:1px solid #bbc9c4;background:white;color:inherit;padding:9px 15px;border-radius:6px;max-width:100%}
+button{cursor:pointer;font-weight:600}button:hover{background:#d6f2de}
+.overview{display:grid;grid-template-columns:1fr 2fr;margin:28px 0;background:white;border:1px solid #dce3dc;border-radius:12px;overflow:hidden}
+.decision,.plot{padding:26px;min-width:0}.decision{background:#123d3e;color:white}
+strong{color:#ffd581;font-size:35px;letter-spacing:-1px}.decision p{color:#b6ead8}
+h2{margin:0;font-size:17px}.chart{display:flex;align-items:flex-end;gap:12px;overflow:auto;min-height:150px}
+.col{flex:1;text-align:center;min-width:52px}.col i{display:block;background:#25987e;margin:5px auto;border-radius:4px 4px 0 0;width:68%}
+small{color:#526763}nav{gap:2px;border-bottom:1px solid #b9cac2}nav button{border:0;border-bottom:3px solid transparent;background:none;border-radius:0}
+button[aria-pressed=true]{border-color:#00745e;color:#00614b}.filter{margin:20px 0;color:#536863}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;background:white;font-size:14px;margin-bottom:14px}
+td,th{text-align:left;padding:15px;border-bottom:1px solid #dae2dc;white-space:nowrap}th{background:#e1ebe5}tr:hover{background:#fff8dd}
+td:first-child{font-weight:650}footer{font-size:13px;color:#526763;padding:16px 0}
+.delta{display:inline-block;letter-spacing:0;font:500 13px system-ui;margin-left:8px}
+.chart{background:repeating-linear-gradient(0deg,transparent,transparent 39px,#edf3f0 39px,#edf3f0 40px)}
+.col:last-child i{background:#0d4545}.col:last-child b{color:#0d4545}
+td,.col{font-variant-numeric:tabular-nums}button:focus-visible,input:focus-visible{outline:3px solid #a76100;outline-offset:2px}
+article{border-top:2px solid #315f5a;padding:18px 0 32px}article h2{overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:650;color:#0b6358;padding-bottom:14px}
+select{padding:9px;background:white;border:1px solid #a5bdb4;border-radius:5px;color:inherit;font:inherit;max-width:100%}
+.filter label{min-width:0}th button{font:inherit;border:0;background:none;padding:0}th button:after{content:" ↕"}
+th[aria-sort=ascending] button:after{content:" ↑"}th[aria-sort=descending] button:after{content:" ↓"}
+:focus-visible{outline:3px solid #be7218;outline-offset:3px}
+@media(max-width:720px){.overview{grid-template-columns:1fr}.heading button{margin-left:0}main{margin:24px auto}nav button{font-size:14px;padding:9px}.plot,.decision{padding:17px}}
+@media print{nav,.filter,button{display:none}th button{display:inline}section[hidden],tr[hidden]{display:revert}.scroll{overflow:visible}td,th{white-space:normal;overflow-wrap:anywhere}}
+</style><style>
+body{background:#f2f7f6;color:#092f35;font-family:"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#092f35;padding-block:12px}header b{color:white}header span{color:#a2e4d7}
+main{width:min(92%,1360px);margin:30px auto}header button{margin-left:auto;color:#092f35}
+h1{font-size:clamp(30px,3vw,46px)}.heading small{font-size:15px}
+.focus{background:white;display:grid;grid-template-columns:1fr 1.2fr;gap:1px;border:1px solid #c6dedb;margin:22px 0}
+.focus>div{padding:24px;min-width:0}.focus>div:first-child{background:#e4f0ed}
+.focus h2{font-size:24px;overflow-wrap:anywhere;letter-spacing:-.03em;margin-top:6px}
+.focus .bars{display:grid;gap:6px}
+.bars button{display:grid;grid-template-columns:8em 1fr 3em;gap:12px;align-items:center;padding:5px 7px;border:0;text-align:left;font-size:14px}
+.bars button:disabled{cursor:default;color:#526763}.bars b{text-align:right}
+.bars i{background:#edf3f2;display:block;height:12px}.bars em{display:block;height:100%}
+.filter{margin:14px 0;gap:10px}.filter button{padding:7px 13px}
+td:last-child{white-space:normal;overflow-wrap:anywhere;min-width:170px}
+tbody td:first-child{overflow-wrap:anywhere;max-width:29em;white-space:normal}
+.levels{display:flex;gap:12px;align-items:flex-end;overflow:auto;padding:15px 0}
+.levels button{display:grid;gap:5px;justify-items:center;min-width:76px;padding:8px;background:transparent;border:0}
+.levels button:hover{background:#e4f0ed}.levels i{display:block;width:34px;background:#007a73}
+section{min-width:0}.scroll{max-height:64vh}thead{position:sticky;top:0}
+#pageswitch{display:flex;gap:12px;align-items:center;justify-content:end}
+nav button{padding-inline:12px}.filter input{width:min(100%,360px)}
+@media(max-width:720px){.focus{grid-template-columns:1fr}.focus>div{padding:14px}
+header{gap:10px;padding:12px 4vw}header button{font-size:13px}header span{display:none}
+.bars button{gap:6px;grid-template-columns:7.5em 1fr 2em}td,th{padding:11px}main{margin-block:20px}
+nav button{padding-inline:8px}.filter input{width:100%}}
+@media print{header button,#pageswitch{display:none}.scroll{max-height:none}
+.bars button{display:grid}thead{position:static}section[hidden]{display:block}td:last-child{min-width:0}}
+</style><header><b>SerpWeft</b><span>Site review</span><button id="print">Print report</button></header><main><div class="heading"><div><h1>example.org</h1><small>14 pages in out (static)</small></div></div><div class="focus"><div><small>First review</small><h2>/products/coffee/</h2><p>Confirm whether this route should appear in search.</p></div><div class="bars"><button data-level="P0" >P0 Index risk<i><em style="width:7.14%;background:#ba4026"></em></i><b>1</b></button><button data-level="P1" >P1 Impact<i><em style="width:7.14%;background:#bb7524"></em></i><b>1</b></button><button data-level="P2" >P2 Inspect<i><em style="width:78.57%;background:#007a73"></em></i><b>11</b></button><button data-level="P3" >P3 No hints<i><em style="width:7.14%;background:#53838b"></em></i><b>1</b></button></div></div><p>robots present · sitemap present · 1 files skipped · 1 unmatched traffic paths</p><nav><button aria-pressed="true">Pages</button><button aria-pressed="false">Architecture</button><button aria-pressed="false">Click changes</button><button aria-pressed="false">Sitemap</button><button aria-pressed="false">Checks</button></nav><div class="filter"><input type="search" aria-label="Search" placeholder="Filter this table"><button id="reset">Clear filters</button><output aria-live="polite"></output></div><section><p>Select a priority bar to filter routes. Verify intent before changing index rules.</p><div class="scroll"><table><thead><tr><th>Route</th><th>Priority</th><th>Clicks exposed</th><th>Clicks lost</th><th>Events lost</th><th>Review</th></tr></thead><tbody><tr><td>/products/coffee/</td><td>P0</td><td>10000</td><td>0</td><td>—</td><td>verify_index_intent, noindex</td></tr><tr><td>/stories/</td><td>P1</td><td>30</td><td>20</td><td>—</td><td>clicks_declined, html_language_review, canonical_absent, description_review, h1_review, missing_alt</td></tr><tr><td>/guides/coffee-0/</td><td>P2</td><td>—</td><td>—</td><td>—</td><td>unreached</td></tr><tr><td>/guides/coffee-1/</td><td>P2</td><td>—</td><td>—</td><td>—</td><td>unreached</td></tr><tr><td>/guides/coffee-2/</td><td>P2</td><td>—</td><td>—</td><td>—</td><td>unreached</td></tr><tr><td>/guides/coffee-3/</td><td>P2</td><td>—</td><td>—</td><td>—</td><td>unreached</td></tr><tr><td>/guides/coffee-4/</td><td>P2</td><td>—</td><td>—</td><td>—</td><td>unreached</td></tr><tr><td>/guides/coffee-5/</td><td>P2</td><td>—</td><td>—</td><td>—</td><td>unreached</td></tr><tr><td>/guides/coffee-6/</td><td>P2</td><td>—</td><td>—</td><td>—</td><td>unreached</td></tr><tr><td>/guides/coffee-7/</td><td>P2</td><td>—</td><td>—</td><td>—</td><td>unreached</td></tr><tr><td>/guides/coffee-8/</td><td>P2</td><td>—</td><td>—</td><td>—</td><td>unreached</td></tr><tr><td>/guides/coffee-9/</td><td>P2</td><td>—</td><td>—</td><td>—</td><td>unreached</td></tr><tr><td>/store/</td><td>P2</td><td>—</td><td>—</td><td>—</td><td>unreached</td></tr><tr><td>/</td><td>P3</td><td>—</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div></section><section hidden><p>Depth follows internal links from /. Weight is relative to a site average of 1. Confirm routes on deployment.</p><div class="levels"><button aria-label="Depth 0" data-depth="0">1<i style="height:8px"></i><small>Depth 0</small></button><button aria-label="Depth 1" data-depth="1">2<i style="height:16px"></i><small>Depth 1</small></button><button aria-label="Unreached" data-depth="—">11<i style="height:90px"></i><small>Unreached</small></button></div><div class="scroll"><table><thead><tr><th>Route</th><th>Depth</th><th>Inbound</th><th>Weight</th><th>Nofollow</th><th>Similar page</th><th>Unverified targets</th></tr></thead><tbody><tr><td>/products/coffee/</td><td>1</td><td>1</td><td>1.343434</td><td>0</td><td>—</td><td>—</td></tr><tr><td>/stories/</td><td>1</td><td>1</td><td>1.343434</td><td>0</td><td>—</td><td>—</td></tr><tr><td>/guides/coffee-0/</td><td>—</td><td>0</td><td>0.942761</td><td>0</td><td>—</td><td>—</td></tr><tr><td>/guides/coffee-1/</td><td>—</td><td>0</td><td>0.942761</td><td>0</td><td>—</td><td>—</td></tr><tr><td>/guides/coffee-2/</td><td>—</td><td>0</td><td>0.942761</td><td>0</td><td>—</td><td>—</td></tr><tr><td>/guides/coffee-3/</td><td>—</td><td>0</td><td>0.942761</td><td>0</td><td>—</td><td>—</td></tr><tr><td>/guides/coffee-4/</td><td>—</td><td>0</td><td>0.942761</td><td>0</td><td>—</td><td>—</td></tr><tr><td>/guides/coffee-5/</td><td>—</td><td>0</td><td>0.942761</td><td>0</td><td>—</td><td>—</td></tr><tr><td>/guides/coffee-6/</td><td>—</td><td>0</td><td>0.942761</td><td>0</td><td>—</td><td>—</td></tr><tr><td>/guides/coffee-7/</td><td>—</td><td>0</td><td>0.942761</td><td>0</td><td>—</td><td>—</td></tr><tr><td>/guides/coffee-8/</td><td>—</td><td>0</td><td>0.942761</td><td>0</td><td>—</td><td>—</td></tr><tr><td>/guides/coffee-9/</td><td>—</td><td>0</td><td>0.942761</td><td>0</td><td>—</td><td>—</td></tr><tr><td>/store/</td><td>—</td><td>0</td><td>0.942761</td><td>0</td><td>—</td><td>—</td></tr><tr><td>/</td><td>0</td><td>0</td><td>0.942761</td><td>0</td><td>—</td><td>/gone/, /store</td></tr></tbody></table></div></section><section hidden><p>Compare final windows. These components explain arithmetic changes, not causation.</p><div class="scroll"><table><thead><tr><th>Route</th><th>Impression effect</th><th>CTR effect</th><th>Lost events</th></tr></thead><tbody><tr><td>/products/coffee/</td><td>—</td><td>—</td><td>—</td></tr><tr><td>/stories/</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div></section><section hidden><p>Check the local sitemap and its coverage against the export.</p><div class="scroll"><table><thead><tr><th>File</th><th>Entry</th><th>Review</th></tr></thead><tbody><tr><td>—</td><td>1</td><td>sitemap_missing_file</td></tr><tr><td>out/guides/coffee-0/index.html</td><td>—</td><td>sitemap_omitted</td></tr><tr><td>out/guides/coffee-1/index.html</td><td>—</td><td>sitemap_omitted</td></tr><tr><td>out/guides/coffee-2/index.html</td><td>—</td><td>sitemap_omitted</td></tr><tr><td>out/guides/coffee-3/index.html</td><td>—</td><td>sitemap_omitted</td></tr><tr><td>out/guides/coffee-4/index.html</td><td>—</td><td>sitemap_omitted</td></tr><tr><td>out/guides/coffee-5/index.html</td><td>—</td><td>sitemap_omitted</td></tr><tr><td>out/guides/coffee-6/index.html</td><td>—</td><td>sitemap_omitted</td></tr><tr><td>out/guides/coffee-7/index.html</td><td>—</td><td>sitemap_omitted</td></tr><tr><td>out/guides/coffee-8/index.html</td><td>—</td><td>sitemap_omitted</td></tr><tr><td>out/guides/coffee-9/index.html</td><td>—</td><td>sitemap_omitted</td></tr><tr><td>out/index.html</td><td>—</td><td>sitemap_omitted</td></tr><tr><td>out/store/index.html</td><td>—</td><td>sitemap_omitted</td></tr><tr><td>out/stories/index.html</td><td>—</td><td>sitemap_omitted</td></tr></tbody></table></div></section><section hidden><p>Repeated declarations may produce several instances on one page.</p><div class="scroll"><table><thead><tr><th>Check</th><th>Instances</th><th>Action</th></tr></thead><tbody><tr><td>unreached</td><td>11</td><td>Verify routing and internal links from the home page</td></tr><tr><td>noindex</td><td>1</td><td>Confirm index intent with the owner before changing robots directives.</td></tr><tr><td>html_language_review</td><td>1</td><td>Check the document language tag.</td></tr><tr><td>canonical_absent</td><td>1</td><td>Check HTTP Link headers and duplicate URLs before adding a canonical.</td></tr><tr><td>description_review</td><td>1</td><td>Review the page-specific snippet description.</td></tr><tr><td>h1_review</td><td>1</td><td>Check that the main visible heading clearly describes the page.</td></tr><tr><td>missing_alt</td><td>1</td><td>Describe informative images and use empty alt for decorative images.</td></tr></tbody></table></div></section><div id="pageswitch"><button id="prev">Previous</button><span></span><button id="more">Next</button></div><footer>Static HTML only. A dash indicates missing evidence. Confirm redirects, rendering and intent before editing.</footer></main><script>
+const tabs=[...document.querySelectorAll("nav button")],panes=[...document.querySelectorAll("section")],q=document.querySelector("input")
+const paging=document.querySelector("#pageswitch")
+let offset=0,level="",depth=""
+function filter(){
+ if(paging){
+   const rows=[...document.querySelectorAll("section:not([hidden]) tbody tr")]
+   let hits=0
+   const term=q.value.trim().toLowerCase()
+   for(const row of rows){
+     const ok=(!level||row.cells[1].textContent===level)&&(!depth||row.cells[1].textContent===depth)&&row.textContent.toLowerCase().includes(term)
+     row.hidden=!ok||hits<offset||hits>=offset+50
+     if(ok)hits++
+   }
+   document.querySelector("output").textContent=(level?level+" · ":"")+hits+" rows"
+   paging.querySelector("span").textContent=hits?(offset+1)+"–"+Math.min(offset+50,hits)+" / "+hits:"No matches"
+   document.querySelector("#prev").disabled=offset===0
+   document.querySelector("#more").disabled=offset+50>=hits
+   return
+ }
+ let count=0
+ for(const row of document.querySelectorAll("section:not([hidden]) tbody tr")){
+   row.hidden=!row.textContent.toLowerCase().includes(q.value.trim().toLowerCase())
+   if(!row.hidden) count++
+ }
+ document.querySelector("output").textContent=count+" rows"
+}
+tabs.forEach((button,i)=>button.onclick=()=>{
+ tabs.forEach((b,j)=>{b.setAttribute("aria-pressed",String(i===j));panes[j].hidden=i!==j})
+ offset=0;level="";depth="";q.value="";filter()
+})
+if(q){q.oninput=()=>{offset=0;filter()};filter()}
+if(paging){
+ document.querySelector("#prev").onclick=()=>{offset=Math.max(0,offset-50);filter()}
+ document.querySelector("#more").onclick=()=>{offset+=50;filter()}
+ document.querySelector("#reset").onclick=()=>{level="";depth="";offset=0;q.value="";filter()}
+ for(const b of document.querySelectorAll("[data-depth]"))b.onclick=()=>{
+   depth=b.dataset.depth;offset=0;q.value="";filter()
+   document.querySelector("output").textContent+=" at "+b.getAttribute("aria-label")
+ }
+ for(const b of document.querySelectorAll("[data-level]"))b.onclick=()=>{
+   tabs[0].click();level=b.dataset.level;filter();q.focus()
+ }
+}
+const picker=document.querySelector("#project"),risk=document.querySelector("#risk")
+function projects(){
+ let visible=0
+ document.querySelectorAll("article").forEach((node,i)=>{
+   node.hidden=(picker.value!=="all"&&picker.value!==String(i))||(risk.value!=="all"&&risk.value!==node.dataset.risk)
+   if(!node.hidden) visible++
+ })
+ document.querySelector("output").textContent=visible+" projects"
+}
+if(picker){picker.onchange=risk.onchange=projects;projects()}
+for(const table of document.querySelectorAll("table")){
+ const headers=[...table.querySelectorAll("th")]
+ headers.forEach((head,index)=>{
+   const button=document.createElement("button")
+   button.textContent=head.textContent
+   head.replaceChildren(button)
+   button.onclick=()=>{
+     const ascending=head.getAttribute("aria-sort")!=="ascending"
+     headers.forEach(h=>h.removeAttribute("aria-sort"))
+     head.setAttribute("aria-sort",ascending?"ascending":"descending")
+     const body=table.tBodies[0]
+     const key=row=>row.cells[index].textContent
+     const cmp=(a,b)=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))?Number(a)-Number(b):a.localeCompare(b,undefined,{numeric:true})
+     const sorted=[...body.rows].sort((a,b)=>(ascending?1:-1)*cmp(key(a),key(b)))
+     const fragment=document.createDocumentFragment()
+     for(const row of sorted)fragment.append(row)
+     body.append(fragment)
+     if(paging){offset=0;filter()}
+   }
+ })
+}
+document.querySelector("#print").onclick=()=>window.print()
+</script></html>

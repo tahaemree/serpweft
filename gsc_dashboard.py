@@ -436,7 +436,24 @@ th[aria-sort=ascending] button:after{content:" ↑"}th[aria-sort=descending] but
 </style>"""
 SCRIPT = """<script>
 const tabs=[...document.querySelectorAll("nav button")],panes=[...document.querySelectorAll("section")],q=document.querySelector("input")
+const paging=document.querySelector("#pageswitch")
+let offset=0,level="",depth=""
 function filter(){
+ if(paging){
+   const rows=[...document.querySelectorAll("section:not([hidden]) tbody tr")]
+   let hits=0
+   const term=q.value.trim().toLowerCase()
+   for(const row of rows){
+     const ok=(!level||row.cells[1].textContent===level)&&(!depth||row.cells[1].textContent===depth)&&row.textContent.toLowerCase().includes(term)
+     row.hidden=!ok||hits<offset||hits>=offset+50
+     if(ok)hits++
+   }
+   document.querySelector("output").textContent=(level?level+" · ":"")+hits+" rows"
+   paging.querySelector("span").textContent=hits?(offset+1)+"–"+Math.min(offset+50,hits)+" / "+hits:"No matches"
+   document.querySelector("#prev").disabled=offset===0
+   document.querySelector("#more").disabled=offset+50>=hits
+   return
+ }
  let count=0
  for(const row of document.querySelectorAll("section:not([hidden]) tbody tr")){
    row.hidden=!row.textContent.toLowerCase().includes(q.value.trim().toLowerCase())
@@ -446,9 +463,21 @@ function filter(){
 }
 tabs.forEach((button,i)=>button.onclick=()=>{
  tabs.forEach((b,j)=>{b.setAttribute("aria-pressed",String(i===j));panes[j].hidden=i!==j})
- q.value="";filter()
+ offset=0;level="";depth="";q.value="";filter()
 })
-if(q){q.oninput=filter;filter()}
+if(q){q.oninput=()=>{offset=0;filter()};filter()}
+if(paging){
+ document.querySelector("#prev").onclick=()=>{offset=Math.max(0,offset-50);filter()}
+ document.querySelector("#more").onclick=()=>{offset+=50;filter()}
+ document.querySelector("#reset").onclick=()=>{level="";depth="";offset=0;q.value="";filter()}
+ for(const b of document.querySelectorAll("[data-depth]"))b.onclick=()=>{
+   depth=b.dataset.depth;offset=0;q.value="";filter()
+   document.querySelector("output").textContent+=" at "+b.getAttribute("aria-label")
+ }
+ for(const b of document.querySelectorAll("[data-level]"))b.onclick=()=>{
+   tabs[0].click();level=b.dataset.level;filter();q.focus()
+ }
+}
 const picker=document.querySelector("#project"),risk=document.querySelector("#risk")
 function projects(){
  let visible=0
@@ -472,7 +501,11 @@ for(const table of document.querySelectorAll("table")){
      const body=table.tBodies[0]
      const key=row=>row.cells[index].textContent
      const cmp=(a,b)=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))?Number(a)-Number(b):a.localeCompare(b,undefined,{numeric:true})
-     body.append(...[...body.rows].sort((a,b)=>(ascending?1:-1)*cmp(key(a),key(b))))
+     const sorted=[...body.rows].sort((a,b)=>(ascending?1:-1)*cmp(key(a),key(b)))
+     const fragment=document.createDocumentFragment()
+     for(const row of sorted)fragment.append(row)
+     body.append(fragment)
+     if(paging){offset=0;filter()}
    }
  })
 }
@@ -505,29 +538,101 @@ def brief(data):
               "Check comparable final search data on days 7, 14 and 28. "
               "Traffic gains remain unproven until measured.</p></main>" + SCRIPT)
 
+AUDIT_STYLE = """<style>
+body{background:#f2f7f6;color:#092f35;font-family:"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#092f35;padding-block:12px}header b{color:white}header span{color:#a2e4d7}
+main{width:min(92%,1360px);margin:30px auto}header button{margin-left:auto;color:#092f35}
+h1{font-size:clamp(30px,3vw,46px)}.heading small{font-size:15px}
+.focus{background:white;display:grid;grid-template-columns:1fr 1.2fr;gap:1px;border:1px solid #c6dedb;margin:22px 0}
+.focus>div{padding:24px;min-width:0}.focus>div:first-child{background:#e4f0ed}
+.focus h2{font-size:24px;overflow-wrap:anywhere;letter-spacing:-.03em;margin-top:6px}
+.focus .bars{display:grid;gap:6px}
+.bars button{display:grid;grid-template-columns:8em 1fr 3em;gap:12px;align-items:center;padding:5px 7px;border:0;text-align:left;font-size:14px}
+.bars button:disabled{cursor:default;color:#526763}.bars b{text-align:right}
+.bars i{background:#edf3f2;display:block;height:12px}.bars em{display:block;height:100%}
+.filter{margin:14px 0;gap:10px}.filter button{padding:7px 13px}
+td:last-child{white-space:normal;overflow-wrap:anywhere;min-width:170px}
+tbody td:first-child{overflow-wrap:anywhere;max-width:29em;white-space:normal}
+.levels{display:flex;gap:12px;align-items:flex-end;overflow:auto;padding:15px 0}
+.levels button{display:grid;gap:5px;justify-items:center;min-width:76px;padding:8px;background:transparent;border:0}
+.levels button:hover{background:#e4f0ed}.levels i{display:block;width:34px;background:#007a73}
+section{min-width:0}.scroll{max-height:64vh}thead{position:sticky;top:0}
+#pageswitch{display:flex;gap:12px;align-items:center;justify-content:end}
+nav button{padding-inline:12px}.filter input{width:min(100%,360px)}
+@media(max-width:720px){.focus{grid-template-columns:1fr}.focus>div{padding:14px}
+header{gap:10px;padding:12px 4vw}header button{font-size:13px}header span{display:none}
+.bars button{gap:6px;grid-template-columns:7.5em 1fr 2em}td,th{padding:11px}main{margin-block:20px}
+nav button{padding-inline:8px}.filter input{width:100%}}
+@media print{header button,#pageswitch{display:none}.scroll{max-height:none}
+.bars button{display:grid}thead{position:static}section[hidden]{display:block}td:last-child{min-width:0}}
+</style>"""
+
+
 def project_report(report):
-    """Self-contained first audit from local exports."""
+    """A route-first triage report with local filtering and no network requests."""
     from collections import Counter
     pages = report["pages"]
     totals = Counter(item["code"] for p in pages for item in p["findings"])
-    affected = sum(bool(p["findings"]) for p in pages)
-    rows = [(p["path"], p["depth"], p["inbound"], p["lost_clicks"],
-             ", ".join(item["code"] for item in p["findings"]) or "No hints") for p in pages]
-    checks = {item["code"]: item["check"] for p in pages for item in p["findings"]}
-    return (STYLE + "<header><b>SerpWeft</b> · Local analysis</header><main>"
-            + '<div class="heading"><h1>' + text(report["origin"])
-            + '</h1><button id="print">Print report</button></div>'
-            + '<div class="overview"><div class="decision"><strong>' + str(affected)
-            + ' / ' + str(len(pages)) + '</strong><p>Pages with review hints</p></div>'
-            + '<div class="plot"><h2>' + text(report["framework"]) + ' · ' + text(report["build"])
-            + '</h2><p>' + " · ".join(name + (" present" if report[name] else " absent")
-                                       for name in ("robots", "sitemap"))
-            + '</p><p>' + str(report["skipped"]) + ' files skipped · ' + str(report["traffic_unmatched"])
-            + ' unmatched traffic paths</p></div></div>'
-            + '<nav><button aria-pressed="true">Pages</button><button aria-pressed="false">Checks</button></nav>'
-            + '<div class="filter"><input type="search" aria-label="Search" placeholder="Filter rows"><output></output></div>'
-            + "<section>" + table(["Route", "Depth", "Inbound", "Lost clicks", "Review"], rows)
-            + "</section><section hidden>" + table(["Check", "Count", "Action"],
-                [(key, n, checks[key]) for key, n in totals.most_common()])
-            + "</section><footer>Static HTML only · Exact paths from / · A dash indicates unknown data. "
-              "Confirm redirects, rendering and intent before editing.</footer></main>" + SCRIPT)
+    counts = Counter(p["priority"] for p in pages)
+    checks = {item["code"]:item["check"] for p in pages for item in p["findings"]}
+    first = pages[0]
+    titles = ["Index risk", "Impact", "Inspect", "No hints"]
+    colors = ["#ba4026", "#bb7524", "#007a73", "#53838b"]
+    bars = []
+    for i, label in enumerate(titles):
+        n = counts["P"+str(i)]
+        bars.append(f'<button data-level="P{i}" {"" if n else "disabled"}>P{i} {label}'
+                    f'<i><em style="width:{100*n/len(pages):.2f}%;background:{colors[i]}"></em></i><b>{n}</b></button>')
+    labels = {
+        "Pages": (["Route","Priority","Clicks exposed","Clicks lost","Events lost","Review"],
+                  [(p["path"],p["priority"],p["exposed_clicks"],p["lost_clicks"],p["lost_events"],
+                    ", ".join(dict.fromkeys(p["reasons"]+[f["code"] for f in p["findings"]])) or None) for p in pages]),
+        "Architecture": (["Route","Depth","Inbound","Weight","Nofollow","Similar page","Unverified targets"],
+                         [(p["path"],p["depth"],p["inbound"],p["internal_weight"],p["nofollow"],
+                           p.get("similar_to",{}).get("path"),", ".join(p["unverified_links"]) or None) for p in pages]),
+        "Click changes": (["Route","Impression effect","CTR effect","Lost events"],
+                          [(p["path"], (p["click_change"] or {}).get("impressions"), (p["click_change"] or {}).get("ctr"),
+                            p["lost_events"]) for p in pages if p["lost_clicks"] is not None or p["lost_events"] is not None]),
+        "Sitemap": (["File","Entry","Review"],[(s.get("file"),s.get("entry"),s["code"]) for s in report["sitemap_findings"]]),
+        "Checks": (["Check","Instances","Action"],[(k,n,checks[k]) for k,n in totals.most_common()]),
+    }
+    hints = ["Select a priority bar to filter routes. Verify intent before changing index rules.",
+             "Depth follows internal links from /. Weight is relative to a site average of 1. Confirm routes on deployment.",
+             "Compare final windows. These components explain arithmetic changes, not causation.",
+             "Check the local sitemap and its coverage against the export.",
+             "Repeated declarations may produce several instances on one page."]
+    tabs = "".join(f'<button aria-pressed="{str(i==0).lower()}">{name}</button>' for i,name in enumerate(labels))
+    depths = Counter(p["depth"] for p in pages)
+    bars_by_depth = []
+    peak = max(depths.values())
+    for depth in sorted(depths,key=lambda d:(d is None,d)):
+        label = "Unreached" if depth is None else f"Depth {depth}"
+        n = depths[depth]
+        height = max(2, round(90*n/peak))
+        bars_by_depth.append(f'<button aria-label="{label}" data-depth="{text(depth)}">{n}'
+                             f'<i style="height:{height}px"></i><small>{label}</small></button>')
+    chart = '<div class="levels">' + "".join(bars_by_depth) + '</div>'
+    panes = "".join("<section"+(" hidden" if i else "")+"><p>"+hints[i]+"</p>"+(chart if i==1 else "")+table(*entry)+"</section>"
+                    for i,entry in enumerate(labels.values()))
+    reason = next(iter(first["reasons"]), None)
+    instruction = {"verify_index_intent":"Confirm whether this route should appear in search.",
+                   "index_intent_conflict":"Check robots and noindex against the approved index policy.",
+                   "verify_canonical":"Confirm the intended canonical destination.",
+                   "events_declined":"Compare key events with search demand.",
+                   "clicks_declined":"Review impressions and click-through rate."}.get(reason)
+    if not instruction:
+        instruction = first["findings"][0]["check"] if first["findings"] else "Confirm status codes and rendered content."
+    return (STYLE + AUDIT_STYLE + "<header><b>SerpWeft</b><span>Site review</span>"
+            + '<button id="print">Print report</button></header><main><div class="heading"><div><h1>'
+            + text(report["origin"].removeprefix("https://")) + "</h1><small>"
+            + str(len(pages)) + " pages in " + text(report["build"]) + " (" + text(report["framework"]) + ")</small></div></div>"
+            + '<div class="focus"><div><small>First review</small><h2>' + text(first["path"]) + "</h2><p>"
+            + text(instruction) + '</p></div><div class="bars">' + "".join(bars) + "</div></div>"
+            + '<p>' + " · ".join(name + (" present" if report[name] else " absent") for name in ("robots", "sitemap"))
+            + " · " + str(report["skipped"]) + ' files skipped · ' + str(report["traffic_unmatched"])
+            + ' unmatched traffic paths</p><nav>' + tabs + '</nav>'
+            + '<div class="filter"><input type="search" aria-label="Search" placeholder="Filter this table">'
+              '<button id="reset">Clear filters</button><output aria-live="polite"></output></div>'
+            + panes + '<div id="pageswitch"><button id="prev">Previous</button><span></span>'
+              '<button id="more">Next</button></div><footer>Static HTML only. A dash indicates missing evidence. '
+              'Confirm redirects, rendering and intent before editing.</footer></main>' + SCRIPT)
