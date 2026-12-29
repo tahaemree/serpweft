@@ -960,8 +960,8 @@ def _settle(page, minimum, deadline, expected):
         const state = {n: 0}
         const obs = new MutationObserver(records => { state.n += records.length })
         obs.observe(document, {subtree:true, childList:true, characterData:true, attributes:true,
-            attributeFilter:['name','content','href','rel','lang','hreflang','alt','src']})
-        return {read: () => state.n, stop: () => obs.disconnect()}
+            attributeFilter:['name','content','href','rel','lang','hreflang','alt','src','data-serpweft-ready']})
+        return {read: () => [state.n, document.documentElement.getAttribute("data-serpweft-ready")], stop: () => obs.disconnect()}
     }""")
     elapsed = previous = quiet = 0
     try:
@@ -972,13 +972,13 @@ def _settle(page, minimum, deadline, expected):
             page.wait_for_timeout(step)
             if page.url != expected:
                 raise ValueError("Route changed during observation")
-            count = observer.evaluate("o => o.read()")
+            count, ready = observer.evaluate("o => o.read()")
             quiet = quiet+step if count == previous else 0
             previous = count
             elapsed += step
-            if elapsed >= minimum and quiet >= 750:
+            if elapsed >= minimum and quiet >= 750 and ready == 'true':
                 break
-        return elapsed, previous, quiet >= 750
+        return elapsed, previous, quiet >= 750 and ready in (None, 'true')
     finally:
         try:
             observer.evaluate("o => o.stop()")

@@ -69,3 +69,21 @@ class Ownership(unittest.TestCase):
         self.assertEqual(repair_check(d)["next_step"], "human_review")
         row["url"] = "https://example.org/other/"
         self.assertEqual(repair_check(d)["next_step"], "stop")
+
+class LateRender(unittest.TestCase):
+    def test_ready_signal(self):
+        from gsc_capture import _settle
+        class Page:
+            url = "http://localhost/"
+            def evaluate_handle(self, code):
+                return self
+            def evaluate(self, code):
+                return [int(self.elapsed>=4600),self.signal]
+            def wait_for_timeout(self, ms):
+                self.elapsed += ms
+            def dispose(self):
+                pass
+        page=Page()
+        for signal,expected in ((None,(5000,1,False)),("true",(3750,0,True)),("false",(5000,1,False))):
+            page.elapsed,page.signal=0,signal
+            self.assertEqual(_settle(page,3750,float("inf"),page.url),expected)
