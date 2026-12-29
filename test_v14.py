@@ -207,3 +207,9 @@ class Panels(unittest.TestCase):
             self.assertIn("data-level",html)
             self.assertNotIn("<img src=x>",html)
             self.assertIn("Content-Security-Policy",html)
+
+class BenchmarkTests(unittest.TestCase):
+    def test_offline_replay(self):
+        from scripts.benchmark14 import scale, mutations
+        self.assertEqual(scale(31)["edges"], 30)
+        self.assertEqual(mutations(2)["detected"], 10)
