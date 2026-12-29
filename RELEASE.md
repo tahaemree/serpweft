@@ -1,3 +1,3 @@
-## Track daily competitor exports and missing observations
+## Measure citation coverage alongside ranking history
 
-Schedule `serpweft-ops market-history examples/market-history.json --inbox market --through 2026-01-03` with a private directory containing one authorized JSON export per file. Use distinct source IDs per day. Missing days exit 1. Gaps suppress daily comparisons. Rank opportunities pair your URL with the strongest observed rival.
+Add an optional market-history input as market in a geo-track panel. Matched dates, URLs, locales and devices show citation counts beside rank, without attributing changes to AI. Authorized inbox rows can supply answer instead of mentions. Exact brand matches are extracted locally. Set competitor_limit up to 20. Wilson bands describe sample uncertainty and assume independent prompts.
