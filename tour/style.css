@@ -26,3 +26,10 @@ footer{border-top:1px solid #b7c6bb;padding:26px 0;flex-wrap:wrap}
 footer b{margin-right:auto}
 @media(max-width:890px){main{grid-template-columns:1fr}section p{max-width:none}body{max-width:690px}header{height:76px}}
 @media(max-width:460px){nav{gap:10px}strong{font-size:20px}h1{font-size:44px}.bar{gap:6px}button{padding:8px}.bar,code,pre{font-size:13px}footer{gap:14px}}
+
+.sim{border-top:1px solid #b7c6bb;padding:48px 0;display:grid;grid-template-columns:1fr 1.06fr;align-items:center;gap:6vw}
+.sim svg{width:100%;max-height:250px}
+.sim p{font-size:17px}
+#sim-result{min-height:3.5em;text-align:center;font-weight:600}
+#edge{margin:0;border:0}
+@media(max-width:800px){.sim{grid-template-columns:1fr;gap:24px}}

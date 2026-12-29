@@ -868,6 +868,9 @@ def crawl(data):
     host = data["host"]
     budget, depth = data["budget"], data.get("depth", 3)
     interval = data.get("delay_ms", 1000)
+    limit = data.get("link_limit",2000)
+    if type(limit) is not int or not 1 <= limit <= 10000:
+        raise ValueError("Expected link_limit in 1..10000")
     if (data.get("authorized") is not True or host not in os.getenv("SERPWEFT_WATCH_HOSTS","").split(",")
             or not re.fullmatch(r"[a-z0-9.-]+",host) or type(budget) is not int or not 2 <= budget <= 5000
             or type(depth) is not int or not 0 <= depth <= 30 or type(interval) is not int
@@ -936,7 +939,10 @@ def crawl(data):
         enqueue(normalize_url(seed),0,())
     # Single-writer local checkpoint for a bounded, named crawl.
     if run is not None:
-        scope = hashlib.sha256(json.dumps([host, seeds, depth, data.get("pagination"), sorted(sitemap)]).encode()).hexdigest()
+        scope_fields = [host, seeds, depth, data.get("pagination"), sorted(sitemap)]
+        if limit != 2000:
+            scope_fields.append(limit)
+        scope = hashlib.sha256(json.dumps(scope_fields).encode()).hexdigest()
         with closing(sqlite3.connect(state)) as db, db:
             os.chmod(state, 0o600)
             db.execute("CREATE TABLE IF NOT EXISTS scans(id TEXT PRIMARY KEY, scope TEXT, payload TEXT)")
@@ -1002,10 +1008,11 @@ def crawl(data):
             if canonical and permitted(canonical):
                 groups[canonical].append(url)
             targets=sorted(u for u in meta["links"] if permitted(u))
-            if len(targets)>2000:
+            if len(targets)>limit:
+                row["omitted_links"] = len(targets)-limit
                 row["truncated"]=True
                 targets.sort(key=set(meta["nofollow"]).__contains__)
-            links[url]=targets[:2000]
+            links[url]=targets[:limit]
             row["nofollow"] = sorted(set(links[url]).intersection(meta["nofollow"]))
             if level<depth:
                 excluded=set(meta["nofollow"])

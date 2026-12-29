@@ -820,7 +820,7 @@ def market_history(data):
                 provider=provider, locale=locale, device=device, timeline=timeline, series=series,
                 rows=count, known_cost_usd=round(cost,4), cost_incomplete=missing_cost, credits=credits, requests=0)
 
-def market_inbox(data, folder, through):
+def market_batches(data, folder, through):
     from gsc_release import strict_json
     end = date.fromisoformat(through)
     if folder.is_symlink() or not folder.is_dir() or end < date.fromisoformat(data["as_of"]):
@@ -832,7 +832,12 @@ def market_inbox(data, folder, through):
     batches = data["exports"] + [strict_json(f.read_bytes()) for f in files]
     if len({(b["as_of"],b["source"]) for b in batches}) != len(batches):
         raise ValueError("Duplicate daily source")
-    result = market_history(dict(data, as_of=through, exports=batches))
+    return dict(data, as_of=through, exports=batches)
+
+
+def market_inbox(data, folder, through):
+    end = date.fromisoformat(through)
+    result = market_history(market_batches(data,folder,through))
     days = {row["date"] for row in result["timeline"]}
     start = date.fromisoformat(min(days))
     if (end-start).days >= 366:

@@ -1,3 +1,3 @@
-## Add reproducible mutation tests and framework repair trials
+## SerpWeft 15
 
-See [validation and pilot instructions](V15-VALIDATION.md). Hash-check documents, run the detector controls, exercise repair decisions across five layouts and prepare a blind review sheet. Controlled outcomes do not measure traffic improvement.
+Use the new read-only `review_project_change` tool to review source ownership, prior outcomes and architecture changes in Codex or Claude Code. [Try the link simulator](https://tahaemree.github.io/serpweft/#simulate) and [rebuild your plans](https://github.com/tahaemree/serpweft/blob/v15.0.0/V15.md). Daily AI and market imports can share one scheduled run.

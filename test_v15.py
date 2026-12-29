@@ -254,3 +254,78 @@ class Trials(unittest.TestCase):
             with self.assertRaises(ValueError):
                 evaluate(path)
         trial("nuxt","pages/index.vue",1)
+
+class ProjectReview(unittest.IsolatedAsyncioTestCase):
+    async def test_scoped_plan(self):
+        from test_gsc_server import _load_module
+        from gsc_workspace import analyze_project,review_tasks
+        site="sc-domain:example.org"
+        m=_load_module({"GSC_ALLOWED_SITES":site})
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            url="https://example.org/"
+            args=SimpleNamespace(root=root,public=None,base=url,traffic=None,allow_source=["index.html"],sources=None)
+            def save(name,body):
+                (root/"index.html").write_text(body)
+                plan=review_tasks(args,analyze_project(args))
+                (root/name).write_text(json.dumps(plan))
+                return str(root/name)
+            old=save("before.json",'<meta name="robots" content="noindex"><title>Old</title>')
+            new=save("after.json","<title>New</title>")
+            with patch.dict(os.environ,SERPWEFT_PLAN=old,SERPWEFT_CANDIDATE=new,GSC_EXPERIMENTS_DIR=""):
+                result=await m.review_project_change(site,url)
+                self.assertEqual(result["next_step"],"verify_devices_and_git")
+                self.assertFalse(result["auto_publish"])
+                self.assertEqual(result["comparison"]["cleared"],1)
+                self.assertTrue((await m.review_project_change(site,url+"unknown")).is_error)
+                self.assertTrue((await m.review_project_change(site,"https://example.com/")).is_error)
+
+class CrawlPolicy(unittest.TestCase):
+    def test_link_budget_and_429(self):
+        from gsc_live import crawl
+        base="https://example.org/"
+        def fetch(url):
+            h = Message()
+            h["Content-Type"]="text/html"
+            h["Retry-After"]="120"
+            if url.endswith("robots.txt"):
+                return 404,h,""
+            if url==base:
+                return 200,h,'<a rel="nofollow" href="/a">A</a><a href="/b">B</a>'
+            return 429,h,""
+        d = dict(authorized=True,host="example.org",run_id="cap",seeds=[base],budget=4,link_limit=1)
+        with (tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ,SERPWEFT_WATCH_HOSTS="example.org",
+              SERPWEFT_CRAWL_DB=str(Path(tmp)/"db")),patch("time.sleep"),patch("gsc_live.request",fetch),
+              patch("time.time",return_value=100) as clock):
+            r = crawl(d)
+            self.assertEqual(r["links"][base],[base+"b"])
+            self.assertEqual(r["pages"][base]["omitted_links"],1)
+            self.assertEqual(crawl(d)["requests"],0)
+            for clock.return_value in (221,342):
+                r=crawl(d)
+            self.assertEqual(r["pages"][base+"b"]["state"],"quarantined")
+            self.assertEqual(r["pending"],0)
+            self.assertTrue(r["incomplete"])
+
+class Daily(unittest.TestCase):
+    def test_merged_inboxes(self):
+        from contextlib import redirect_stdout
+        import io
+        import gsc_ops
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for name in ("ai","market"):
+                (folder/name).mkdir()
+            p = example("geo-track")
+            p["market"]=example("market-history")
+            day="2026-01-03"
+            d=dict(p["market"]["exports"][-1],as_of=day)
+            (folder/"market/day.json").write_text(json.dumps(d))
+            (folder/"panel.json").write_text(json.dumps(p))
+            stream=io.StringIO()
+            with redirect_stdout(stream), self.assertRaises(SystemExit) as exc:
+                gsc_ops.main(["geo-track",str(folder/"panel.json"),"--inbox",str(folder/"ai"),
+                              "--market-inbox",str(folder/"market"),"--through",day])
+            self.assertEqual(exc.exception.code,1)
+            report=json.loads(stream.getvalue())
+            self.assertIn(day, report["market"]["unmatched_days"])

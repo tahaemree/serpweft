@@ -1083,7 +1083,8 @@ def analyze_project(args):
     def local(file):
         return file.is_file() and not file.is_symlink() and file.resolve().is_relative_to(public)
     robots = public/"robots.txt"
-    rules = parse_rules(robots.read_text(encoding="utf8") if local(robots) else "", "googlebot")
+    agent = getattr(args, "robots_agent", "googlebot")
+    rules = parse_rules(robots.read_text(encoding="utf8") if local(robots) else "", agent)
     from collections import Counter, defaultdict
     pages = []
     targets = {}
@@ -1250,7 +1251,7 @@ def review_tasks(args, report):
     tasks = [g for g in groups.values() if g["findings"]]
     import json
     scope = dict(origin=report.get("origin"), build=report.get("build"), framework=framework,
-                 manifest=manifest,
+                 manifest=manifest, robots_agent=getattr(args,"robots_agent","googlebot"),
                  url_style=getattr(args, "url_style", "file"), aliases=getattr(args, "slash_aliases", False),
                  mapping=sha256(json.dumps(mapping,sort_keys=True).encode()).hexdigest())
     evidence = {p["path"]: sorted([(item["code"], item.get("target", "")) for item in p["findings"]]
