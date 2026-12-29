@@ -244,3 +244,41 @@ class Compression(unittest.TestCase):
         for data in (sample[:-1], sample+sample, gzip.compress(b"hello!")):
             with self.assertRaises(ValueError):
                 _bounded_gzip(data, 5)
+
+class ReportFlow(unittest.TestCase):
+    def test_graph(self):
+        import tempfile
+        from types import SimpleNamespace
+        from gsc_workspace import analyze_project
+        from gsc_dashboard import project_report
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root/"index.html").write_text('<title>Example</title><a href="/a.html">A</a>')
+            (root/"a.html").write_text("<title>Example</title>")
+            (root/"b.html").write_text("<title>B</title>")
+            args = SimpleNamespace(root=root, public=None, traffic=None, base="https://example.org")
+            result = analyze_project(args)
+            rows = {p["path"]:p for p in result["pages"]}
+            self.assertEqual(rows["/a.html"]["depth"], 1)
+            self.assertEqual(rows["/a.html"]["inbound"], 1)
+            self.assertIsNone(rows["/b.html"]["depth"])
+            self.assertIn("shared_title", project_report(result))
+            self.assertIn("unreached", project_report(result))
+
+class Outcomes(unittest.TestCase):
+    def test_co_observation(self):
+        from gsc_visibility import geo_track
+        d = example("geo-track")
+        url = "https://example.org/post"
+        alias = "http://www.example.org/post"
+        day = d["dates"][0]
+        d.update(timezone="UTC", verified_aliases={alias:url}, dates=[day],
+                 observations=[dict(d["schedule"][0], date=day, citations=[alias,url], mentions=[])],
+                 organic_leads=dict(authorized=True, domain="example.org", channel="Organic Search", timezone="UTC",
+                                    rows=[dict(date=day, page=url, qualified_leads=4)]))
+        joint = geo_track(d)["co_observations"]
+        self.assertFalse(joint["causal"])
+        self.assertEqual(joint["rows"][0]["cited_answers"], 1)
+        d["verified_aliases"][alias] = "https://example.net/"
+        with self.assertRaises(ValueError):
+            geo_track(d)

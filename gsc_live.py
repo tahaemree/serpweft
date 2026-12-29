@@ -64,7 +64,7 @@ def request(url, body=None, headers=None):
             if len(data) > limit:
                 raise ValueError("Response too large")
             encoding = response.headers.get("Content-Encoding", "identity")
-            if encoding == "gzip":
+            if isinstance(encoding, str) and encoding.lower() == "gzip":
                 data = _bounded_gzip(data, limit)
             elif isinstance(encoding, str) and encoding != "identity":
                 raise ValueError("Unsupported compression")

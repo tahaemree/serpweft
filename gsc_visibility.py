@@ -647,6 +647,20 @@ def geo_track(data):
     if (not planned or len(planned) != len(schedule) or len(rivals) > 5
             or len(planned) * len(data["dates"]) * (1 + len(rivals)) > 500000):
         raise ValueError("Invalid or oversized schedule")
+    aliases = data.get("verified_aliases", {})
+    if not isinstance(aliases, dict) or len(aliases)>5000:
+        raise ValueError("Expected verified URL map")
+    own = _text(data["domain"]).casefold()
+    def ours(parsed):
+        return parsed.hostname == own or parsed.hostname.endswith("." + own)
+    for source, dest in aliases.items():
+        left, right = urlsplit(_url(source)), urlsplit(_url(dest))
+        if (not ours(left) or not ours(right) or right.scheme != "https" or left.query or right.query
+                or dest in aliases):
+            raise ValueError("Use direct verified first-party aliases")
+    if aliases:
+        for row in data["observations"]:
+            row["citations"] = [aliases.get(url, url) for url in _list(row["citations"], "citations")]
     history = geo_history(data)
     observed = set()
     for row in data["observations"]:
@@ -700,6 +714,25 @@ def geo_track(data):
         share = {d: round(shares[k][d]/total, 6) if total else None for d in sorted(domains)}
         history["daily"].append(dict(zip(("date", *fields[:4]), k), **counts,
                                     mention_share=share, tracked_mentions=total))
+    if "organic_leads" in data:
+        leads = data["organic_leads"]
+        if (not isinstance(leads, dict) or leads.get("authorized") is not True or leads["domain"] != own or leads["channel"] != "Organic Search"
+                or leads["timezone"] != data["timezone"] or not _text(data["timezone"])):
+            raise ValueError("Lead scope mismatch")
+        cited = Counter((row["date"], url) for row in data["observations"]
+                        for url in set(row["citations"]) if ours(urlsplit(url)) and not urlsplit(url).query)
+        seen = set()
+        joined = []
+        for item in _list(leads["rows"], "leads", 100000):
+            key = item["date"], _url(item["page"])
+            if (key in seen or key[0] not in data["dates"] or not ours(urlsplit(key[1]))
+                    or urlsplit(key[1]).query or not _is_count(item["qualified_leads"])):
+                raise ValueError("Invalid aggregate lead row")
+            seen.add(key)
+            if key in cited:
+                joined.append(dict(date=key[0], page=key[1], cited_answers=cited[key],
+                                   organic_leads=item["qualified_leads"]))
+        history["co_observations"] = dict(rows=joined, unmatched=len(seen)-len(joined), causal=False)
     history["baseline_only"] = len(data["dates"]) == 1
     history["provenance"] = "authorized_observations"
     history["blocking"] = int(bool(history["missing"]))

@@ -434,7 +434,9 @@ def _bootstrap_ci(values: list[float], *, seed: int = BOOTSTRAP_SEED, resamples:
     n = len(values)
     samples = sorted(statistics.mean(rng.choices(values, k=n)) for _ in range(resamples))
     tail = max(1, resamples // (40 * family))
-    return samples[tail - 1], samples[-tail - 1 if family == 1 else -tail]
+    # Preserve the historical primary interval and round family bounds outward.
+    upper = resamples - tail - (1 if family == 1 else 0)
+    return samples[tail - 1], samples[upper]
 
 
 def _excludes_zero(low: float, high: float) -> bool:

@@ -697,6 +697,13 @@ def workspace(data, *, _coverage=None):
                 fields = [*fields,"settling_unconfirmed"]
             for device in ("desktop", "mobile"):
                 script = row.get(device + "_script", {})
+                if complete:
+                    parsed = row[device+"_parsed"]["dom_sha256"]
+                    rendered = row[device+"_rendered"]["dom_sha256"]
+                    if parsed != rendered and (script.get("first_html_sha256") != parsed
+                                               or script.get("dom_sha256") != rendered
+                                               or type(script.get("seo_changed")) is not bool):
+                        fields = [*fields, "missing_script_comparison"]
                 critical = {"robots", "resolved_canonical", "canonical", "hreflang"}
                 fields = [*fields, *sorted(critical.intersection(script.get("changed_fields", [])))]
             device_checks[row["path"]] = dict(complete=complete, fields=fields)
@@ -928,8 +935,7 @@ def workspace(data, *, _coverage=None):
         "content_advice":advice,
         "simulation": simulations,
         "tasks": bounded,
-        "priorities": priorities(tasks, bool(business and not business["incomplete"]
-                                               and "date_window_mismatch" not in gaps)),
+        "priorities": priorities(tasks, compatible),
         "total_candidates": len(tasks),
         "truncated": len(tasks) > len(bounded),
         "sibling_tasks": sibling_tasks,
@@ -1060,7 +1066,9 @@ def analyze_project(args):
         public = next((root/name for name in ("out", "dist", "build", ".output/public", "public")
                        if (root/name).is_dir() and not (root/name).is_symlink()
                        and any((root/name).rglob("*.html"))), root)
-    if not public.is_relative_to(root) or not public.is_dir():
+    if not args.public and public == root and not (root/"index.html").is_file():
+        raise ValueError("Export HTML first or select a build with --public DIR")
+    if not public.resolve().is_relative_to(root) or not public.is_dir():
         raise ValueError("Build must be inside project")
     traffic = strict_json(args.traffic.read_bytes()) if args.traffic else {}
     if not isinstance(traffic, dict):
@@ -1069,7 +1077,10 @@ def analyze_project(args):
         return file.is_file() and not file.is_symlink() and file.resolve().is_relative_to(public)
     robots = public/"robots.txt"
     rules = parse_rules(robots.read_text(encoding="utf8") if local(robots) else "", "googlebot")
+    from collections import Counter, defaultdict
     pages = []
+    targets = {}
+    titles = defaultdict(list)
     skipped = 0
     for file in sorted(public.rglob("*.html")):
         rel = file.relative_to(public)
@@ -1081,7 +1092,13 @@ def analyze_project(args):
         path = "/" + quote(rel.as_posix())
         if file.name == "index.html":
             path = path[:-10]
-        analysis, _ = inspect_markup(base+path, file.read_text(encoding="utf8", errors="replace"), True)
+        analysis, _ = inspect_markup(base+path, file.read_text(encoding="utf8", errors="replace"),
+                                     True, full_metadata=True)
+        meta = analysis["metadata"]
+        targets[path] = sorted({urlsplit(link).path or "/" for link in meta["links"]
+                                if link.startswith(base+"/") and not urlsplit(link).query})
+        if meta["titles"]:
+            titles[" ".join(meta["titles"][0].casefold().split())].append(path)
         findings = analysis["findings"]
         if _robots_disallowed(rules, path):
             findings.append(dict(code="robots_disallow", check="Confirm intended crawl policy"))
@@ -1095,10 +1112,27 @@ def analyze_project(args):
                           findings=findings))
     if not pages:
         raise ValueError("No generated HTML. Export a trusted static build and pass --public DIR")
+    inbound = Counter(dst for src, links in targets.items() for dst in links if src != dst)
+    duplicates = {path for title, paths in titles.items() if title and len(paths)>1 for path in paths}
+    depths = {"/":0} if "/" in targets else {}
+    queue = list(depths)
+    for src in queue:
+        for dst in targets[src]:
+            if dst in targets and dst not in depths:
+                depths[dst] = depths[src]+1
+                queue.append(dst)
+    for page in pages:
+        route = page["path"]
+        page.update(inbound=inbound[route], depth=depths.get(route))
+        if route in duplicates:
+            page["findings"].append(dict(code="shared_title", check="Check page intent and title template"))
+        if depths and route not in depths:
+            page["findings"].append(dict(code="unreached", check="Verify routing and internal links from the home page"))
     pages.sort(key=lambda p: (-int(bool(p["findings"])), -(p["lost_clicks"] or 0), -len(p["findings"]), p["path"]))
     return dict(framework=framework, git=(root/".git").exists(), build=public.relative_to(root).as_posix(),
                 robots=local(robots), sitemap=local(public/"sitemap.xml"), skipped=skipped,
-                origin=base, pages=pages, auto_publish=False)
+                origin=base, pages=pages, auto_publish=False,
+                traffic_unmatched=len(traffic.keys()-targets.keys()))
 
 def review_tasks(args, report):
     from hashlib import sha256

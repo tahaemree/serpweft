@@ -280,6 +280,12 @@ class Handoff(unittest.TestCase):
             self.assertEqual(run("good",0)["next_step"],"human_review")
             self.assertTrue(verify(root/"good/candidate")["verified"])
             self.assertTrue(verify(root/"good")["verified"])
+            from gsc_release import _seal
+            repair = json.loads((root/"good/repair.json").read_bytes())
+            (root/"good/repair.json").write_text(json.dumps(dict(repair, blocking=5)))
+            (root/"good/seal").write_text(_seal(root/"good"))
+            with self.assertRaises(ValueError):
+                verify(root/"good")
             (root/"good/repair.json").write_text("{}")
             with self.assertRaises(ValueError):
                 verify(root/"good")

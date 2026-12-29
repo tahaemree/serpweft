@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "12.9.0"
+PRODUCER = "13.0.0"
 
 
 def strict_json(raw):
@@ -167,14 +167,41 @@ def verify(folder):
         if (root.is_symlink() or any(p.is_symlink() for p in root.iterdir())
                 or {p.name for p in root.iterdir()} != {"candidate","repair.json","before.json","allowed.json","seal"}):
             raise ValueError("Unexpected handoff artifacts")
+        if (root/"candidate/manifest.json").is_symlink():
+            raise ValueError("Invalid candidate manifest")
         seal = _seal(root)
+        pin = os.getenv("SERPWEFT_HANDOFF_SHA256")
+        signature = os.getenv("SERPWEFT_HANDOFF_SIGNATURE")
+        if signature is not None:
+            from cryptography.exceptions import InvalidSignature
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+            try:
+                Ed25519PublicKey.from_public_bytes(bytes.fromhex(os.environ["SERPWEFT_VERIFY_KEY"])).verify(
+                    bytes.fromhex(signature), bytes.fromhex(seal))
+            except (InvalidSignature, KeyError) as exc:
+                raise ValueError("Invalid handoff signature") from exc
+        if os.getenv("SERPWEFT_STRICT_CI") == "1" and not (signature or pin):
+            raise ValueError("Pin the whole handoff independently")
         if seal != (root/"seal").read_text() or seal != os.getenv("SERPWEFT_HANDOFF_SHA256", seal):
             raise ValueError("Repair evidence changed")
         verified = verify(root/"candidate")
         result = strict_json((root/"repair.json").read_bytes())
         if result["candidate_manifest_sha256"] != verified["manifest_sha256"] or result["commit"] != verified["commit"]:
             raise ValueError("Candidate mismatch")
-        return dict(verified, handoff_sha256=seal, blocking=result["blocking"], next_step=result["next_step"])
+        from gsc_workspace import repair_check
+        before = strict_json((root/"before.json").read_bytes())
+        after = strict_json((root/"candidate/workspace.json").read_bytes())
+        allowed = strict_json((root/"allowed.json").read_bytes())
+        expected = repair_check(dict(before=before, after=after, baseline=result["baseline"], authorized_sources=allowed))
+        if verified["blocking"] or verified["decision"] in ("hold", "rejected"):
+            expected.update(next_step="stop", blocking=max(1, expected["blocking"]))
+        if (result["before_commit"] != before["commit"] or result["changed_files"] != after["changed_files"]
+                or result["repair_changed_files"] != after["changed_files"]
+                or result["before_review_sha256"] != workspace(before)["review"]["review_sha256"]
+                or any(result[k] != json.loads(json.dumps(v)) for k, v in expected.items())):
+            raise ValueError("Inconsistent handoff")
+        return dict(verified, handoff_sha256=seal, handoff_signed=bool(signature), handoff_pinned=bool(pin),
+                    blocking=result["blocking"], next_step=result["next_step"])
     path = Path(folder)
     expected = {
         "agent.json",
