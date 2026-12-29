@@ -472,7 +472,7 @@ def _parse_publish(raw, client, site, commit):
     }
 
 
-def workspace(data):
+def workspace(data, *, _coverage=None):
     """Build a bounded, read-only multi-page release plan from trusted offline JSON."""
     if not isinstance(data, dict):
         raise ValueError("Workspace must be an object")
@@ -599,8 +599,6 @@ def workspace(data):
         gaps.append("missing_routes")
     elif not focus_source:
         gaps.append("focus_route_unmapped")
-    if siblings:
-        gaps.append("unverified_siblings")
     if traffic and focus_file not in traffic["weights"]:
         gaps.append("traffic_focus_missing")
     if business and not any(k in business["pages"].get(page,{}) for k in ("sessions","key_events","value")):
@@ -672,7 +670,12 @@ def workspace(data):
         proof = data.get("devices", {"pages":[], "commit":commit})
         if proof["commit"] != commit:
             raise ValueError("Stale capture")
-        for row in proof["pages"]:
+        captures = list(proof.get("pages", []))
+        for batch in proof.get("batches", []):
+            if batch["commit"] != commit:
+                raise ValueError("Stale batch")
+            captures.extend(batch["pages"])
+        for row in captures:
             if row["path"] in device_checks:
                 raise ValueError("Duplicate capture")
             complete = not row["missing"] and all(
@@ -699,6 +702,8 @@ def workspace(data):
                 break
         if any(x["fields"] for x in device_checks.values()):
             gaps.append("devices_diverged")
+    if any(not (device_for(u) or {}).get("complete") for u in siblings):
+        gaps.append("unverified_siblings")
     for key in sorted(set(required)):
         extra = {"routes": {"focus_route_unmapped","unverified_siblings","unmapped_findings"},
                  "business": {"date_window_mismatch"}, "traffic": {"date_window_mismatch"}}
@@ -850,6 +855,9 @@ def workspace(data):
             }
         )
     tasks.sort(key=lambda t: (-t["priority_score"], t["role"] != "focus", t["page"]))
+    if _coverage is not None:
+        _coverage.update(routes=by_url, files=file_to_url,
+                         verified={u for u in by_url if (device_for(u) or {}).get("complete")})
     bounded = tasks[:limit]
     sibling_tasks = [t for t in tasks if t["page"] in siblings][:limit]
     affected_sources = sorted(
@@ -966,8 +974,9 @@ def repair_check(data):
             or not COMMIT_RE.fullmatch(data["baseline"])
             or any(d["review"].get("baseline")!=data["baseline"] for d in (before,after))):
         raise ValueError("Compare distinct builds of one project against one baseline")
-    old = workspace(before)
-    new = workspace(dict(after,required_evidence=sorted(set(after.get("required_evidence",[])) | {"routes","devices"})))
+    prior, current_map = {}, {}
+    old = workspace(before, _coverage=prior)
+    new = workspace(dict(after,required_evidence=sorted(set(after.get("required_evidence",[])) | {"routes","devices"})), _coverage=current_map)
     reasons = set(new["publish"]["blockers"])
     if any(p["agent_decision"]["next_step"]=="stop" for p in (old,new)):
         reasons.add("decision_stop")
@@ -979,22 +988,18 @@ def repair_check(data):
     changed = set(after.get("changed_files",[]))
     if not changed or changed-allowed or new["change_impact"]["unmapped_files"]:
         reasons.add("source_scope")
-    if not changed <= {t["source"] for t in old["tasks"] if t["source"]}:
+    if not changed <= set(prior["routes"].values()):
         reasons.add("unplanned_edit")
-    if old["truncated"] or new["truncated"]:
-        reasons.add("incomplete_tasks")
-    for t in old["tasks"]:
-        if t["source"] in changed and t["sibling_count"]:
-            if not any(n["source"]==t["source"] and n["page"]!=t["page"]
-                       and n["devices"] and n["devices"]["complete"] for n in new["tasks"]):
-                reasons.add("sibling_not_checked")
+    for url, source in prior["routes"].items():
+        if source in changed and (current_map["routes"].get(url) != source or url not in current_map["verified"]):
+            reasons.add("sibling_not_checked")
     def findings(item):
         from collections import Counter
         counts = Counter()
-        focus = item["review"]["focus"]
+        mapping = prior if item is before else current_map
         for r in item["review"]["regressions"]:
             file = r.get("file") or ""
-            url = r.get("url") or (focus["url"] if file == focus["file"] else "")
+            url = r.get("url") or mapping["files"].get(file, "")
             key = (file, r["code"], url, r["level"])
             counts[key] += 1
         return {(*key, n) for key, count in counts.items() for n in range(1, count+1)}
@@ -1008,9 +1013,7 @@ def repair_check(data):
         current = after.get("routes", {}).get("sources", {}).get(file)
         if not previous or previous != current or current not in changed:
             reasons.add("unverified_source")
-        elif not any(t["source"] == current and t["devices"] and t["devices"]["complete"]
-                     and t["page"] == resolved_url
-                     for t in new["tasks"]):
+        elif current_map["routes"].get(resolved_url) != current or resolved_url not in current_map["verified"]:
             reasons.add("unverified_page")
     if final-initial:
         reasons.add("new_regression")
