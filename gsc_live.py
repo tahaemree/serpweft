@@ -999,6 +999,33 @@ def provider_check(data):
     return dict(checks=checks, requests=0, blocking=sum(c["status"] != "observed" for c in checks))
 
 def pulse(data, *, now=None):
+    """One scheduler writer per database. Commit observations before sending counts."""
+    import sqlite3
+    import time
+    from contextlib import closing
+    stamp = int(time.time()) if now is None else now
+    result = _pulse_tick(data, now=stamp)
+    host = data["host"]
+    prefix = "https://" + host + "/%"
+    with closing(sqlite3.connect(os.environ["SERPWEFT_PULSE_DB"])) as db, db:
+        counts = db.execute("SELECT event, count(*) FROM events WHERE ts>? AND ts<=? AND url LIKE ? GROUP BY event",
+                            (stamp-604800, stamp, prefix))
+        result["week"] = dict({"opened":0, "resolved":0}, **dict(counts))
+        if os.getenv("SERPWEFT_PULSE_NOTIFY") == "1":
+            if not os.getenv("SERPWEFT_NOTIFY"):
+                raise ValueError("Select a delivery channel")
+            previous = db.execute("SELECT cursor FROM deliveries WHERE host=?", (host,)).fetchone()
+            rows = db.execute("SELECT rowid,event FROM events WHERE rowid>? AND url LIKE ? ORDER BY rowid LIMIT 1000",
+                              (previous[0] if previous else 0, prefix)).fetchall()
+            if rows:
+                opened = sum(item[1] == "opened" for item in rows)
+                notify_counts(dict(new_alerts=range(opened), resolved=range(len(rows)-opened)))
+                db.execute("INSERT OR REPLACE INTO deliveries VALUES(?,?)", (host, rows[-1][0]))
+            result["delivered"] = len(rows)
+    return result
+
+
+def _pulse_tick(data, *, now=None):
     """One bounded scheduler tick. Keep retry deadlines and open incidents across runs."""
     import sqlite3
     import time
@@ -1044,6 +1071,8 @@ def pulse(data, *, now=None):
         db.execute("CREATE TABLE IF NOT EXISTS jobs(url TEXT PRIMARY KEY, fingerprint TEXT, due INTEGER, etag TEXT, issues TEXT)")
         db.execute("CREATE TABLE IF NOT EXISTS pauses(host TEXT PRIMARY KEY, until INTEGER)")
         db.execute("CREATE TABLE IF NOT EXISTS events(ts INTEGER, url TEXT, event TEXT, issue TEXT)")
+        db.execute("CREATE INDEX IF NOT EXISTS recent_events ON events(ts)")
+        db.execute("CREATE TABLE IF NOT EXISTS deliveries(host TEXT PRIMARY KEY, cursor INTEGER)")
         paused = db.execute("SELECT until FROM pauses WHERE host=?", (host,)).fetchone()
         due = []
         for row in rows:

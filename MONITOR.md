@@ -65,3 +65,11 @@ The observed redirect graph records final_url, with null for cycles. Broken link
 Copy examples/pulse.json privately. Configure an approved host in SERPWEFT_WATCH_HOSTS, set authorized only with permission, and point SERPWEFT_PULSE_DB at an absolute SQLite file in a private directory per project. Schedule `serpweft-ops pulse private.json` every minute on an always-on runner. Use one runner per DB. Each invocation reads the supplied active queue and persists progress, pauses, validators and event history. Use the events table for the timeline. Retain or remove old databases according to project policy.
 
 New or changed expectations go first, then overdue pages, with larger priority breaking ties. Budget includes robots.txt. A 304 retains existing findings. HTTP 429 or service failures pause the host using Retry-After or a 15-minute fallback. No redirects followed. Exit 1 signals new alerts, disallowed paths or deferral. Inspect pending and checked even on exit 0. An unchanged open incident does not re-alert. The process does not install a scheduler.
+
+## Scheduled pulse
+
+Use one writer and an absolute SERPWEFT_PULSE_DB on a persistent volume. Restrict access to the scheduler user. Set SERPWEFT_WATCH_HOSTS to your approved domain list. Example cron entry with environment supplied by the host
+
+    */15 * * * * /opt/venv/bin/serpweft-ops pulse /private/watch.json >>/private/events.log
+
+Rotate the private log. Exit 1 can indicate an incident, policy pause or retry. week counts opened and resolved events over the previous 604800 seconds. Delivery needs both SERPWEFT_PULSE_NOTIFY=1 and SERPWEFT_NOTIFY. The first send includes outstanding historical events, up to 1000 per tick. Delivery is at least once. A crash after sending can repeat a count. No URL is included in the notification.
