@@ -844,7 +844,11 @@ def market_inbox(data, folder, through):
         raise ValueError("Use a rolling year")
     missing = [date.fromordinal(n).isoformat() for n in range(start.toordinal(),end.toordinal()+1)
                if date.fromordinal(n).isoformat() not in days]
+    result.update(last_observed=max(days), stale=through not in days)
+    if result["stale"]:
+        result["opportunities"] = []
     if through not in days or date.fromordinal(end.toordinal()-1).isoformat() not in days:
         for row in result["series"]:
+            row["observed_change"] = row["change"]
             row["change"] = row["url_changed"] = None
     return dict(result, missing_days=missing, through=through, blocking=int(bool(missing)))

@@ -1,3 +1,3 @@
-## Repair joint visibility reports
+## Guard missing observation windows
 
-Combine organic leads and market exports in `geo-track`. Rows distinguish owned and competitor hosts. Inbox imports validate once and record a SHA-256 digest.
+Daily imports suppress stale opportunities and preserve observed deltas separately. Follow-up marks incomplete cohorts insufficient. GEO reports block unmatched market dates.

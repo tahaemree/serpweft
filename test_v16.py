@@ -25,3 +25,16 @@ class Joins(unittest.TestCase):
         result = geo_track(p)
         self.assertTrue(result["market"]["rows"])
         self.assertTrue(any(not row["own"] for row in result["market"]["rows"]))
+
+class Coverage(unittest.TestCase):
+    def test_stale(self):
+        from gsc_competition import market_inbox
+        with tempfile.TemporaryDirectory() as d:
+            r = market_inbox(example("market-history"), Path(d), "2026-01-03")
+            self.assertEqual(r["opportunities"], [])
+
+    def test_empty(self):
+        from gsc_study import follow_up
+        p = example("follow-up")
+        p["observations"][0]["pages"] = {}
+        self.assertEqual(follow_up(p)["timeline"][1]["status"], "insufficient")
