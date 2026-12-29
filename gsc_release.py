@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "12.2.0"
+PRODUCER = "12.3.0"
 
 
 def strict_json(raw):
@@ -280,9 +280,12 @@ def handoff(data, allowed, destination):
     after["required_evidence"] = sorted(set(after.get("required_evidence", [])) | {"devices","routes"})
     result = repair_check(dict(data, after=after, authorized_sources=allowed))
     result["changed_files"] = after["changed_files"]
+    result["repair_changed_files"] = after["changed_files"]
+    result["cumulative_changed_files"] = sorted(filter(None, git(
+        "diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", revisions[0], revisions[2], "--").split(chr(0))))
     result["before_commit"] = revisions[1]
     result["producer"] = PRODUCER
-    result["baseline_review_sha256"] = workspace(before)["review"]["review_sha256"]
+    result["before_review_sha256"] = workspace(before)["review"]["review_sha256"]
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
         root = Path(temp)/"handoff"

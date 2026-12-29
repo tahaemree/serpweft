@@ -1,3 +1,3 @@
-## Analyze a local build in one command
+## Prepare source-scoped agent reviews
 
-Run `serpweft analyze . --base https://example.org` on static output. Override detection with `--public dist`. Optional `--traffic clicks.json` takes `{"/":[20,5]}` from comparable finalized GSC windows. No build scripts run. Use a clean export for dynamic apps. Robots rules are checked per page, sitemap presence alone does not prove coverage.
+Run `serpweft fix --review --public out --allow-source app/page.tsx` from a Next project. Repeat allow-source and pass `--sources routes.json` with `{"/":"app/page.tsx"}` for explicit mapping. Check the hash before edits. Only the host agent can edit. Handoffs distinguish repair_changed_files and cumulative_changed_files.

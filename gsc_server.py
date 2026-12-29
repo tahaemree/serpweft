@@ -4002,15 +4002,24 @@ def main():
     weights.add_argument("--coverage", action="store_true")
     weights.add_argument("--url-style", choices=("file", "strip-html", "directory"), default="file")
     analyze = cmds.add_parser("analyze", help="Inspect local HTML without running a build")
-    analyze.add_argument("root", nargs="?", type=Path, default=Path.cwd())
-    analyze.add_argument("--public", type=Path)
-    analyze.add_argument("--base", default="https://example.invalid")
-    analyze.add_argument("--traffic", type=Path)
+    fix = cmds.add_parser("fix", help="Prepare scoped repair tasks without writing files")
+    fix.add_argument("--review", action="store_true", required=True)
+    fix.add_argument("--allow-source", action="append", required=True)
+    fix.add_argument("--sources", type=Path)
+    for command in (fix, analyze):
+        command.add_argument("root", nargs="?", type=Path, default=Path.cwd())
+        command.add_argument("--public", type=Path)
+        command.add_argument("--base", default="https://example.invalid")
+        command.add_argument("--traffic", type=Path)
     args = parser.parse_args()
-    if args.command == "analyze":
+    if args.command in ("analyze", "fix"):
         from gsc_workspace import analyze_project
         try:
-            print(json.dumps(analyze_project(args), indent=2, allow_nan=False))
+            report = analyze_project(args)
+            if args.command == "fix":
+                from gsc_workspace import review_tasks
+                report = review_tasks(args, report)
+            print(json.dumps(report, indent=2, allow_nan=False))
         except (ValueError, OSError, TypeError, KeyError) as exc:
             parser.error(str(exc))
         return 0

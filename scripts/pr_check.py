@@ -39,13 +39,13 @@ def main():
         parser.error("Draft creation requires verified repair evidence")
 
     def git(*flags):
-        return subprocess.check_output(["git", *flags]).decode("utf8").rstrip("\n")
+        return subprocess.check_output(["git", "--no-replace-objects", *flags]).decode("utf8").rstrip("\n")
 
     old, new = [git("rev-parse", "--verify", "--end-of-options", ref+"^{commit}")
                 for ref in (args.baseline, args.head)]
     if old == new:
         parser.error("Choose distinct revisions")
-    files = git("diff", "--no-renames", "--name-only", "-z", old, new, "--").split("\0")
+    files = git("diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", old, new, "--").split("\0")
     changed = sorted(f for f in files if f)
     for path in changed:
         _check_path(path)

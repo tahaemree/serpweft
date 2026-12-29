@@ -97,3 +97,18 @@ class Project(unittest.TestCase):
             self.assertEqual(report["framework"], "astro")
             self.assertEqual(report["pages"][0]["lost_clicks"], 15)
             self.assertEqual(report["pages"][0]["findings"][-1]["code"], "robots_disallow")
+
+class Tasks(unittest.TestCase):
+    def test_authorized(self):
+        from types import SimpleNamespace
+        from gsc_workspace import review_tasks
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root/"app").mkdir()
+            (root/"app/page.tsx").write_text("source")
+            args = SimpleNamespace(root=root, allow_source=["app/page.tsx"], sources=None)
+            page = dict(file="out/index.html", path="/", findings=[dict(code="noindex")])
+            plan = review_tasks(args, dict(pages=[page, dict(page, path="/other")]))
+            self.assertEqual(plan["unresolved"], ["/other"])
+            self.assertEqual(plan["tasks"][0]["source"], "app/page.tsx")
