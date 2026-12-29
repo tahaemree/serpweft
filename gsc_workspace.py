@@ -1084,6 +1084,7 @@ def analyze_project(args):
     pages = []
     targets = {}
     titles = defaultdict(list)
+    samples = {}
     skipped = 0
     for file in sorted(public.rglob("*.html")):
         rel = file.relative_to(public)
@@ -1099,10 +1100,16 @@ def analyze_project(args):
             path = path[:-5] + ("/" if args.url_style == "directory" else "")
         if path in targets:
             raise ValueError("Multiple HTML files resolve to the same path")
+        words = []
         analysis, _ = inspect_markup(base+path, file.read_text(encoding="utf8", errors="replace"),
-                                     True, full_metadata=True)
+                                     True, full_metadata=True, sample=words)
+        if len(words) >= 40:
+            import hashlib
+            grams = {hashlib.blake2s(" ".join(words[i:i+5]).encode(), digest_size=8).digest()
+                     for i in range(len(words)-4)}
+            samples[path] = sorted(grams)[:64]
         meta = analysis["metadata"]
-        targets[path] = sorted({urlsplit(link).path or "/" for link in meta["links"]
+        targets[path] = sorted({urlsplit(link).path or "/" for link in meta["links"] - set(meta["nofollow"])
                                 if link.startswith(base+"/") and not urlsplit(link).query})
         if meta["titles"]:
             titles[" ".join(meta["titles"][0].casefold().split())].append(path)
@@ -1115,7 +1122,7 @@ def analyze_project(args):
             if any(type(c) is not int or c < 0 for c in (previous, current)):
                 raise ValueError("Invalid clicks")
             loss = max(0, previous-current)
-        pages.append(dict(path=path, file=file.relative_to(root).as_posix(), lost_clicks=loss,
+        pages.append(dict(path=path, nofollow=len(meta["nofollow"]), file=file.relative_to(root).as_posix(), lost_clicks=loss,
                           findings=findings))
     if not pages:
         raise ValueError("No generated HTML. Export a trusted static build and pass --public DIR")
@@ -1145,8 +1152,31 @@ def analyze_project(args):
             if dst in targets and dst not in depths:
                 depths[dst] = depths[src]+1
                 queue.append(dst)
+    weights = internal_weights(targets)
+    peers = similar_pages(samples)
+    sitemap_findings = []
+    if local(public/"sitemap.xml"):
+        from gsc_verify import sitemap_issues
+        from xml.etree.ElementTree import ParseError
+        index = {p["file"]: dict.fromkeys([f["code"] for f in p["findings"]], 1) for p in pages}
+        for p in pages:
+            entry = index[p["file"]]
+            entry["_meta"] = {"url":base+p["path"]}
+            if "robots_disallow" in entry:
+                entry["robots_disallowed"] = 1
+        try:
+            sitemap_findings = list(sitemap_issues(public/"sitemap.xml", index, base+"/", complete=True))
+        except (OSError, ValueError, ParseError):
+            sitemap_findings = [dict(code="sitemap_invalid")]
     for page in pages:
         route = page["path"]
+        page["internal_weight"] = weights[route]
+        page["outbound"] = targets[route]
+        page["unverified_links"] = [u for u in targets[route] if u not in targets and
+                                    ("." not in u.split("/")[-1] or u.endswith(".html"))]
+        if route in peers:
+            page["similar_to"] = peers[route]
+            page["findings"].append(dict(code="similar_copy", check="Compare user intent and repeated navigation"))
         page.update(inbound=inbound[route], depth=depths.get(route))
         if route in duplicates:
             page["findings"].append(dict(code="shared_title", check="Check page intent and title template"))
@@ -1156,7 +1186,7 @@ def analyze_project(args):
     return dict(framework=framework, git=(root/".git").exists(), build=public.relative_to(root).as_posix(),
                 robots=local(robots), sitemap=local(public/"sitemap.xml"), skipped=skipped,
                 origin=base, pages=pages, auto_publish=False,
-                traffic_unmatched=len(traffic.keys()-targets.keys()))
+                sitemap_findings=sitemap_findings, traffic_unmatched=len(traffic.keys()-targets.keys()))
 
 def review_tasks(args, report):
     from hashlib import sha256
@@ -1231,3 +1261,39 @@ def priorities(tasks, aligned):
     ranked.sort(key=lambda r: (not r["blocking"], -r["score"], -(r["key_events"] or 0),
                                -(r["clicks"] or 0), r["page"]))
     return ranked[:5]
+
+def internal_weights(targets):
+    """Damped random walk, mean weight one. Only known followed pages transfer weight."""
+    graph = {u: [v for v in edges if v != u and v in targets] for u, edges in targets.items()}
+    scores = dict.fromkeys(graph, 1.0)
+    for _ in range(20):
+        dangling = sum(scores[u] for u, edges in graph.items() if not edges)
+        updated = dict.fromkeys(graph, 0.15+0.85*dangling/max(1,len(graph)))
+        for u, edges in graph.items():
+            if edges:
+                part = 0.85*scores[u]/len(edges)
+                for v in edges:
+                    updated[v] += part
+        scores = updated
+    return {u: round(v,6) for u,v in scores.items()}
+
+
+def similar_pages(samples):
+    """Bound comparisons even for large families of identical templates."""
+    from collections import defaultdict
+    buckets = defaultdict(list)
+    matches = {}
+    for path, sample in samples.items():
+        keys = set(sample)
+        candidates = {other for key in sample[:4] for other in buckets[key]}
+        best = 0
+        for other in sorted(candidates):
+            prior = set(samples[other])
+            similarity = len(keys & prior)/len(keys | prior)
+            if similarity >= 0.8 and similarity > best:
+                matches[path] = dict(path=other, similarity=round(similarity, 3))
+                best = similarity
+        for key in sample[:4]:
+            if len(buckets[key]) < 8:
+                buckets[key].append(path)
+    return matches

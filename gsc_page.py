@@ -215,6 +215,7 @@ class _Page(HTMLParser):
         self.anchor = None
         self.weak_links = self.invalid_links = 0
         self.copy_words = 0
+        self.sample = None
         self.in_code = False
         self.anchor_words = set()
         self.resources = set()
@@ -323,6 +324,8 @@ class _Page(HTMLParser):
             if self.explicit_head and data.strip(" \r\n\t\f"):
                 self.outside_head = True
             self.copy_words += len(data.split())
+            if self.sample is not None and len(self.sample) < 4096:
+                self.sample.extend(data.casefold().split()[:4096-len(self.sample)])
         if self.anchor is not None and not self.ignored:
             self.anchor.append(data)
         if self.capture and not self.ignored:
@@ -471,8 +474,9 @@ def search_language(tag):
     return not parts or len(parts) == 1 and parts[0] in _REGIONS
 
 
-def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=False):
+def inspect_markup(page_url, html, include_metadata=False, *, full_metadata=False, sample=None):
     page = _Page()
+    page.sample = sample
     page.feed(html)
     page.close()
     findings = []
