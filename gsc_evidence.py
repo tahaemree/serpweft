@@ -63,12 +63,15 @@ def devices(data):
     desktop = {}
     delay = data.get("settle_ms", 3750)
     adaptive = "settle_ms" not in data
+    critical = data.get("critical", False)
+    if type(critical) is not bool or (critical and not adaptive):
+        raise ValueError("Critical observation requires adaptive timing")
     for device in ("desktop", "mobile"):
         parsed = {}
         for scripting in (False, True):
             mode = device + ("_rendered" if scripting else "_parsed")
             build, diag = capture_pages(origin, paths, device=device, scripting=scripting,
-                                        adaptive=adaptive and scripting, settle_ms=delay if scripting else 0)
+                                        critical=critical, adaptive=adaptive and scripting, settle_ms=delay if scripting else 0)
             records = {p["path"]: p for p in diag["pages"]}
             for path, row in rows.items():
                 record = records.get(path, {})
@@ -105,7 +108,7 @@ def devices(data):
     return dict(commit=data["commit"], origin=origin, pages=list(rows.values()),
                 settle_ms=delay, adaptive=adaptive,
                 blocking=sum(bool(r["missing"]) or bool(r.get("device_diff", {}).get("seo_changed")) or any(
-                    r.get(d+"_source_changed") or r.get(d+"_settling") != "stable" or bool({"robots", "canonical", "resolved_canonical", "hreflang"}
+                    r.get(d+"_source_changed") or r.get(d+"_settling") != "stable" or bool({"robots", "canonical", "resolved_canonical", "hreflang", "nofollow", "link_targets"}
                         .intersection(r.get(d+"_script", {}).get("changed_fields", []))) for d in ("desktop","mobile"))
                     for r in rows.values()))
 

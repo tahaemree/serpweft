@@ -954,7 +954,7 @@ def _make_failed_page_record(
     }
 
 
-def _settle(page, minimum, deadline, expected):
+def _settle(page, minimum, deadline, expected, critical=False):
     """Watch late changes without extending the caller's deadline."""
     observer = page.evaluate_handle("""() => {
         const state = {n: 0}
@@ -965,8 +965,9 @@ def _settle(page, minimum, deadline, expected):
     }""")
     elapsed = previous = quiet = 0
     try:
-        while elapsed < 5000:
-            step = min(250, 5000-elapsed)
+        window = 8000 if critical else 5000
+        while elapsed < window:
+            step = min(250, window-elapsed)
             if time.monotonic() + step/1000 > deadline:
                 raise TimeoutError
             page.wait_for_timeout(step)
@@ -976,7 +977,7 @@ def _settle(page, minimum, deadline, expected):
             quiet = quiet+step if count == previous else 0
             previous = count
             elapsed += step
-            if elapsed >= minimum and quiet >= 750 and ready == 'true':
+            if not critical and elapsed >= minimum and quiet >= 750 and ready == 'true':
                 break
         return elapsed, previous, quiet >= 750 and ready in (None, 'true')
     finally:
@@ -995,6 +996,7 @@ def capture_pages(
     wait_until: str = "load",
     settle_ms: int = 0,
     adaptive: bool = False,
+    critical: bool = False,
     timeout_ms: int = DEFAULT_TIMEOUT_MS,
     total_timeout_s: int = DEFAULT_TOTAL_TIMEOUT_S,
     max_pages: int = DEFAULT_MAX_PAGES,
@@ -1302,7 +1304,7 @@ def capture_pages(
                                         raise TimeoutError
                                     if adaptive:
                                         timing["delay_ms"], timing["mutations"], timing["quiet"] = _settle(
-                                            page, settle_ms, deadline, resp_url)
+                                            page, settle_ms, deadline, resp_url, critical)
                                     else:
                                         page.wait_for_timeout(settle_ms)
                                     if page.url != resp_url:

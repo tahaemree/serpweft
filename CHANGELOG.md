@@ -1,3 +1,9 @@
+# SerpWeft 15.2.0
+
+## Extend critical route observation
+
+Set `critical: true` in devices input for an eight-second observation ignoring premature ready signals. Omit settle_ms. Link targets and nofollow changes also require review. Later mutations remain possible.
+
 # SerpWeft 15.1.0
 
 ## Stream paired render evidence
