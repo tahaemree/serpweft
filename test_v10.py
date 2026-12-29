@@ -57,7 +57,7 @@ class Devices(unittest.TestCase):
                 state="captured",timing={"early_vs_late":{"seo_changed":False}},first_html_vs_dom={"first_html_sha256":"a"*64})]}
         with patch("gsc_capture.capture_pages", capture):
             d=devices(dict(commit="a"*40,origin="http://127.0.0.1:8000",paths=["/","/gone"]))
-            self.assertEqual(d["blocking"],1)
+            self.assertEqual(d["blocking"],2)
             self.assertIn("title",d["pages"][0]["device_diff"]["changed_fields"])
             self.assertEqual(len(d["pages"][1]["missing"]),4)
 

@@ -207,3 +207,40 @@ class Reports(unittest.TestCase):
         self.assertIn("Decision brief", public)
         for field in ("client", "page", "commit", "site_url"):
             self.assertNotIn(d["workspace"][field], public)
+
+class Checkpoint(unittest.TestCase):
+    def test_resume(self):
+        from email.message import Message
+        from unittest.mock import patch
+        import tempfile
+        import os
+        from gsc_live import crawl
+        requests = []
+        def fetch(url):
+            h = Message()
+            h["Content-Type"] = "text/html"
+            if url.endswith("robots.txt"):
+                return 404, h, ""
+            requests.append(url)
+            return 200, h, '<a href="/second">Next</a>'
+        root = "https://example.org/"
+        d = dict(authorized=True, host="example.org", seeds=[root], budget=2, run_id="trial")
+        with (tempfile.TemporaryDirectory() as temp, patch.dict(os.environ,
+                SERPWEFT_WATCH_HOSTS="example.org", SERPWEFT_CRAWL_DB=str(Path(temp)/"scan")),
+                patch("time.sleep"), patch("gsc_live.request", fetch)):
+            self.assertEqual(crawl(d)["pending"], 1)
+            self.assertEqual(len(crawl(d)["pages"]), 2)
+            self.assertEqual(crawl(d)["requests"], 1)
+            self.assertEqual(requests, [root, root+"second"])
+            with self.assertRaises(ValueError):
+                crawl(dict(d, depth=2))
+
+class Compression(unittest.TestCase):
+    def test_limit(self):
+        import gzip
+        from gsc_live import _bounded_gzip
+        sample = gzip.compress(b"hello")
+        self.assertEqual(_bounded_gzip(sample, 5), b"hello")
+        for data in (sample[:-1], sample+sample, gzip.compress(b"hello!")):
+            with self.assertRaises(ValueError):
+                _bounded_gzip(data, 5)
