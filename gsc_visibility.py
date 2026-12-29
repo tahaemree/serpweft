@@ -636,7 +636,7 @@ def geo_track(data):
     def key(row):
         return tuple(_text(row[f]).casefold() for f in fields[:-1]) + (_text(row["prompt_id"]),)
 
-    schedule = _list(data["schedule"], "schedule")
+    schedule = _list(data["schedule"], "schedule", 5000)
     def topic(row):
         return " ".join(_text(row["topic"]).casefold().split())
 

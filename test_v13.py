@@ -150,3 +150,22 @@ class Visibility(unittest.TestCase):
         self.assertEqual(report["daily"][0]["unknown"], 1)
         with self.assertRaises(ValueError):
             geo_track(dict(d, authorized=False))
+
+class Priorities(unittest.TestCase):
+    def test_no_imputation(self):
+        from gsc_workspace import workspace, priorities
+        d = example("repair-check")["before"]
+        task = workspace(d)["tasks"][0]
+        rows = [dict(task, source="a", page=str(i), business=dict(key_events=i), traffic_clicks=None)
+                for i in range(6)]
+        self.assertEqual(priorities(rows, True)[0]["key_events"], 15)
+        self.assertIsNone(priorities(rows, False)[0]["key_events"])
+        self.assertIsNone(priorities(rows, True)[0]["clicks"])
+        self.assertEqual(len(priorities([dict(r, source=r["page"]) for r in rows], True)), 5)
+
+    def test_wide_schedule(self):
+        from gsc_visibility import geo_track
+        d = example("geo-track")
+        d["schedule"] = [dict(d["schedule"][0], prompt_id=str(i)) for i in range(1000)]
+        d.update(dates=d["dates"][:1], observations=[])
+        self.assertEqual(geo_track(d)["missing"], 1000)
