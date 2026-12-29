@@ -767,7 +767,12 @@ def main(argv=None):
         "--output", type=Path, help="New private HTML file or release folder"
     )
     parser.add_argument("--append", type=Path, action="append", help="Authorized daily GEO export")
+    parser.add_argument("--inbox", type=Path, help="Directory of authorized daily observations")
+    parser.add_argument("--through", help="Expected final day, inclusive")
     args = parser.parse_args(argv)
+    if (args.inbox or args.through) and (args.operation != "geo-track" or not args.inbox or not args.through
+                                      or args.append or args.output):
+        parser.error("Use geo-track PANEL --inbox DIR --through YYYY-MM-DD")
     if args.append and (args.operation != "geo-track" or not args.output):
         parser.error("Use geo-track PANEL --append EXPORT --output NEW_PANEL")
     if args.operation == "doctor":
@@ -802,7 +807,10 @@ def main(argv=None):
         from gsc_release import strict_json
         loader = strict_json if args.operation in ("market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
         data = loader(args.input.read_text(encoding="utf-8-sig"))
-        if args.append:
+        if args.inbox:
+            from gsc_visibility import geo_inbox
+            report = geo_inbox(data, args.inbox, args.through)
+        elif args.append:
             from gsc_visibility import geo_import
             batches = (strict_json(path.read_bytes()) for path in args.append)
             report = json.dumps(geo_import(data, batches), allow_nan=False)

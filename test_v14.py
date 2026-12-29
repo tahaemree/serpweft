@@ -164,3 +164,21 @@ class Market(unittest.TestCase):
         d["exports"][0]["device"] = "mobile"
         with self.assertRaises(ValueError):
             market_history(d)
+
+class CitationMonitor(unittest.TestCase):
+    def test_gap(self):
+        from gsc_visibility import geo_inbox
+        panel = example("geo-track")
+        panel["dates"] = ["2026-01-01"]
+        panel["schedule"] = [dict(panel["schedule"][0], prompt_id=str(i)) for i in range(10)]
+        panel["observations"] = [dict(r, date="2026-01-01", mentions=[], citations=[
+            "https://example.org/a","https://example.org/b"]) for r in panel["schedule"]]
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            rows = [dict(r,date="2026-01-02",citations=[]) for r in panel["observations"]]
+            (folder/"02.json").write_text(json.dumps(dict(panel,observations=rows)))
+            result = geo_inbox(panel,folder,"2026-01-03")
+            self.assertEqual(result["daily"][0]["sources"]["example.org"],10)
+            self.assertEqual(result["alerts"][0]["delta_pp"],-100)
+            self.assertEqual(result["missing"],10)
+            self.assertIsNone(result["daily"][-1]["citation_delta_pp"])
