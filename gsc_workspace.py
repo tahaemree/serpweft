@@ -1083,6 +1083,7 @@ def analyze_project(args):
     from collections import Counter, defaultdict
     pages = []
     targets = {}
+    variants = {}
     titles = defaultdict(list)
     samples = {}
     skipped = 0
@@ -1109,8 +1110,10 @@ def analyze_project(args):
                      for i in range(len(words)-4)}
             samples[path] = sorted(grams)[:64]
         meta = analysis["metadata"]
-        targets[path] = sorted({urlsplit(link).path or "/" for link in meta["links"] - set(meta["nofollow"])
-                                if link.startswith(base+"/") and not urlsplit(link).query})
+        followed = [urlsplit(link) for link in meta["links"] - set(meta["nofollow"])
+                    if link.startswith(base+"/")]
+        targets[path] = sorted({link.path or "/" for link in followed if not link.query})
+        variants[path] = {link.path or "/" for link in followed if link.query}
         if meta["titles"]:
             titles[" ".join(meta["titles"][0].casefold().split())].append(path)
         findings = analysis["findings"]
@@ -1127,6 +1130,7 @@ def analyze_project(args):
             other = path.rstrip("/") if path.endswith("/") else path+"/"
             return other if other in targets else path
         targets = {u: sorted({resolve(v) for v in links}) for u, links in targets.items()}
+        variants = {u: {resolve(v) for v in links} for u, links in variants.items()}
         lookup = {resolve(k): v for k,v in traffic.items()}
         if len(lookup) != len(traffic):
             raise ValueError("Duplicate traffic after alias resolution")
@@ -1140,6 +1144,7 @@ def analyze_project(args):
             if dst in targets and dst not in depths:
                 depths[dst] = depths[src]+1
                 queue.append(dst)
+    variant_paths = {dst for src in depths for dst in variants[src]}
     weights = internal_weights(targets)
     peers = similar_pages(samples)
     sitemap_findings = []
@@ -1168,7 +1173,9 @@ def analyze_project(args):
         page.update(inbound=inbound[route], depth=depths.get(route))
         if route in duplicates:
             page["findings"].append(dict(code="shared_title", check="Check page intent and title template"))
-        if depths and route not in depths:
+        if route in variant_paths and route not in depths:
+            page["findings"].append(dict(code="query_only", check="Confirm whether the parameterized URL serves the same page"))
+        elif depths and route not in depths:
             page["findings"].append(dict(code="unreached", check="Verify routing and internal links from the home page"))
     for page in pages:
         path = page["path"]
@@ -1369,7 +1376,7 @@ def compare_plans(before, after):
         reasons.append("missing_routes")
     if not changed or changed-set(owners.values()):
         reasons.append("unplanned_source")
-    if not left-right or any(owners.get(r) not in changed for r,_,_ in left-right):
+    if not left-right or {owners.get(r) for r,_,_ in left-right} != changed:
         reasons.append("unverified_improvement")
     if right-left:
         reasons.append("introduced")
