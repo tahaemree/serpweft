@@ -8,12 +8,12 @@
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="style.css">
 <header><strong><img src="logo.svg" width="36" height="36" alt=""> SerpWeft</strong>
-<nav><a href="https://github.com/tahaemree/serpweft/tree/v14.0.0">GitHub ↗</a><button id="lang">TR</button></nav></header>
+<nav><a href="https://github.com/tahaemree/serpweft/tree/v15.0.0">GitHub ↗</a><button id="lang">TR</button></nav></header>
 <main>
 <section><div class="label">MCP &nbsp; / &nbsp; CLI &nbsp; / &nbsp; GITHUB ACTION</div>
 <h1 id="title">Catch SEO bugs before you merge.</h1><p id="intro">Trace a traffic risk to the source file, check the fix on a fresh build and follow the result for 28 days. Works with Codex and Claude Code.</p>
-<a class="primary" id="start" href="https://github.com/tahaemree/serpweft/blob/v14.0.0/README.md">Get started →</a>
-<a id="guide" href="https://github.com/tahaemree/serpweft/blob/v14.0.0/V14.md">Release guide</a>
+<a class="primary" id="start" href="https://github.com/tahaemree/serpweft/blob/v15.0.0/README.md">Get started →</a>
+<a id="guide" href="https://github.com/tahaemree/serpweft/blob/v15.0.0/V15.md">Release guide</a>
 </section>
 <article aria-label="Demo">
 <div class="bar"><span id="sample"></span><button id="play"></button></div>
@@ -25,6 +25,28 @@
 </div>
 <div class="bar"><div id="steps"></div><button id="next"></button></div>
 </article></main>
-<footer><a id="audit" href="audit.html">Site review</a><a id="panel" href="sample.html">Dashboard</a><b>SerpWeft &nbsp; / &nbsp; v14.0.0</b><a id="demo" href="https://github.com/tahaemree/serpweft/blob/v14.0.0/PR_GUIDE.md"></a><a id="security" href="https://github.com/tahaemree/serpweft/blob/v14.0.0/SECURITY.md"></a></footer>
+<section class="sim" id="simulate">
+<div>
+<div class="label" id="sim-label">LINK SIMULATOR</div>
+<h2 id="sim-title">One link, two routes</h2>
+<p id="sim-copy"></p>
+<button class="primary" id="edge">Remove direct link</button>
+</div>
+<div>
+<svg viewBox="0 0 440 200" role="img" aria-labelledby="sim-title sim-result">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#116c53"/></marker></defs>
+<g fill="none" stroke="#116c53" stroke-width="3" marker-end="url(#arrow)">
+<path d="M70 100L180 42"/><path d="M260 42L370 100"/><path id="direct" d="M88 124H352"/></g>
+<g stroke="#0a5145" stroke-width="2" fill="#f7f6ee">
+<rect x="180" y="18" width="80" height="46" rx="9"/>
+<rect x="10" y="100" width="78" height="48" rx="9"/>
+<rect x="352" y="100" width="78" height="48" rx="9" fill="#9ae4bf"/></g>
+<g fill="#0a2728" text-anchor="middle" font-family="monospace" font-size="21">
+<text x="49" y="130">/</text><text x="220" y="49">/a</text><text x="391" y="130">/b</text></g>
+<text id="distance" x="220" y="184" text-anchor="middle" fill="#0a5145" font-size="17"></text>
+</svg>
+<div id="sim-result" aria-live="polite"></div>
+</div></section>
+<footer><a id="audit" href="audit.html">Site review</a><a id="panel" href="sample.html">Dashboard</a><b>SerpWeft &nbsp; / &nbsp; v15.0.0</b><a id="demo" href="https://github.com/tahaemree/serpweft/blob/v15.0.0/PR_GUIDE.md"></a><a id="security" href="https://github.com/tahaemree/serpweft/blob/v15.0.0/SECURITY.md"></a></footer>
 <script src="demo.js"></script>
 </html>

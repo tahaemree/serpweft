@@ -781,8 +781,11 @@ def main(argv=None):
     )
     parser.add_argument("--append", type=Path, action="append", help="Authorized daily GEO export")
     parser.add_argument("--inbox", type=Path, help="Directory of authorized daily observations")
+    parser.add_argument("--market-inbox", type=Path, help="Refresh a GEO panel with matching daily market exports")
     parser.add_argument("--through", help="Expected final day, inclusive")
     args = parser.parse_args(argv)
+    if args.market_inbox and (args.operation!="geo-track" or not args.inbox):
+        parser.error("Use --market-inbox with geo-track --inbox and --through")
     if (args.inbox or args.through) and (args.operation not in ("geo-track","market-history") or not args.inbox or not args.through
                                       or args.append or args.output):
         parser.error("Use geo-track or market-history PANEL --inbox DIR --through YYYY-MM-DD")
@@ -825,7 +828,15 @@ def main(argv=None):
             report = market_inbox(data, args.inbox, args.through)
         elif args.inbox:
             from gsc_visibility import geo_inbox
+            if args.market_inbox:
+                from gsc_competition import market_batches
+                data["market"] = market_batches(data["market"],args.market_inbox,args.through)
             report = geo_inbox(data, args.inbox, args.through)
+            if args.market_inbox:
+                days = {row["day"] for row in report["market"]["rows"]}
+                report["market"]["unmatched_days"] = sorted({r["date"] for r in report["daily"]}-days)
+                if report["market"]["unmatched_days"]:
+                    report["blocking"] = 1
         elif args.append:
             from gsc_visibility import geo_import
             batches = (strict_json(path.read_bytes()) for path in args.append)
