@@ -74,6 +74,7 @@ def main():
                              commit=new, options=options))
     report["baseline"] = old
     report["changed_files"] = changed
+    report["cumulative_changed_files"] = changed
     report["matched_sources"] = sorted({r["source"] for r in report["regressions"]
                                         if r.get("source") in changed})
     args.output.mkdir(mode=0o700)

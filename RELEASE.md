@@ -1,3 +1,3 @@
-## Resume bounded crawls and align browser decisions
+## From local site analysis to a verified repair
 
-Set SERPWEFT_CRAWL_DB to a private absolute SQLite path and pass run_id for single-writer continuation after each completed tick. Resume with identical seeds and policy. Use a new ID to refresh. Device blockers now include cross-device differences and critical shared script changes. See V13-VALIDATION.md.
+Create a searchable offline audit in one step with `serpweft analyze . --public dist --base https://example.org --output ../audit.html`. Trace shared titles and internal paths, prepare source-scoped Codex or Claude Code tasks and verify the full Git handoff before human review. Use authorized daily AI and organic lead aggregates with explicit first-party aliases. See [the v13 guide](V13.md) for strict CI migration and [validation](V13-VALIDATION.md) for measured limits.

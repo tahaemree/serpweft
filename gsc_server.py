@@ -4002,6 +4002,7 @@ def main():
     weights.add_argument("--coverage", action="store_true")
     weights.add_argument("--url-style", choices=("file", "strip-html", "directory"), default="file")
     analyze = cmds.add_parser("analyze", help="Inspect local HTML without running a build")
+    analyze.add_argument("--output", type=Path, help="New private HTML report")
     fix = cmds.add_parser("fix", help="Prepare scoped repair tasks without writing files")
     fix.add_argument("--review", action="store_true", required=True)
     fix.add_argument("--allow-source", action="append", required=True)
@@ -4019,8 +4020,15 @@ def main():
             if args.command == "fix":
                 from gsc_workspace import review_tasks
                 report = review_tasks(args, report)
+            elif args.output:
+                from gsc_dashboard import project_report
+                html = project_report(report)
+                with args.output.open("x", encoding="utf8") as stream:
+                    os.chmod(args.output, 0o600)
+                    stream.write(html)
+                report = dict(output=str(args.output), pages=len(report["pages"]), skipped=report["skipped"])
             print(json.dumps(report, indent=2, allow_nan=False))
-        except (ValueError, OSError, TypeError, KeyError) as exc:
+        except (ValueError, OSError, TypeError, KeyError, AttributeError) as exc:
             parser.error(str(exc))
         return 0
     if args.command == "weights":

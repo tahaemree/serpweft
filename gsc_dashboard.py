@@ -504,3 +504,30 @@ def brief(data):
               "<p>Confirm intent and verify affected pages on mobile and desktop before approval. "
               "Check comparable final search data on days 7, 14 and 28. "
               "Traffic gains remain unproven until measured.</p></main>" + SCRIPT)
+
+def project_report(report):
+    """Self-contained first audit from local exports."""
+    from collections import Counter
+    pages = report["pages"]
+    totals = Counter(item["code"] for p in pages for item in p["findings"])
+    affected = sum(bool(p["findings"]) for p in pages)
+    rows = [(p["path"], p["depth"], p["inbound"], p["lost_clicks"],
+             ", ".join(item["code"] for item in p["findings"]) or "No hints") for p in pages]
+    checks = {item["code"]: item["check"] for p in pages for item in p["findings"]}
+    return (STYLE + "<header><b>SerpWeft</b> · Local analysis</header><main>"
+            + '<div class="heading"><h1>' + text(report["origin"])
+            + '</h1><button id="print">Print report</button></div>'
+            + '<div class="overview"><div class="decision"><strong>' + str(affected)
+            + ' / ' + str(len(pages)) + '</strong><p>Pages with review hints</p></div>'
+            + '<div class="plot"><h2>' + text(report["framework"]) + ' · ' + text(report["build"])
+            + '</h2><p>' + " · ".join(name + (" present" if report[name] else " absent")
+                                       for name in ("robots", "sitemap"))
+            + '</p><p>' + str(report["skipped"]) + ' files skipped · ' + str(report["traffic_unmatched"])
+            + ' unmatched traffic paths</p></div></div>'
+            + '<nav><button aria-pressed="true">Pages</button><button aria-pressed="false">Checks</button></nav>'
+            + '<div class="filter"><input type="search" aria-label="Search" placeholder="Filter rows"><output></output></div>'
+            + "<section>" + table(["Route", "Depth", "Inbound", "Lost clicks", "Review"], rows)
+            + "</section><section hidden>" + table(["Check", "Count", "Action"],
+                [(key, n, checks[key]) for key, n in totals.most_common()])
+            + "</section><footer>Static HTML only · Exact paths from / · A dash indicates unknown data. "
+              "Confirm redirects, rendering and intent before editing.</footer></main>" + SCRIPT)

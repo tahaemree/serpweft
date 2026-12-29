@@ -5,11 +5,11 @@ const put = (id, value) => { el(id).textContent = value }
 function render() {
   document.documentElement.lang = tr ? "tr" : "en"
   put("lang", t("TR", "EN"))
-  put("title", t("Catch SEO bugs before you merge.", "SEO hatalarını yayından önce yakala."))
+  put("title", t("Find the page. Fix the source.", "Sayfayı bul. Kaynağı düzelt."))
   put("intro", t("Trace a traffic risk to the source file, check the fix on a fresh build and follow the result for 28 days. Works with Codex and Claude Code.", "Trafiği etkileyebilecek hatayı kaynak dosyada bul, düzeltmeyi yeni derlemede doğrula ve sonucu 28 gün izle. Codex ve Claude Code ile çalışır."))
   put("start", t("Get started →", "Kuruluma geç →"))
-  el("start").href = "https://github.com/tahaemree/serpweft/blob/v12.0.0/README" + t("", ".tr") + ".md"
-  put("guide", t("Release guide", "Yayın kılavuzu"))
+  el("start").href = "https://github.com/tahaemree/serpweft/blob/v13.0.0/README" + t("", ".tr") + ".md"
+  put("guide", t("Run your first audit", "İlk analizini çalıştır"))
   put("panel", t("Open sample dashboard","Örnek paneli aç"))
   put("security", t("Security", "Güvenlik"))
   put("demo", t("Reproduce this review", "Örneği çalıştır"))
