@@ -1,3 +1,9 @@
+# SerpWeft 13.5.0
+
+## Track comparable competitor snapshots
+
+Run `serpweft-ops market-history examples/market-history.json` for rank movements, landing-page changes, keyword, content and backlink gap trends with cost provenance. Positive rank changes indicate improvement.
+
 # SerpWeft 13.4.0
 
 ## Prioritize index risk and measured business loss
