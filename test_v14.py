@@ -55,3 +55,21 @@ class Providers(unittest.TestCase):
         result = geo_track(p)
         self.assertEqual(result["co_observations"]["unmatched"], 0)
         self.assertEqual(sum(x["partial"] for x in result["daily"]), 3)
+
+class Routes(unittest.TestCase):
+    def test_groups(self):
+        from gsc_workspace import analyze_project, review_tasks
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root/"index.html").write_text('<a href="/about">Read</a><a href="/shop">Buy</a>')
+            (root/"about.html").write_text("<title>About</title>")
+            (root/"shop").mkdir()
+            (root/"shop/index.html").write_text("<title>Shop</title>")
+            name = "app/(team)/about/page.tsx"
+            (root/name).parent.mkdir(parents=True)
+            (root/name).write_text("example")
+            args = SimpleNamespace(root=root, public=None, base="https://example.org", traffic=None,
+                                   url_style="strip-html", slash_aliases=True, sources=None, allow_source=[name])
+            r = analyze_project(args)
+            self.assertEqual({p["path"]:p["depth"] for p in r["pages"]}, {"/":0,"/about":1,"/shop/":1})
+            self.assertEqual(review_tasks(args,r)["tasks"][0]["source"], name)

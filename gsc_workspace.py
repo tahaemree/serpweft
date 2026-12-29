@@ -1095,6 +1095,10 @@ def analyze_project(args):
         path = "/" + quote(rel.as_posix())
         if file.name == "index.html":
             path = path[:-10]
+        elif getattr(args, "url_style", "file") != "file":
+            path = path[:-5] + ("/" if args.url_style == "directory" else "")
+        if path in targets:
+            raise ValueError("Multiple HTML files resolve to the same path")
         analysis, _ = inspect_markup(base+path, file.read_text(encoding="utf8", errors="replace"),
                                      True, full_metadata=True)
         meta = analysis["metadata"]
@@ -1115,6 +1119,23 @@ def analyze_project(args):
                           findings=findings))
     if not pages:
         raise ValueError("No generated HTML. Export a trusted static build and pass --public DIR")
+    if getattr(args, "slash_aliases", False):
+        def resolve(path):
+            if path in targets:
+                return path
+            other = path.rstrip("/") if path.endswith("/") else path+"/"
+            return other if other in targets else path
+        targets = {u: sorted({resolve(v) for v in links}) for u, links in targets.items()}
+        lookup = {resolve(k): v for k,v in traffic.items()}
+        if len(lookup) != len(traffic):
+            raise ValueError("Duplicate traffic after alias resolution")
+        for page in pages:
+            if page["path"] in lookup:
+                previous, current = lookup[page["path"]]
+                if any(type(n) is not int or n < 0 for n in (previous, current)):
+                    raise ValueError("Invalid clicks")
+                page["lost_clicks"] = max(0, previous-current)
+        traffic = lookup
     inbound = Counter(dst for src, links in targets.items() for dst in links if src != dst)
     duplicates = {path for title, paths in titles.items() if title and len(paths)>1 for path in paths}
     depths = {"/":0} if "/" in targets else {}
@@ -1166,6 +1187,9 @@ def review_tasks(args, report):
                     guesses.add(f"{prefix}pages/{stem}/index.{ext}")
                 guesses.add(prefix+"app/"+(stem+"/" if stem else "")+"page."+ext)
         matches = ({mapping[route]} if route in mapping else guesses) & allowed.keys()
+        if route not in mapping:
+            matches.update(name for name in allowed if name.startswith(("src/app/", "app/"))
+                           and re.sub(r"/\([^/]+\)/", "/", name) in guesses)
         if len(matches) != 1:
             if page["findings"]:
                 unresolved.append(route)

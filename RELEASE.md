@@ -1,3 +1,3 @@
-## Validate link flags, device scope and AI denominators
+## Map exported routes consistently
 
-Textual nofollow, ugc and sponsored markers no longer count as followed endorsements. Imported rank devices must match provider evidence. Daily panels include missing cohorts, coverage and per-prompt rates.
+Use --url-style strip-html or directory on analyze and fix. Enable --slash-aliases only on sites with known redirects. Ambiguous Next route groups still require an explicit map.

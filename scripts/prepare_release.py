@@ -61,7 +61,7 @@ def main():
     for path in plugins:
         files[path] = files[path].replace(f'"{old}"', f'"{new}"')
     for path in [*docs, Path("server.json")]:
-        files[path] = re.sub(r"(?<!### v)" + re.escape(old), new, files[path])
+        files[path] = re.sub(r"(?<!### v)(?<![0-9.])" + re.escape(old) + r"(?![0-9])", new, files[path])
     files[release] = notes + "\n"
     files[history] = f"# SerpWeft {new}\n\n{notes}\n\n" + files[history]
     for path, content in files.items():
