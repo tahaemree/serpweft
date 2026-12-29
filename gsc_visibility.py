@@ -629,6 +629,18 @@ def geo_history(data):
     return dict(windows=trend, gaps=gaps, observations=len(data["observations"]),
                 expected=len(series)*len(dates), requests=0, inferred=False)
 
+def citation_interval(count, n):
+    """Descriptive 95% Wilson interval for a binomial proportion."""
+    if not n:
+        return None
+    from statistics import NormalDist
+    z = NormalDist().inv_cdf(0.975)
+    p = count/n
+    center = p + z*z/(2*n)
+    width = z*math.sqrt((p*(1-p)+z*z/(4*n))/n)
+    return [round((center + sign*width)/(1+z*z/n),6) for sign in (-1,1)]
+
+
 def geo_track(data):
     """Evaluate a predeclared panel including prompts that never returned."""
     fields = ("source", "model", "locale", "device", "prompt_id")
@@ -644,7 +656,10 @@ def geo_track(data):
     data = dict(data, observations=[dict(row, topic=topic(row))
                                   for row in _list(data["observations"], "observations", 500000)])
     rivals = _list(data["competitors"], "competitors")
-    if (not planned or len(planned) != len(schedule) or len(rivals) > 5
+    limit = data.get("competitor_limit",5)
+    if type(limit) is not int or not 1 <= limit <= 20:
+        raise ValueError("Expected competitor_limit in 1..20")
+    if (not planned or len(planned) != len(schedule) or len(rivals) > limit
             or len(planned) * len(data["dates"]) * (1 + len(rivals)) > 500000):
         raise ValueError("Invalid or oversized schedule")
     aliases = data.get("verified_aliases", {})
@@ -739,15 +754,16 @@ def geo_track(data):
         before = prior.get(k[1:])
         comparable = volume == size and before and before[1] == size and (_date(k[0])-_date(before[0])).days == 1
         delta = round(100*(rate-before[2]), 3) if comparable else None
+        interval = citation_interval(counts["cited_answers"],volume)
         if delta is not None and size >= 10 and delta <= -20:
             history["alerts"].append(dict(zip(("date", *fields[:4]), k), code="citation_drop",
-                                          delta_pp=delta, prompts=size))
-        prior[k[1:]] = (k[0],volume,rate)
+                                          delta_pp=delta, prompts=size, intervals_separate=interval[1]<before[3][0]))
+        prior[k[1:]] = (k[0],volume,rate,interval)
         total = sum(shares[k].values())
         share = {d: round(shares[k][d]/total, 6) if total else None for d in sorted(domains)}
         history["daily"].append(dict(zip(("date", *fields[:4]), k), **counts,
                                     mention_share=share, tracked_mentions=total, planned=size,
-                                    citation_rate=rate, citation_delta_pp=delta,
+                                    citation_rate=rate, citation_delta_pp=delta, citation_interval=interval,
                                     sources=dict(citations.get(k, Counter()).most_common(20)),
                                     unpriced=volume-counts["priced"],
                                     coverage=counts["samples"]/size, prompt_rate=rates,
@@ -771,6 +787,29 @@ def geo_track(data):
                 joined.append(dict(date=key[0], page=key[1], cited_answers=cited[key],
                                    organic_leads=item["qualified_leads"]))
         history["co_observations"] = dict(rows=joined, unmatched=len(seen)-len(joined), causal=False)
+    if "market" in data:
+        from gsc_competition import market_history
+        if data["market"]["own_domain"].casefold() != own:
+            raise ValueError("Market domain mismatch")
+        market = market_history(data["market"])
+        hits = Counter()
+        samples = Counter()
+        for row in data["observations"]:
+            if key(row)[2:4] == (market["locale"],market["device"]):
+                samples[row["date"]] += 1
+                hits.update((row["date"],url) for url in set(row["citations"]))
+        expected_size = sum(k[2:4]==(market["locale"],market["device"]) for k in planned)
+        joined = []
+        for series in market["series"]:
+            for day, point in series["points"].items():
+                if not point["url"] or not samples[day]:
+                    continue
+                url = identity_url(point["url"])
+                joined.append(dict(day=day, url=url, keyword=series["keyword"], rank=point["rank"],
+                                   cited_answers=hits[day,url], samples=samples[day],
+                                   partial=samples[day]!=expected_size))
+        history["market"] = dict(rows=joined, provider=market["provider"], locale=market["locale"],
+                                 device=market["device"], causal=False, aligned=bool(joined))
     history["baseline_only"] = len(data["dates"]) == 1
     history["provenance"] = "authorized_observations"
     history["blocking"] = int(bool(history["missing"]))
@@ -792,6 +831,13 @@ def geo_import(panel, batches):
             for field in ("source", "model", "locale", "device"):
                 row[field] = _text(row[field]).casefold()
             key = tuple(_text(row[k]) for k in ("date","source","model","locale","device","prompt_id"))
+            if "answer" in row:
+                import re
+                answer = row.pop("answer")
+                if "mentions" in row or not isinstance(answer,str) or not answer.strip() or len(answer)>50000:
+                    raise ValueError("Use either a bounded answer or mentions")
+                row["mentions"] = [b["brand"] for b in [panel,*panel["competitors"]]
+                                   if re.search(r"(?<!\w)"+re.escape(_text(b["brand"]))+r"(?!\w)",answer,re.I)]
             row["mentions"] = sorted({_text(m).casefold() for m in _list(row["mentions"],"mentions")})
             if row.get("sentiment") is None:
                 row.pop("sentiment", None)

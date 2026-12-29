@@ -142,3 +142,23 @@ class Market(unittest.TestCase):
             (folder/"two.json").write_text(json.dumps(last))
             with self.assertRaises(ValueError):
                 market_inbox(p,folder,day)
+
+class Citations(unittest.TestCase):
+    def test_join_and_private_answers(self):
+        from gsc_visibility import geo_import, geo_track, citation_interval
+        p = example("geo-track")
+        row = p["observations"][0]
+        row.pop("mentions")
+        row["answer"] = "Private Example, Rivalry"
+        row["citations"] = ["https://example.org/beans"]
+        p["market"] = example("market-history")
+        merged = geo_import(p,[])
+        self.assertNotIn("Private",json.dumps(merged))
+        self.assertEqual(merged["observations"][0]["mentions"],["example"])
+        self.assertFalse(geo_track(merged)["market"]["aligned"])
+        for export in merged["market"]["exports"]:
+            export.update(locale="tr-TR",device="mobile")
+        result = geo_track(merged)
+        self.assertTrue(any(r["cited_answers"] for r in result["market"]["rows"]))
+        self.assertIsNone(citation_interval(0,0))
+        self.assertEqual(citation_interval(0,10),[0,0.277533])
