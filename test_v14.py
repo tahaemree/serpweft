@@ -138,3 +138,16 @@ class Architecture(unittest.TestCase):
             self.assertGreater(a["internal_weight"], b["internal_weight"])
             self.assertEqual(b["similar_to"]["path"], a["path"])
             self.assertEqual(result["sitemap_findings"][0]["code"],"sitemap_missing_file")
+
+class Impact(unittest.TestCase):
+    def test_risk(self):
+        from gsc_workspace import impact
+        item = [dict(code="noindex")]
+        self.assertEqual(impact([10000,10000],item)["priority"], "P0")
+        self.assertNotEqual(impact(dict(indexable=False),item)["priority"], "P0")
+        r = impact(dict(clicks=[100,60], impressions=[1000,800], key_events=[20,9]), [])
+        self.assertEqual(r["lost_events"],11)
+        self.assertEqual(r["click_change"], dict(impressions=-20, ctr=-20))
+        self.assertFalse(r["causal"])
+        with self.assertRaises(ValueError):
+            impact(dict(clicks=[50,10], impressions=[0,20]), [])

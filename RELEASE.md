@@ -1,3 +1,3 @@
-## Explain link depth, internal weight and similar content
+## Prioritize index risk and measured business loss
 
-Analyze separates followed links from raw links, lists unconfirmed HTML targets and sitemap discrepancies, and computes a relative internal weight. Similarity samples five-word phrases from up to 4,096 words. Verify candidates manually.
+Pass --traffic examples/impact.json on matching paths. Review possible unintended exclusions first, then event and click losses. Click change separates impression and CTR components when both windows have exposure.
