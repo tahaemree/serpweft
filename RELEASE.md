@@ -1,3 +1,3 @@
-## Simulate internal links and compare route depth
+## Track daily competitor exports and missing observations
 
-Run `serpweft-ops simulate-links examples/simulate-links.json` with a fresh fix plan and add/remove edge pairs. Comparisons now list lost links, depth, weight and exposed clicks. Losing paths to routes with measured traffic requires review. Exposure is not a loss forecast.
+Schedule `serpweft-ops market-history examples/market-history.json --inbox market --through 2026-01-03` with a private directory containing one authorized JSON export per file. Use distinct source IDs per day. Missing days exit 1. Gaps suppress daily comparisons. Rank opportunities pair your URL with the strongest observed rival.

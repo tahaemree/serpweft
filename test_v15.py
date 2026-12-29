@@ -123,3 +123,22 @@ class Graph(unittest.TestCase):
         self.assertEqual(len(plan["graph"]["/"]["links"]),2)
         with self.assertRaises(ValueError):
             simulate_links(dict(spec,remove=[["/a","/"]]))
+
+class Market(unittest.TestCase):
+    def test_daily(self):
+        from gsc_competition import market_inbox
+        p = example("market-history")
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            day = "2026-01-03"
+            r = market_inbox(p, folder, day)
+            self.assertEqual(r["missing_days"],[day])
+            self.assertTrue(all(i["change"] is None for i in r["series"]))
+            last = dict(p["exports"][-1],as_of=day)
+            (folder/"one.json").write_text(json.dumps(last))
+            result = market_inbox(p,folder,day)
+            self.assertEqual(result["opportunities"][0]["gap"],6)
+            self.assertFalse(result["blocking"])
+            (folder/"two.json").write_text(json.dumps(last))
+            with self.assertRaises(ValueError):
+                market_inbox(p,folder,day)
