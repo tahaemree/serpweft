@@ -803,5 +803,43 @@ def market_history(data):
         series.append(dict(keyword=keyword, host=host, points=points, change=delta, interval_days=interval,
                            missing=len(dates)-len(points), url_changed=(
                                prior["url"] != last["url"] if last and prior and last["url"] and prior["url"] else None)))
-    return dict(provider=provider, locale=locale, device=device, timeline=timeline, series=series,
+    opportunities = []
+    if data.get("competitors"):
+        for (keyword,host), points in tracks.items():
+            if host != report["own_domain"] or dates[-1] not in points:
+                continue
+            rivals = [(tracks.get((keyword,rival),{}).get(dates[-1],{}).get("rank",501),rival)
+                      for rival in data["competitors"]]
+            best, rival = min(rivals)
+            point = points[dates[-1]]
+            if best < point["rank"]:
+                opportunities.append(dict(keyword=keyword, url=point["url"], competitor=rival,
+                                          gap=point["rank"]-best, rank=point["rank"]))
+    opportunities.sort(key=lambda item:(item["rank"],item["keyword"]))
+    return dict(opportunities=opportunities[:limits["max_findings"]],
+                provider=provider, locale=locale, device=device, timeline=timeline, series=series,
                 rows=count, known_cost_usd=round(cost,4), cost_incomplete=missing_cost, credits=credits, requests=0)
+
+def market_inbox(data, folder, through):
+    from gsc_release import strict_json
+    end = date.fromisoformat(through)
+    if folder.is_symlink() or not folder.is_dir() or end < date.fromisoformat(data["as_of"]):
+        raise ValueError("Use a private directory and a date on or after the baseline")
+    files = sorted(folder.glob("*.json"))
+    if (len(files)>366 or any(f.is_symlink() or not f.is_file() for f in files)
+            or sum(f.stat().st_size for f in files)>100_000_000):
+        raise ValueError("Use a bounded directory of regular exports")
+    batches = data["exports"] + [strict_json(f.read_bytes()) for f in files]
+    if len({(b["as_of"],b["source"]) for b in batches}) != len(batches):
+        raise ValueError("Duplicate daily source")
+    result = market_history(dict(data, as_of=through, exports=batches))
+    days = {row["date"] for row in result["timeline"]}
+    start = date.fromisoformat(min(days))
+    if (end-start).days >= 366:
+        raise ValueError("Use a rolling year")
+    missing = [date.fromordinal(n).isoformat() for n in range(start.toordinal(),end.toordinal()+1)
+               if date.fromordinal(n).isoformat() not in days]
+    if through not in days or date.fromordinal(end.toordinal()-1).isoformat() not in days:
+        for row in result["series"]:
+            row["change"] = row["url_changed"] = None
+    return dict(result, missing_days=missing, through=through, blocking=int(bool(missing)))

@@ -777,9 +777,9 @@ def main(argv=None):
     parser.add_argument("--inbox", type=Path, help="Directory of authorized daily observations")
     parser.add_argument("--through", help="Expected final day, inclusive")
     args = parser.parse_args(argv)
-    if (args.inbox or args.through) and (args.operation != "geo-track" or not args.inbox or not args.through
+    if (args.inbox or args.through) and (args.operation not in ("geo-track","market-history") or not args.inbox or not args.through
                                       or args.append or args.output):
-        parser.error("Use geo-track PANEL --inbox DIR --through YYYY-MM-DD")
+        parser.error("Use geo-track or market-history PANEL --inbox DIR --through YYYY-MM-DD")
     if args.append and (args.operation != "geo-track" or not args.output):
         parser.error("Use geo-track PANEL --append EXPORT --output NEW_PANEL")
     if args.operation == "doctor":
@@ -814,7 +814,10 @@ def main(argv=None):
         from gsc_release import strict_json
         loader = strict_json if args.operation in ("simulate-links", "render-review", "market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
         data = loader(args.input.read_text(encoding="utf-8-sig"))
-        if args.inbox:
+        if args.inbox and args.operation=="market-history":
+            from gsc_competition import market_inbox
+            report = market_inbox(data, args.inbox, args.through)
+        elif args.inbox:
             from gsc_visibility import geo_inbox
             report = geo_inbox(data, args.inbox, args.through)
         elif args.append:
@@ -846,6 +849,8 @@ def main(argv=None):
     if args.operation == "pulse" and (report["deferred_until"] or report["blocked"] or report["retries"]):
         raise SystemExit(1)
     if args.operation in ("watch","pulse") and report["new_alerts"]:
+        raise SystemExit(1)
+    if args.inbox and report["blocking"]:
         raise SystemExit(1)
     if args.operation in ("render-review", "review", "performance", "devices", "repair-check", "provider-check", "provider-matrix", "geo-track") and report["blocking"]:
         raise SystemExit(1)
