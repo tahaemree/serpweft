@@ -32,6 +32,7 @@ async def check():
             assert json.loads(caps.content[0].text)["allowed_property_count"] == 0
             for name, args in [
                 ("list_properties", {}),
+                ("diagnose_crawl", {"site_url":"sc-domain:invalid.example"}),
                 ("review_project_change", {"site_url":"sc-domain:invalid.example","page_url":"https://invalid.example/"}),
                 ("seo_health_report", {"site_url": "sc-domain:invalid.example"}),
                 ("prioritize_pages", {"site_url": "sc-domain:invalid.example"}),

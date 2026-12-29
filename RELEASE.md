@@ -1,3 +1,3 @@
-## Extend critical route observation
+## Diagnose scoped crawls over MCP
 
-Set `critical: true` in devices input for an eight-second observation ignoring premature ready signals. Omit settle_ms. Link targets and nofollow changes also require review. Later mutations remain possible.
+Set SERPWEFT_CRAWL_REPORT to a private crawl result (32 MB maximum). `diagnose_crawl(site_url)` checks page, frontier and sitemap scope and recommends recovery actions. Only the host can resume a crawl.
