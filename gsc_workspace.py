@@ -1191,6 +1191,23 @@ def review_tasks(args, report):
 
     root = args.root.resolve(strict=True)
     mapping = strict_json(args.sources.read_bytes()) if args.sources else {}
+    manifest = isinstance(mapping,dict) and "verified" in mapping
+    framework = report.get("framework","static")
+    checks = []
+    shared = {}
+    if manifest:
+        framework = mapping["framework"]
+        origin = report["origin"]
+        if framework not in ("next","nuxt","astro","react","laravel","wordpress","flutter"):
+            raise ValueError("Unknown framework")
+        checks = mapping["checks"]
+        shared = mapping["shared_templates"]
+        if (not isinstance(checks,list) or not isinstance(shared,dict)
+                or not isinstance(mapping["verified"],dict)
+                or any(not u.startswith(origin+"/") or "?" in u or "#" in u
+                       for u in mapping["verified"])):
+            raise ValueError("Expected a single origin framework report")
+        mapping = {u[len(origin):]:path for u,path in mapping["verified"].items()}
     if not isinstance(mapping, dict) or any(not key.startswith("/") or not isinstance(v, str)
                                             for key,v in mapping.items()):
         raise ValueError("Expected route map")
@@ -1215,7 +1232,9 @@ def review_tasks(args, report):
                     guesses.add(f"{prefix}pages/{stem}/index.{ext}")
                 guesses.add(prefix+"app/"+(stem+"/" if stem else "")+"page."+ext)
         matches = ({mapping[route]} if route in mapping else guesses) & allowed.keys()
-        if route not in mapping:
+        if manifest and route not in mapping:
+            matches.clear()
+        elif route not in mapping:
             matches.update(name for name in allowed if name.startswith(("src/app/", "app/"))
                            and re.sub(r"/(?:\([^/]+\)/)+", "/", name) in guesses)
         if len(matches) != 1:
@@ -1225,11 +1244,13 @@ def review_tasks(args, report):
         source = matches.pop()
         task = groups.setdefault(source, dict(source=source, sha256=allowed[source], routes=[], findings=[]))
         task["routes"].append(route)
+        task.setdefault("ownership",{})[route] = "manifest" if route in mapping else "convention"
         task["priority"] = min(task.get("priority","P3"), page.get("priority","P2"))
         task["findings"].extend(dict(item, route=route) for item in page["findings"])
     tasks = [g for g in groups.values() if g["findings"]]
     import json
-    scope = dict(origin=report.get("origin"), build=report.get("build"),
+    scope = dict(origin=report.get("origin"), build=report.get("build"), framework=framework,
+                 manifest=manifest,
                  url_style=getattr(args, "url_style", "file"), aliases=getattr(args, "slash_aliases", False),
                  mapping=sha256(json.dumps(mapping,sort_keys=True).encode()).hexdigest())
     evidence = {p["path"]: sorted([(item["code"], item.get("target", "")) for item in p["findings"]]
@@ -1237,7 +1258,7 @@ def review_tasks(args, report):
                 for p in report["pages"]}
     graph = {p["path"]: dict(links=p.get("outbound",[]), clicks=p.get("exposed_clicks"))
              for p in report["pages"]}
-    plan = dict(graph=graph, tasks=tasks, unresolved=unresolved, auto_publish=False, mode="review",
+    plan = dict(graph=graph, framework_checks=checks, shared_templates=shared, tasks=tasks, unresolved=unresolved, auto_publish=False, mode="review",
                 scope=scope, sources=allowed, evidence=evidence,
                 sitemap=report.get("sitemap_findings", []),
                 skipped=report.get("skipped", 0),

@@ -162,3 +162,26 @@ class Citations(unittest.TestCase):
         self.assertTrue(any(r["cited_answers"] for r in result["market"]["rows"]))
         self.assertIsNone(citation_interval(0,0))
         self.assertEqual(citation_interval(0,10),[0,0.277533])
+
+class Frameworks(unittest.TestCase):
+    def test_verified_only(self):
+        from gsc_workspace import analyze_project, review_tasks
+        from gsc_frameworks import frameworks
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            base="https://example.org"
+            name="src/pages/index.astro"
+            (root/name).parent.mkdir(parents=True)
+            (root/name).write_text("test")
+            (root/"index.html").write_text("<title>Page</title>")
+            args=SimpleNamespace(root=root,public=None,base=base,sources=root/"map.json",traffic=None,allow_source=[name])
+            report=analyze_project(args)
+            config=dict(framework="astro",files=[name],pages={base+"/":"index.html"})
+            args.sources.write_text(json.dumps(frameworks(config)))
+            self.assertEqual(review_tasks(args,report)["unresolved"],["/"])
+            config["manifest"]={base+"/":name}
+            args.sources.write_text(json.dumps(frameworks(config)))
+            self.assertEqual(review_tasks(args,report)["tasks"][0]["ownership"]["/"],"manifest")
+            report["origin"]="https://example.com"
+            with self.assertRaises(ValueError):
+                review_tasks(args,report)
