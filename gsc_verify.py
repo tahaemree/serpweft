@@ -807,6 +807,22 @@ def content_map(data):
             result.add(word)
         return result
 
+    benchmarks = data.get("benchmarks",[])
+    if not isinstance(benchmarks,list) or len(benchmarks)>500:
+        raise ValueError("Use up to 500 authorized samples")
+    peers = defaultdict(list)
+    seen = set()
+    for sample in benchmarks:
+        url = normalize_url(sample["url"])
+        host = urlsplit(url).hostname
+        headings = sample["headings"]
+        if (sample.get("authorized") is not True or not host or host == data["host"]
+                or host.endswith("."+data["host"]) or url in seen or not isinstance(headings,list)
+                or not all(isinstance(h,str) for h in headings)):
+            raise ValueError("Supply distinct authorized external pages and headings")
+        seen.add(url)
+        peer_key = tuple(sorted(tokens(sample["query"])))
+        peers[peer_key].append((host,tokens(sample["text"]),tokens(" ".join(headings)) if headings else set()))
     groups = defaultdict(list)
     pages = {}
     for page in data["pages"]:
@@ -828,6 +844,27 @@ def content_map(data):
             intent_gap=bool(intent and not intent.intersection(_intent(words))),
             intentional=page.get("intentional") is True,
             links={normalize_url(x) for x in page.get("links",[])})
+        if benchmarks:
+            terms = defaultdict(set)
+            domains = set()
+            headings = page.get("headings",[])
+            if not isinstance(headings,list) or not all(isinstance(h,str) for h in headings):
+                raise ValueError("Expected headings")
+            own_headings = tokens(" ".join(headings)) if headings else set()
+            peer_headings = set()
+            intents = set()
+            for host,body,heads in peers.get(key,[]):
+                domains.add(host)
+                intents.update(_intent(body))
+                peer_headings.update(heads)
+                for term in (body | heads) - words - own_headings:
+                    if len(term) >= 4:
+                        terms[term].add(host)
+            pages[url]["comparison"] = dict(domains=sorted(domains),
+                missing_heading_terms=sorted((query & peer_headings)-own_headings),
+                missing_intents=sorted(intents-_intent(words)),
+                shared_gaps=[dict(term=t,domains=len(terms[t])) for t in
+                    sorted(terms,key=lambda t:(-len(terms[t]),t)) if len(terms[t])>=2][:20])
     overlaps = []
     for key, urls in sorted(groups.items()):
         if len(urls)>1:

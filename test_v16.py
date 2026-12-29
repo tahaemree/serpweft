@@ -116,3 +116,16 @@ class Sample(unittest.TestCase):
             self.assertEqual(row["mentions"],["example"])
             self.assertNotIn("answer",row)
             self.assertEqual(row["citations"],["https://example.org/"])
+
+class Content(unittest.TestCase):
+    def test_independent(self):
+        from gsc_verify import content_map
+        data = example("content-map")
+        data["benchmarks"] = [dict(authorized=True,url="https://"+host+"/",query="kahve ücret",
+            headings=["kahve"],text="kahve arabica") for host in ("example.net","example.com")]
+        row = content_map(data)["pages"][0]["comparison"]
+        self.assertEqual(row["shared_gaps"], [dict(term="arabica",domains=2)])
+        self.assertEqual(row["missing_heading_terms"], ["kahve"])
+        data["benchmarks"][0]["authorized"] = False
+        with self.assertRaises(ValueError):
+            content_map(data)
