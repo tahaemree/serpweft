@@ -1,3 +1,3 @@
-## Guard mobile rendering and seal repair evidence
+## Analyze a local build in one command
 
-Use verify on the handoff root. Store its seal independently as SERPWEFT_HANDOFF_SHA256 to detect replacement. Pin the candidate manifest separately for strict CI. PR checks reject filtered archive paths and misplaced flags after --trusted-build. Script changes to robots and canonical require investigation.
+Run `serpweft analyze . --base https://example.org` on static output. Override detection with `--public dist`. Optional `--traffic clicks.json` takes `{"/":[20,5]}` from comparable finalized GSC windows. No build scripts run. Use a clean export for dynamic apps. Robots rules are checked per page, sitemap presence alone does not prove coverage.

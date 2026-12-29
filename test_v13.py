@@ -79,3 +79,21 @@ class Render(unittest.TestCase):
             row = d["after"]["devices"]["pages"][0]
             row["mobile_script"] = row["desktop_script"] = dict(changed_fields=[field])
             self.assertIn("required_devices", repair_check(d)["reasons"])
+
+class Project(unittest.TestCase):
+    def test_analysis(self):
+        import tempfile
+        from types import SimpleNamespace
+        from gsc_workspace import analyze_project
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root/"dist").mkdir()
+            (root/"package.json").write_text('{"dependencies":{"astro":"*"}}')
+            (root/"dist/index.html").write_text("<title>Test</title>")
+            (root/"dist/robots.txt").write_text("User-agent: *\nDisallow: /")
+            (root/"stats").write_text('{"/":[20,5]}')
+            args = SimpleNamespace(root=root, public=None, traffic=root/"stats", base="https://example.org")
+            report = analyze_project(args)
+            self.assertEqual(report["framework"], "astro")
+            self.assertEqual(report["pages"][0]["lost_clicks"], 15)
+            self.assertEqual(report["pages"][0]["findings"][-1]["code"], "robots_disallow")

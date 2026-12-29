@@ -4001,7 +4001,19 @@ def main():
     weights.add_argument("--requests", type=int, choices=range(1, 21), default=4)
     weights.add_argument("--coverage", action="store_true")
     weights.add_argument("--url-style", choices=("file", "strip-html", "directory"), default="file")
+    analyze = cmds.add_parser("analyze", help="Inspect local HTML without running a build")
+    analyze.add_argument("root", nargs="?", type=Path, default=Path.cwd())
+    analyze.add_argument("--public", type=Path)
+    analyze.add_argument("--base", default="https://example.invalid")
+    analyze.add_argument("--traffic", type=Path)
     args = parser.parse_args()
+    if args.command == "analyze":
+        from gsc_workspace import analyze_project
+        try:
+            print(json.dumps(analyze_project(args), indent=2, allow_nan=False))
+        except (ValueError, OSError, TypeError, KeyError) as exc:
+            parser.error(str(exc))
+        return 0
     if args.command == "weights":
         try:
             print(json.dumps(asyncio.run(export_weights(
