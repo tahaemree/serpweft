@@ -7,11 +7,11 @@
     "url": "https://github.com/tahaemree/serpweft",
     "source": "github"
   },
-  "version": "15.0.3",
+  "version": "15.1.0",
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/tahaemree/serpweft:v15.0.3",
+      "identifier": "ghcr.io/tahaemree/serpweft:v15.1.0",
       "transport": {
         "type": "stdio"
       }
