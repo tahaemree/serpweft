@@ -460,7 +460,9 @@ def competition(data):
             if _flag(_pick(row, bspec["lost"])) is True:
                 continue
             auth = _num(_pick(row, bspec["authority"]), lo=0.0, hi=100.0)
-            nf = _flag(_pick(row, bspec["nofollow"])) if bspec["nofollow"] else None
+            raw = _pick(row, bspec["nofollow"]) if bspec["nofollow"] else None
+            nf = (True if isinstance(raw, str) and set(raw.lower().split()) & {"nofollow", "ugc", "sponsored"}
+                  else _flag(raw) if raw != "" else None)
             df = (not nf) if nf is not None else _flag(_pick(row, bspec["dofollow"]))
             bl = bl_data.setdefault(
                 ref,
@@ -624,6 +626,8 @@ def import_reports(data):
         if report["authorized"] is not True or response["provider"]!="semrush":
             raise ValueError("Use authorized Semrush responses")
         normalize_provider(response)
+        if (report.get("device") not in DEVICES or report.get("device") != response.get("device")):
+            raise ValueError("Require matching provider device evidence")
         stamp=datetime.fromisoformat(response["fetched_at"]).astimezone(timezone.utc)
         target=_host(response["target"])
         if not target or not isinstance(response["result"],list) or len(response["result"])>1000:

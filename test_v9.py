@@ -160,6 +160,7 @@ class RankReports(unittest.TestCase):
             endpoint=ENDPOINTS["semrush"],
             database="us",
             target="https://other.org/",
+            device="desktop",
             fetched_at="2026-01-01T12:00Z",
             result=[dict(url="https://other.org/", keyword="coffee", position=3)],
         )
