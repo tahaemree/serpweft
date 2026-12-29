@@ -754,7 +754,7 @@ def geo_track(data):
                                     partial=counts["samples"] < size))
     if "organic_leads" in data:
         leads = data["organic_leads"]
-        if (not isinstance(leads, dict) or leads.get("authorized") is not True or leads["domain"] != own or leads["channel"] != "Organic Search"
+        if (not isinstance(leads, dict) or leads.get("authorized") is not True or _text(leads["domain"]).casefold() != own or leads["channel"] != "Organic Search"
                 or leads["timezone"] != data["timezone"] or not _text(data["timezone"])):
             raise ValueError("Lead scope mismatch")
         cited = Counter((row["date"], url) for row in data["observations"]
@@ -792,6 +792,9 @@ def geo_import(panel, batches):
             for field in ("source", "model", "locale", "device"):
                 row[field] = _text(row[field]).casefold()
             key = tuple(_text(row[k]) for k in ("date","source","model","locale","device","prompt_id"))
+            row["mentions"] = sorted({_text(m).casefold() for m in _list(row["mentions"],"mentions")})
+            if row.get("sentiment") is None:
+                row.pop("sentiment", None)
             if key in index and index[key] != row:
                 raise ValueError("Conflicting observation")
             index[key] = row

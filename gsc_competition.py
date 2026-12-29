@@ -735,6 +735,7 @@ def provider_matrix(data):
 def market_history(data):
     """Use complete, single-market snapshots. Missing observations are never zero ranks."""
     from collections import defaultdict
+    from gsc_page import normalize_url
     exports = data["exports"]
     reference = date.fromisoformat(data["as_of"])
     limits = _budget(data.get("budget"))
@@ -783,7 +784,9 @@ def market_history(data):
                 if not rank.is_integer():
                     raise ValueError("Expected an integer rank")
                 series = tracks[keyword,host]
-                if day not in series or rank < series[day]["rank"]:
+                url = normalize_url(url) if url else None
+                old = series.get(day)
+                if not old or (rank, not url, url or "") < (old["rank"], not old["url"], old["url"] or ""):
                     series[day] = dict(rank=int(rank), url=url)
         summary = report["summary"]
         changes = {k:summary[k]-previous[k] for k in ("keyword_gaps","content_gaps","backlink_gaps")} if previous else None
@@ -791,12 +794,13 @@ def market_history(data):
                              sources=report["provenance"], warnings=report["warnings"], findings=report["findings"]))
         previous = summary
     dates = sorted(groups)
+    interval = (date.fromisoformat(dates[-1])-date.fromisoformat(dates[-2])).days if len(dates)>1 else None
     series = []
     for (keyword, host), points in sorted(tracks.items()):
         last = points.get(dates[-1])
         prior = points.get(dates[-2]) if len(dates)>1 else None
         delta = prior["rank"]-last["rank"] if prior and last else None
-        series.append(dict(keyword=keyword, host=host, points=points, change=delta,
+        series.append(dict(keyword=keyword, host=host, points=points, change=delta, interval_days=interval,
                            missing=len(dates)-len(points), url_changed=(
                                prior["url"] != last["url"] if last and prior and last["url"] and prior["url"] else None)))
     return dict(provider=provider, locale=locale, device=device, timeline=timeline, series=series,
