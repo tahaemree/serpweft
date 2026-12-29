@@ -833,6 +833,32 @@ def incident_history(data):
                     commits.append(report["commit"])
     return dict(events=records, unresolved=len(active))
 
+def crawl_many(data):
+    """Parallelize distinct hosts, never parallelize requests to a single host."""
+    from concurrent.futures import ThreadPoolExecutor
+    jobs = data["sites"]
+    if (not isinstance(jobs, list) or not 1 <= len(jobs) <= 4
+            or len({j["host"] for j in jobs}) != len(jobs)
+            or any(j.get("authorized") is not True or j["host"] not in
+                   os.getenv("SERPWEFT_WATCH_HOSTS","").split(",") for j in jobs)):
+        raise ValueError("Choose up to four distinct authorized hosts")
+    runs = [j["run_id"] for j in jobs if "run_id" in j]
+    if len(set(runs)) != len(runs):
+        raise ValueError("Use unique checkpoint names")
+    with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+        return dict(sites=dict(zip((j["host"] for j in jobs), pool.map(crawl, jobs))))
+
+
+def _retry_deadline(headers, now):
+    from email.utils import parsedate_to_datetime
+    value = headers.get("Retry-After","").strip()
+    try:
+        until = now+int(value) if value.isdecimal() else int(parsedate_to_datetime(value).timestamp())
+        return max(now+60, until)
+    except (ValueError, TypeError, OverflowError, OSError):
+        return now+900
+
+
 def crawl(data):
     """Read an explicitly authorized site's public links in bounded breadth-first order."""
     from collections import defaultdict, deque
@@ -864,8 +890,31 @@ def crawl(data):
         sitemap={p["url"] for b in plan["batches"] for p in b["pages"]}
         if not all(map(permitted,sitemap)):
             raise ValueError("Unexpected sitemap host")
-    code,_,body=request("https://"+host+"/robots.txt")
+    import time
+    run = data.get("run_id")
+    now = int(time.time())
+    attempts = {}
+    until = None
+    if run is not None:
+        import sqlite3
+        from contextlib import closing
+        from pathlib import Path
+        state = Path(os.environ["SERPWEFT_CRAWL_DB"])
+        if not state.is_absolute() or state.is_symlink() or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", run):
+            raise ValueError("Invalid crawl checkpoint")
+        with closing(sqlite3.connect(state)) as db, db:
+            os.chmod(state, 0o600)
+            db.execute("CREATE TABLE IF NOT EXISTS cooldown(host TEXT PRIMARY KEY, until INTEGER)")
+            pause = db.execute("SELECT until FROM cooldown WHERE host=?", (host,)).fetchone()
+            if pause and pause[0] > now:
+                return dict(requests=0, stop="backoff", deferred_until=pause[0], pending=None,
+                            pages={}, links={}, frontier=[], incomplete=True)
+    code,policy_headers,body=request("https://"+host+"/robots.txt")
     if code not in (200,404):
+        if run is not None:
+            with closing(sqlite3.connect(state)) as db, db:
+                db.execute("INSERT OR REPLACE INTO cooldown VALUES(?,?)",
+                           (host, _retry_deadline(policy_headers, int(time.time()))))
         raise ValueError("Robots policy unavailable")
     rules=parse_rules(body if code==200 else "", "serpweft")
     queue=deque()
@@ -876,20 +925,13 @@ def crawl(data):
     requests=1
     stopped=None
     def enqueue(url, level, chain):
-        if url not in queued and len(queued)<50000:
+        if url not in queued and len(queued)<100000:
             queued.add(url)
             queue.append((url,level,chain))
     for seed in seeds:
         enqueue(normalize_url(seed),0,())
     # Single-writer local checkpoint for a bounded, named crawl.
-    run = data.get("run_id")
     if run is not None:
-        import sqlite3
-        from contextlib import closing
-        from pathlib import Path
-        state = Path(os.environ["SERPWEFT_CRAWL_DB"])
-        if not state.is_absolute() or state.is_symlink() or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", run):
-            raise ValueError("Invalid crawl checkpoint")
         scope = hashlib.sha256(json.dumps([host, seeds, depth, data.get("pagination"), sorted(sitemap)]).encode()).hexdigest()
         with closing(sqlite3.connect(state)) as db, db:
             os.chmod(state, 0o600)
@@ -898,7 +940,8 @@ def crawl(data):
         if stored:
             if stored[0] != scope:
                 raise ValueError("Crawl scope changed")
-            pages, links, pending = json.loads(stored[1])
+            pages, links, pending, *extra = json.loads(stored[1])
+            attempts = extra[0] if extra else {}
             if any(not permitted(u) for u, _, _ in pending):
                 raise ValueError("Unexpected checkpoint destination")
             queue = deque((u, level, tuple(chain)) for u, level, chain in pending)
@@ -920,6 +963,7 @@ def crawl(data):
             status,headers,body=request(url)
             row["status"]=status
             if status in (401,403,429) or status>=500:
+                until = _retry_deadline(headers, int(time.time()))
                 stopped=row["state"]="backoff"
                 break
             if status in (301,302,303,307,308):
@@ -965,11 +1009,21 @@ def crawl(data):
         pending = list(queue)
         saved = pages.copy()
         if stopped:
-            pending.insert(0, (url, level, chain))
-            saved.pop(url, None)
+            attempts[url] = attempts.get(url, 0) + 1
+            if stopped == "backoff" and status >= 500 and attempts[url] < 3:
+                pending.append((url, level, chain))
+                saved.pop(url, None)
+            elif status == 429:
+                pending.insert(0, (url, level, chain))
+                saved.pop(url, None)
+            else:
+                row["state"] = "quarantined"
+            queue = deque(pending)
         with closing(sqlite3.connect(state)) as db, db:
+            if until:
+                db.execute("INSERT OR REPLACE INTO cooldown VALUES(?,?)", (host, until))
             db.execute("INSERT OR REPLACE INTO scans VALUES(?,?,?)",
-                       (run, scope, json.dumps([saved, links, pending], separators=(",", ":"))))
+                       (run, scope, json.dumps([saved, links, pending, attempts], separators=(",", ":"))))
     # Queue deduplication can hide cycles when both ends were discovered first.
     terminal = {}
     for start in pages:
@@ -1010,12 +1064,14 @@ def crawl(data):
                 codes.add("hreflang_missing_return")
         row["codes"] = sorted(codes)
     return dict(requests=requests, stop=stopped, pending=len(queue), pages=pages, links=links,
-                frontier=[item[0] for item in queue],
+                frontier=[item[0] for item in queue], deferred_until=until, attempts=attempts,
+                incomplete=bool(queue or stopped or len(queued)>=100000 or any(
+                    r.get("truncated") or r["state"] in ("quarantined","unobserved") for r in pages.values())),
                 failed_links=[(src, dst) for src, targets in links.items() for dst in targets
                               if pages.get(dst, {}).get("state") == "redirect_loop"
                               or pages.get(terminal.get(dst, dst), {}).get("status", 0) >= 500],
                 duplicate_titles=[group for group in titles.values() if len(group) > 1],
-                queue_limit=len(queued)>=50000, broken=broken,
+                queue_limit=len(queued)>=100000, broken=broken,
                 canonical_groups={u:v for u,v in groups.items() if len(v)>1},
                 sitemap_unreached=sorted(sitemap-pages.keys()))
 
