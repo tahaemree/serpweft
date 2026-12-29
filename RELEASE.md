@@ -1,3 +1,3 @@
-## Join crawl evidence with mobile and desktop DOM changes
+## Simulate internal links and compare route depth
 
-Run `serpweft-ops render-review examples/render-review.json`. Supply crawl output and authorized HTML and DOM pairs for each observed URL. Duplicates and mismatched HTML hashes are rejected. Missing coverage or sensitive differences exit 1. No external JavaScript runs. Keep captures private.
+Run `serpweft-ops simulate-links examples/simulate-links.json` with a fresh fix plan and add/remove edge pairs. Comparisons now list lost links, depth, weight and exposed clicks. Losing paths to routes with measured traffic requires review. Exposure is not a loss forecast.
