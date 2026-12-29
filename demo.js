@@ -2,13 +2,25 @@ const el = id => document.getElementById(id)
 let tr = navigator.language.startsWith("tr"), index = 0, timer
 const t = (en, turkish) => tr ? turkish : en
 const put = (id, value) => { el(id).textContent = value }
+let removed = false
+function simulate() {
+  put("sim-label", t("LINK SIMULATOR  /  SAMPLE DATA", "BAĞLANTI SİMÜLASYONU  /  ÖRNEK VERİ"))
+  put("sim-title", t("Can shoppers still reach /b?", "Alıcılar /b sayfasına hâlâ ulaşabilir mi?"))
+  put("sim-copy", t("The product at /b received 40 clicks. Try removing its homepage link. The category /a still links to it.", "/b ürün sayfası 40 tıklama aldı. Ana sayfadaki bağlantısını kaldırmayı deneyin. /a kategorisinden ürüne erişim sürüyor."))
+  put("edge", removed ? t("Restore direct link", "Doğrudan bağlantıyı geri ekle") : t("Remove direct link", "Doğrudan bağlantıyı kaldır"))
+  el("direct").style.visibility = removed ? "hidden" : "visible"
+  put("distance", t("Depth", "Derinlik") + (removed ? "  1 → 2" : "  1") + t("    ·    Weight ", "    ·    Ağırlık ") + (removed ? "1.423" : "1.563"))
+  put("sim-result", removed ? t("Review the longer route. The 40 past clicks indicate exposure, not predicted loss.", "Yol uzadı. Geçmişteki 40 tıklama bu sayfanın önemini gösterir. Kayıp miktarı bilinmiyor.") : t("Direct access from home. No added steps.", "Ana sayfadan ürüne tek tıklamayla ulaşılabiliyor."))
+}
+el("edge").onclick = () => { removed = !removed; simulate() }
 function render() {
+  simulate()
   document.documentElement.lang = tr ? "tr" : "en"
   put("lang", t("TR", "EN"))
   put("title", t("Find the page. Fix the source.", "Sayfayı bul. Kaynağı düzelt."))
   put("intro", t("Trace a traffic risk to the source file, check the fix on a fresh build and follow the result for 28 days. Works with Codex and Claude Code.", "Trafiği etkileyebilecek hatayı kaynak dosyada bul, düzeltmeyi yeni derlemede doğrula ve sonucu 28 gün izle. Codex ve Claude Code ile çalışır."))
   put("start", t("Get started →", "Kuruluma geç →"))
-  el("start").href = "https://github.com/tahaemree/serpweft/blob/v14.0.0/README" + t("", ".tr") + ".md"
+  el("start").href = "https://github.com/tahaemree/serpweft/blob/v15.0.0/README" + t("", ".tr") + ".md"
   put("guide", t("Run your first audit", "İlk analizini çalıştır"))
   put("audit", t("Explore site review","Site analizini incele"))
   put("panel", t("Open sample dashboard","Örnek paneli aç"))
