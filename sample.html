@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-/OOIglUxR96odUHREOoeFt83liILQSpEGUV5FWRdQdE='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-PLhbMD4/fElyGqovvUfQmHRwWZ4Mj/my6RdYHfbI/Fk='; base-uri 'none'; form-action 'none'">
 <title>SerpWeft | Release review</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#142f33;font:16px/1.5 system-ui,sans-serif}
@@ -44,7 +44,24 @@ th[aria-sort=ascending] button:after{content:" ↑"}th[aria-sort=descending] but
 <footer>Local snapshot · 3 of 3 tasks · 3 links · No automatic publishing</footer></main>
 <script>
 const tabs=[...document.querySelectorAll("nav button")],panes=[...document.querySelectorAll("section")],q=document.querySelector("input")
+const paging=document.querySelector("#pageswitch")
+let offset=0,level="",depth=""
 function filter(){
+ if(paging){
+   const rows=[...document.querySelectorAll("section:not([hidden]) tbody tr")]
+   let hits=0
+   const term=q.value.trim().toLowerCase()
+   for(const row of rows){
+     const ok=(!level||row.cells[1].textContent===level)&&(!depth||row.cells[1].textContent===depth)&&row.textContent.toLowerCase().includes(term)
+     row.hidden=!ok||hits<offset||hits>=offset+50
+     if(ok)hits++
+   }
+   document.querySelector("output").textContent=(level?level+" · ":"")+hits+" rows"
+   paging.querySelector("span").textContent=hits?(offset+1)+"–"+Math.min(offset+50,hits)+" / "+hits:"No matches"
+   document.querySelector("#prev").disabled=offset===0
+   document.querySelector("#more").disabled=offset+50>=hits
+   return
+ }
  let count=0
  for(const row of document.querySelectorAll("section:not([hidden]) tbody tr")){
    row.hidden=!row.textContent.toLowerCase().includes(q.value.trim().toLowerCase())
@@ -54,9 +71,21 @@ function filter(){
 }
 tabs.forEach((button,i)=>button.onclick=()=>{
  tabs.forEach((b,j)=>{b.setAttribute("aria-pressed",String(i===j));panes[j].hidden=i!==j})
- q.value="";filter()
+ offset=0;level="";depth="";q.value="";filter()
 })
-if(q){q.oninput=filter;filter()}
+if(q){q.oninput=()=>{offset=0;filter()};filter()}
+if(paging){
+ document.querySelector("#prev").onclick=()=>{offset=Math.max(0,offset-50);filter()}
+ document.querySelector("#more").onclick=()=>{offset+=50;filter()}
+ document.querySelector("#reset").onclick=()=>{level="";depth="";offset=0;q.value="";filter()}
+ for(const b of document.querySelectorAll("[data-depth]"))b.onclick=()=>{
+   depth=b.dataset.depth;offset=0;q.value="";filter()
+   document.querySelector("output").textContent+=" at "+b.getAttribute("aria-label")
+ }
+ for(const b of document.querySelectorAll("[data-level]"))b.onclick=()=>{
+   tabs[0].click();level=b.dataset.level;filter();q.focus()
+ }
+}
 const picker=document.querySelector("#project"),risk=document.querySelector("#risk")
 function projects(){
  let visible=0
@@ -80,7 +109,11 @@ for(const table of document.querySelectorAll("table")){
      const body=table.tBodies[0]
      const key=row=>row.cells[index].textContent
      const cmp=(a,b)=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))?Number(a)-Number(b):a.localeCompare(b,undefined,{numeric:true})
-     body.append(...[...body.rows].sort((a,b)=>(ascending?1:-1)*cmp(key(a),key(b))))
+     const sorted=[...body.rows].sort((a,b)=>(ascending?1:-1)*cmp(key(a),key(b)))
+     const fragment=document.createDocumentFragment()
+     for(const row of sorted)fragment.append(row)
+     body.append(fragment)
+     if(paging){offset=0;filter()}
    }
  })
 }
