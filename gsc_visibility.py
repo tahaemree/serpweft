@@ -812,7 +812,12 @@ def geo_track(data):
                                  device=market["device"], causal=False, aligned=bool(joined))
     history["baseline_only"] = len(data["dates"]) == 1
     history["provenance"] = "authorized_observations"
-    history["blocking"] = int(bool(history["missing"]))
+    unmatched = []
+    if "market" in history:
+        unmatched = sorted(set(data["dates"]) ^ {r["date"] for r in market["timeline"]})
+        history["market"]["unmatched_days"] = unmatched
+    history["blocking"] = int(bool(history["missing"] or unmatched)
+                              or not history.get("market", {}).get("aligned", True))
     return history
 
 def _merge_geo(panel, batches):

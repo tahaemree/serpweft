@@ -1365,7 +1365,7 @@ def follow_up(data):
     currency = observations[0]["currency"]
     cost = data.get("cost_minor")
     if cost is not None and (type(cost) is not int or not 1 <= cost <= 10**15
-                             or data["currency"] != currency):
+                             or data.get("currency") != currency):
         raise ValueError("Specify a positive cost in the study currency")
     reports = {}
     for item in observations:
@@ -1389,6 +1389,9 @@ def follow_up(data):
     for days in HORIZONS:
         due = window_dates(first["deployed_on"],days)["post"][1]
         status = "measured" if days in reports else "pending" if due>as_of.isoformat() else "missing"
+        if days in reports and any(m["pairs"] != len(first["pairs"])
+                                   for m in reports[days]["metrics"].values()):
+            status = "insufficient"
         timeline.append(dict(days=days, due=due, status=status, outcome=reports.get(days)))
     return dict(commit=first["commit"], timeline=timeline, causal=False, exploratory=True,
-                missing=sum(row["status"]=="missing" for row in timeline))
+                missing=sum(row["status"] in ("missing","insufficient") for row in timeline))
