@@ -699,11 +699,15 @@ def geo_track(data):
     if len(brands) != len(rivals) + 1:
         raise ValueError("Ambiguous brand")
     shares = {}
+    citations = {}
     for row in data["observations"]:
         k = (row["date"], *key(row)[:4])
         mentions = {_text(m).casefold() for m in _list(row["mentions"], "mentions")}
         shares.setdefault(k, Counter()).update(brands[b] for b in mentions if b in brands)
+        sources = {urlsplit(url).hostname for url in row["citations"]}
+        citations.setdefault(k, Counter()).update(sources)
         counts = daily.setdefault(k, Counter())
+        counts["cited_answers"] += int(any(host == own or host.endswith("."+own) for host in sources))
         counts["samples"] += 1
         label = row.get("sentiment")
         if label is None:
@@ -723,14 +727,29 @@ def geo_track(data):
         for cohort in expected:
             daily.setdefault((day, *cohort), Counter())
             shares.setdefault((day, *cohort), Counter())
+    prior = {}
+    history["alerts"] = []
     for k, counts in sorted(daily.items()):
         counts.setdefault("samples", 0)
         size = expected[k[1:]]
         rates = {d: shares[k][d]/counts["samples"] if counts["samples"] else None for d in sorted(domains)}
+        counts.setdefault("cited_answers", 0)
+        volume = counts["samples"]
+        rate = counts["cited_answers"]/volume if volume else None
+        before = prior.get(k[1:])
+        comparable = volume == size and before and before[1] == size and (_date(k[0])-_date(before[0])).days == 1
+        delta = round(100*(rate-before[2]), 3) if comparable else None
+        if delta is not None and size >= 10 and delta <= -20:
+            history["alerts"].append(dict(zip(("date", *fields[:4]), k), code="citation_drop",
+                                          delta_pp=delta, prompts=size))
+        prior[k[1:]] = (k[0],volume,rate)
         total = sum(shares[k].values())
         share = {d: round(shares[k][d]/total, 6) if total else None for d in sorted(domains)}
         history["daily"].append(dict(zip(("date", *fields[:4]), k), **counts,
                                     mention_share=share, tracked_mentions=total, planned=size,
+                                    citation_rate=rate, citation_delta_pp=delta,
+                                    sources=dict(citations.get(k, Counter()).most_common(20)),
+                                    unpriced=volume-counts["priced"],
                                     coverage=counts["samples"]/size, prompt_rate=rates,
                                     partial=counts["samples"] < size))
     if "organic_leads" in data:
@@ -787,3 +806,24 @@ def geo_import(panel, batches):
     merged["dates"] = [day.isoformat() for day in merged["dates"]]
     geo_track(merged)
     return merged
+
+def geo_inbox(panel, folder, through):
+    """Rebuild a rolling panel from immutable authorized batches."""
+    from gsc_release import strict_json
+    if folder.is_symlink() or not folder.is_dir():
+        raise ValueError("Expected a private export directory")
+    end = _date(through)
+    if not panel["dates"] or end < _date(max(panel["dates"])):
+        raise ValueError("Choose a report date on or after the baseline")
+    files = sorted(folder.glob("*.json"))
+    if (len(files)>366 or any(f.is_symlink() or not f.is_file() for f in files)
+            or sum(f.stat().st_size for f in files)>100_000_000):
+        raise ValueError("Use a bounded directory of regular files")
+    def load():
+        for path in files:
+            batch = strict_json(path.read_bytes())
+            if any(_date(row["date"])>end for row in batch["observations"]):
+                raise ValueError("Future export")
+            yield batch
+    merged = geo_import(dict(panel, dates=sorted(set(panel["dates"]) | {through})), load())
+    return geo_track(merged)

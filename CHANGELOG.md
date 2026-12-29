@@ -1,3 +1,9 @@
+# SerpWeft 13.6.0
+
+## Monitor daily AI citations and missing observations
+
+Schedule `serpweft-ops geo-track panel.json --inbox exports --through YYYY-MM-DD`. Missing days stay visible. Citation domains are counted once per answer. Partial windows cannot generate comparable alerts. No paid model calls.
+
 # SerpWeft 13.5.0
 
 ## Track comparable competitor snapshots

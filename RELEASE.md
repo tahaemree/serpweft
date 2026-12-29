@@ -1,3 +1,3 @@
-## Track comparable competitor snapshots
+## Monitor daily AI citations and missing observations
 
-Run `serpweft-ops market-history examples/market-history.json` for rank movements, landing-page changes, keyword, content and backlink gap trends with cost provenance. Positive rank changes indicate improvement.
+Schedule `serpweft-ops geo-track panel.json --inbox exports --through YYYY-MM-DD`. Missing days stay visible. Citation domains are counted once per answer. Partial windows cannot generate comparable alerts. No paid model calls.

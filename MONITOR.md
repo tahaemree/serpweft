@@ -81,3 +81,7 @@ Set an absolute private SERPWEFT_CRAWL_DB. Choose a fresh run_id per snapshot an
 ## Crawl budgets
 
 Use `serpweft-ops crawl-many jobs.json` with a sites list of one to four individually authorized crawl inputs on distinct hosts. Parallelism is across hosts. Use unique run_id values with a private SERPWEFT_CRAWL_DB and a single scheduler process. A 5xx pauses the host and rotates the failed page to the back on the next eligible tick, with quarantine after three attempts. A 429 preserves the URL at the front. Respect deferred_until. An empty result during a pause is incomplete. A checkpoint can discover 100,000 URLs over multiple bounded invocations. Watch memory, storage and the incomplete field before interpreting coverage.
+
+## Daily AI visibility
+
+Keep the baseline panel outside a private inbox of authorized JSON exports. Use the same domain and brand in each export with observations as in examples/geo-track.json. A daily scheduler can run `serpweft-ops geo-track panel.json --inbox inbox --through 2026-01-31` with the last finalized day substituted. Use a rolling year. The command reads at most 366 regular JSON files totaling 100 MB. Missing observations cause exit 1. Each daily sources field shows the top 20 hosts by distinct answers. Treat a decline of at least 20 percentage points on at least ten matched prompts in two consecutive complete days as a review alert, not a significance test. Protect stdout as private data.
