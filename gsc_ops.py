@@ -708,7 +708,7 @@ from gsc_live import incident_history, crawl, crawl_many, provider_check, pulse
 from gsc_visibility import geo_history, geo_track
 from gsc_verify import content_map
 from gsc_competition import reconcile
-from gsc_evidence import page_summary, devices, inventory
+from gsc_evidence import page_summary, devices, inventory, render_review
 
 from gsc_competition import provider_matrix, market_history
 
@@ -727,6 +727,7 @@ COMMANDS = {
     "reconcile": reconcile,
     "inventory": inventory,
     "devices": devices,
+    "render-review": render_review,
     "page-summary": page_summary,
     "outcomes":run_outcomes,
     "geo":run_geo,
@@ -805,7 +806,7 @@ def main(argv=None):
                 raise SystemExit(1)
             return
         from gsc_release import strict_json
-        loader = strict_json if args.operation in ("market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
+        loader = strict_json if args.operation in ("render-review", "market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
         data = loader(args.input.read_text(encoding="utf-8-sig"))
         if args.inbox:
             from gsc_visibility import geo_inbox
@@ -840,7 +841,7 @@ def main(argv=None):
         raise SystemExit(1)
     if args.operation in ("watch","pulse") and report["new_alerts"]:
         raise SystemExit(1)
-    if args.operation in ("review", "performance", "devices", "repair-check", "provider-check", "provider-matrix", "geo-track") and report["blocking"]:
+    if args.operation in ("render-review", "review", "performance", "devices", "repair-check", "provider-check", "provider-matrix", "geo-track") and report["blocking"]:
         raise SystemExit(1)
 
 

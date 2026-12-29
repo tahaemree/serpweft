@@ -997,6 +997,7 @@ def crawl(data):
             meta["url"] = normalize_url(url)
             codes, canonical = _http_evidence(doc, headers)
             row.update(state="observed", codes=sorted(codes), canonical=canonical,
+                       html_sha256=hashlib.sha256(body.encode()).hexdigest(),
                        alternates=meta["alternates"], title=(meta["titles"] or [""])[0][:512])
             if canonical and permitted(canonical):
                 groups[canonical].append(url)

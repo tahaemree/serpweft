@@ -166,3 +166,36 @@ def inventory(data):
         scanned = len(done) + len(batch)
         return dict(total=len(files), scanned=scanned, complete=scanned == len(files),
                     scope=scope, batch=batch)
+
+def render_review(data):
+    """Join a scoped crawl to authorized, already rendered captures. No browser or network."""
+    from urllib.parse import urlsplit
+    from gsc_capture import compare_first_html_vs_dom
+
+    pages = data["crawl"]["pages"]
+    samples = data["captures"]
+    if data.get("authorized") is not True or not pages or not isinstance(samples,list) or len(samples)>200:
+        raise ValueError("Expected a crawl and up to 200 authorized captures")
+    expected = {(url, device) for url, page in pages.items() if page["state"]=="observed"
+                for device in ("mobile", "desktop")}
+    if not expected:
+        raise ValueError("No observed pages")
+    rows = []
+    for capture in samples:
+        url, device = capture["url"], capture["device"]
+        parts = urlsplit(url)
+        if (url,device) not in expected or parts.scheme!="https" or not parts.hostname or parts.username is not None:
+            raise ValueError("Duplicate or out of scope capture")
+        expected.remove((url,device))
+        raw, dom = capture["html"], capture["dom"]
+        if any(not isinstance(s,str) or not s.strip() or len(s.encode())>8000000 for s in (raw,dom)):
+            raise ValueError("Expected nonempty HTML strings")
+        delta = compare_first_html_vs_dom(url,raw,dom)
+        if pages[url].get("html_sha256") != delta["first_html_sha256"]:
+            raise ValueError("Capture source differs from crawl")
+        critical = {"robots","resolved_canonical","hreflang","nofollow","link_targets"}
+        rows.append(dict(url=url, device=device, delta=delta,
+                         review=bool(critical.intersection(delta["changed_fields"]) or delta["added_findings"])))
+    partial = data["crawl"].get("incomplete") is not False or bool(expected)
+    return dict(rows=rows, missing_count=len(expected), missing_sample=sorted(expected)[:50],
+                partial=partial, requests=0, blocking=int(partial or any(r["review"] for r in rows)))
