@@ -998,6 +998,7 @@ def crawl(data):
             if len(targets)>2000:
                 row["truncated"]=True
             links[url]=targets[:2000]
+            row["nofollow"] = sorted(set(links[url]).intersection(meta["nofollow"]))
             if level<depth:
                 excluded=set(meta["nofollow"])
                 for target in links[url]:
@@ -1045,8 +1046,14 @@ def crawl(data):
               if pages.get(terminal.get(dst, dst), {}).get("status") in (404, 410)]
     from collections import Counter
     inbound = Counter(dst for src, targets in links.items() for dst in set(targets) if src != dst)
+    followed = Counter()
+    for src, targets in links.items():
+        excluded = set(pages[src].get("nofollow", []))
+        followed.update({terminal.get(dst, dst) for dst in targets if dst not in excluded
+                         and terminal.get(dst, dst) not in (None, src)})
     titles = defaultdict(list)
     for url, row in pages.items():
+        row["followed_inbound"] = followed[url]
         row["inbound"] = inbound[url]
         if row["state"] != "observed":
             continue

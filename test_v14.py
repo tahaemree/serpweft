@@ -121,3 +121,20 @@ class Scheduler(unittest.TestCase):
             self.assertEqual(seen.count(base+"b"), 1)
             with self.assertRaises(ValueError):
                 crawl_many(dict(sites=[d,d]))
+
+class Architecture(unittest.TestCase):
+    def test_weight(self):
+        from gsc_workspace import analyze_project
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            text = " ".join(str(i) for i in range(200))
+            (root/"index.html").write_text('<a href="/a.html">A</a><a href="/b.html" rel="nofollow">B</a>')
+            for name in ("a.html","b.html"):
+                (root/name).write_text(text+name)
+            (root/"sitemap.xml").write_text("<urlset><url><loc>https://example.org/missing</loc></url></urlset>")
+            result = analyze_project(SimpleNamespace(root=root, public=None, traffic=None, base="https://example.org"))
+            a,b = sorted((p for p in result["pages"] if p["path"]!="/"),key=lambda p:p["path"])
+            self.assertIsNone(b["depth"])
+            self.assertGreater(a["internal_weight"], b["internal_weight"])
+            self.assertEqual(b["similar_to"]["path"], a["path"])
+            self.assertEqual(result["sitemap_findings"][0]["code"],"sitemap_missing_file")
