@@ -1,3 +1,9 @@
+# SerpWeft 13.0.2
+
+## Validate link flags, device scope and AI denominators
+
+Textual nofollow, ugc and sponsored markers no longer count as followed endorsements. Imported rank devices must match provider evidence. Daily panels include missing cohorts, coverage and per-prompt rates.
+
 # SerpWeft 13.0.1
 
 ## Keep target identity in repair checks

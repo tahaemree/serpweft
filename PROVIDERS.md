@@ -42,3 +42,5 @@ Specify the target host or clean HTTPS target for each envelope. Scores must be 
 ### Provider matrix
 
 Run `serpweft-ops provider-matrix examples/provider-matrix.json` on trusted authorized envelopes. Rows stay separate by provider, target, market, device, metric, keyword and URL. Ambiguous timestamps or non-increasing reporting dates suppress deltas. Domain ratings and aggregate traffic cannot supply missing search ranks. Price each request once via checks, never per metric. For user budgets set SERPWEFT_USER_DAILY_CENTS and a host-controlled SERPWEFT_BUDGET_USER on every worker sharing the ledger. Existing global ceilings still apply. Reservations limit approved estimates, not provider invoices.
+
+Import saved rank rows only with explicit matching response.device and report.device. Generic domain reports without device evidence remain available for unsegmented provider analysis. Daily GEO coverage is observed prompts divided by planned prompts. Prompt rate uses observed prompts, mention share uses tracked mentions.

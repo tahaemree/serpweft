@@ -29,3 +29,29 @@ class Repair(unittest.TestCase):
         args = SimpleNamespace(root=Path.cwd(), sources=None, allow_source=[])
         plan = review_tasks(args, dict(pages=[], skipped=1))
         self.assertEqual(plan["next_step"], "review_scope")
+
+class Providers(unittest.TestCase):
+    def test_semantics(self):
+        from gsc_competition import competition, import_reports
+        from gsc_live import ENDPOINTS
+        for tag in ("nofollow", "ugc", "sponsored", True, "1"):
+            row = dict(Domain="blog.test", Target="rival.org", Nofollow=tag)
+            export = dict(provider="semrush", source="source", as_of="2026-01-01", locale="en-US",
+                          device="desktop", authorized=True, backlinks=[row])
+            self.assertFalse(competition(dict(own_domain="example.org", exports=[export]))["findings"][0]["dofollow"])
+        response = dict(provider="semrush", endpoint=ENDPOINTS["semrush"], database="us", device=None,
+                        target="other.org", fetched_at="2026-01-01T12:00Z", result=[])
+        with self.assertRaises(ValueError):
+            import_reports(dict(reports=[dict(device="mobile", response=response, authorized=True)]))
+
+    def test_coverage(self):
+        from gsc_visibility import geo_track
+        p = example("geo-track")
+        day = p["dates"][0]
+        p.update(timezone="UTC", dates=[day], observations=[dict(p["schedule"][0], date=day,
+                 citations=["https://Example.ORG/Post"], mentions=["Example"])],
+                 organic_leads=dict(domain="example.org", authorized=True, channel="Organic Search", timezone="UTC",
+                 rows=[dict(page="https://example.org/Post", date=day, qualified_leads=2)]))
+        result = geo_track(p)
+        self.assertEqual(result["co_observations"]["unmatched"], 0)
+        self.assertEqual(sum(x["partial"] for x in result["daily"]), 3)

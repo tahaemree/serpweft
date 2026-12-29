@@ -1,3 +1,3 @@
-## Keep target identity in repair checks
+## Validate link flags, device scope and AI denominators
 
-Repair evidence includes target and schema identity. New targets block review even when totals fall. Skipped files stay visible in fix plans. Handoff pins accept either hex case.
+Textual nofollow, ugc and sponsored markers no longer count as followed endorsements. Imported rank devices must match provider evidence. Daily panels include missing cohorts, coverage and per-prompt rates.

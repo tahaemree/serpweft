@@ -1013,7 +1013,7 @@ def repair_check(data):
             file = r.get("file") or ""
             url = r.get("url") or mapping["files"].get(file, "")
             import json
-            identity = json.dumps({k: r[k] for k in ("target", "schema_type", "schema_types", "language", "selector")
+            identity = json.dumps({k: r[k] for k in ("target", "types", "schema_type", "schema_types", "language", "selector")
                                    if k in r}, sort_keys=True, allow_nan=False)
             key = (file, r["code"], url, r["level"], identity)
             counts[key] += 1

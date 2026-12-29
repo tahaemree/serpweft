@@ -653,14 +653,23 @@ def geo_track(data):
     own = _text(data["domain"]).casefold()
     def ours(parsed):
         return parsed.hostname == own or parsed.hostname.endswith("." + own)
+    from gsc_page import normalize_url
+    canonical = {normalize_url(_url(k)): normalize_url(_url(v)) for k, v in aliases.items()}
+    if len(canonical) != len(aliases):
+        raise ValueError("Duplicate alias")
+    aliases = canonical
+
+    def identity_url(value):
+        url = normalize_url(_url(value))
+        return aliases.get(url, url)
+
     for source, dest in aliases.items():
         left, right = urlsplit(_url(source)), urlsplit(_url(dest))
         if (not ours(left) or not ours(right) or right.scheme != "https" or left.query or right.query
                 or dest in aliases):
             raise ValueError("Use direct verified first-party aliases")
-    if aliases:
-        for row in data["observations"]:
-            row["citations"] = [aliases.get(url, url) for url in _list(row["citations"], "citations")]
+    for row in data["observations"]:
+        row["citations"] = [identity_url(url) for url in _list(row["citations"], "citations")]
     history = geo_history(data)
     observed = set()
     for row in data["observations"]:
@@ -709,11 +718,21 @@ def geo_track(data):
             counts["priced"] += 1
             counts["cost_microusd"] += cost
     history["daily"] = []
+    expected = Counter(identity[:4] for identity in planned)
+    for day in data["dates"]:
+        for cohort in expected:
+            daily.setdefault((day, *cohort), Counter())
+            shares.setdefault((day, *cohort), Counter())
     for k, counts in sorted(daily.items()):
+        counts.setdefault("samples", 0)
+        size = expected[k[1:]]
+        rates = {d: shares[k][d]/counts["samples"] if counts["samples"] else None for d in sorted(domains)}
         total = sum(shares[k].values())
         share = {d: round(shares[k][d]/total, 6) if total else None for d in sorted(domains)}
         history["daily"].append(dict(zip(("date", *fields[:4]), k), **counts,
-                                    mention_share=share, tracked_mentions=total))
+                                    mention_share=share, tracked_mentions=total, planned=size,
+                                    coverage=counts["samples"]/size, prompt_rate=rates,
+                                    partial=counts["samples"] < size))
     if "organic_leads" in data:
         leads = data["organic_leads"]
         if (not isinstance(leads, dict) or leads.get("authorized") is not True or leads["domain"] != own or leads["channel"] != "Organic Search"
@@ -724,7 +743,7 @@ def geo_track(data):
         seen = set()
         joined = []
         for item in _list(leads["rows"], "leads", 100000):
-            key = item["date"], _url(item["page"])
+            key = item["date"], identity_url(item["page"])
             if (key in seen or key[0] not in data["dates"] or not ours(urlsplit(key[1]))
                     or urlsplit(key[1]).query or not _is_count(item["qualified_leads"])):
                 raise ValueError("Invalid aggregate lead row")
