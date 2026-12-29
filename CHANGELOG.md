@@ -1,3 +1,9 @@
+# SerpWeft 16.0.0
+
+## Connect project review, markets and measurement
+
+Start with [the v16 guide](V16.md). Use `audit-project`, `plan`, `simulate` and `verify`. Compare scoped portfolios and matched traffic, seed authorized sitemaps, pin AI observations and schedule budgeted daily samples. Existing CLI names remain available. Missing evidence can now block a review.
+
 # SerpWeft 15.9.0
 
 ## Measure independent label agreement

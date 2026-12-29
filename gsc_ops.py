@@ -722,7 +722,7 @@ from gsc_verify import content_map
 from gsc_competition import reconcile
 from gsc_evidence import page_summary, devices, inventory, render_review
 
-from gsc_competition import provider_matrix, market_history
+from gsc_competition import provider_matrix, market_history, market_portfolio
 
 def run_follow_up(data):
     from gsc_study import follow_up
@@ -740,6 +740,7 @@ COMMANDS = {
     "pulse": pulse,
     "geo-sample": geo_sample,
     "provider-batch": provider_batch,
+    "market-portfolio": market_portfolio,
     "provider-matrix": provider_matrix,
     "market-history": market_history,
     "geo-track": geo_track,
@@ -837,7 +838,7 @@ def main(argv=None):
                 raise SystemExit(1)
             return
         from gsc_release import strict_json
-        loader = strict_json if args.operation in ("geo-sample", "provider-batch", "follow-up", "simulate-links", "render-review", "market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
+        loader = strict_json if args.operation in ("market-portfolio", "geo-sample", "provider-batch", "follow-up", "simulate-links", "render-review", "market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
         data = loader(args.input.read_text(encoding="utf-8-sig"))
         if render_chunks:
             from gsc_evidence import render_inbox
@@ -853,7 +854,7 @@ def main(argv=None):
             report = geo_inbox(data, args.inbox, args.through)
             if args.market_inbox:
                 days = {row["day"] for row in report["market"]["rows"]}
-                report["market"]["unmatched_days"] = sorted({r["date"] for r in report["daily"]}-days)
+                report["market"]["unmatched_days"] = sorted(set(report["market"]["unmatched_days"]) | ({r["date"] for r in report["daily"]}-days))
                 if report["market"]["unmatched_days"]:
                     report["blocking"] = 1
         elif args.append:
@@ -888,7 +889,7 @@ def main(argv=None):
         raise SystemExit(1)
     if args.inbox and report["blocking"]:
         raise SystemExit(1)
-    if args.operation == "provider-batch" and report.get("blocking"):
+    if args.operation in ("market-portfolio","provider-batch") and report.get("blocking"):
         raise SystemExit(1)
     if args.operation in ("render-review", "review", "performance", "devices", "repair-check", "provider-check", "provider-matrix", "geo-track") and report["blocking"]:
         raise SystemExit(1)

@@ -1362,7 +1362,9 @@ def follow_up(data):
     if not isinstance(observations,list) or not 1 <= len(observations) <= len(HORIZONS):
         raise ValueError("Supply one registered outcome per measured horizon")
     first = verify_study(observations[0]["study"])
-    currency = observations[0]["currency"]
+    currency = observations[0].get("currency")
+    if not isinstance(currency,str) or not re.fullmatch("[A-Z]{3}",currency):
+        raise ValueError("Specify the three-letter study currency")
     cost = data.get("cost_minor")
     if cost is not None and (type(cost) is not int or not 1 <= cost <= 10**15
                              or data.get("currency") != currency):
@@ -1371,7 +1373,7 @@ def follow_up(data):
     for item in observations:
         study = verify_study(item["study"])
         horizon = study["horizon_days"]
-        if (horizon in reports or item["currency"] != currency or any(study.get(k)!=first.get(k)
+        if (horizon in reports or item.get("currency") != currency or any(study.get(k)!=first.get(k)
                 for k in ("site_url","device","locale","commit","deployed_on","pairs","clusters",
                           "template","search_type","primary_metric"))):
             raise ValueError("Use unique windows with the same registered cohort")
@@ -1384,7 +1386,21 @@ def follow_up(data):
             n = revenue["pairs"]
             scenario = dict(cost_minor=cost, net_revenue_range_minor=[
                 round(v*n-cost) for v in revenue["family95"]], profit_estimate=False)
-        reports[horizon] = dict(report, scenario=scenario)
+        benchmark = None
+        clicks = report["metrics"].get("clicks")
+        if clicks and clicks["pairs"] == len(study["pairs"]) and clicks["unit"] == "pair":
+            pages = item["gsc"]["pages"]
+            def totals(period, arm):
+                return sum(pages[pair[arm]][period]["clicks"] for pair in study["pairs"])
+            base = totals("pre2",0)
+            control_change = totals("post",1)-totals("pre2",1)
+            observed = totals("post",0)
+            expected = base + control_change
+            if expected >= 0:
+                benchmark = dict(baseline=base,control_change=control_change,expected=expected,
+                                 observed=observed,difference=observed-expected,
+                                 status=clicks["status"],causal=False)
+        reports[horizon] = dict(report, scenario=scenario, click_benchmark=benchmark)
     timeline = []
     for days in HORIZONS:
         due = window_dates(first["deployed_on"],days)["post"][1]

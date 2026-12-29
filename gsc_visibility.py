@@ -687,8 +687,15 @@ def geo_track(data):
         row["citations"] = [identity_url(url) for url in _list(row["citations"], "citations")]
     history = geo_history(data)
     observed = set()
+    prompts = {}
     for row in data["observations"]:
         identity = key(row)
+        if identity[0] == "openai-api":
+            import re
+            checksum = row.get("prompt_sha256","")
+            if (not re.fullmatch("[0-9a-f]{64}",checksum)
+                    or prompts.setdefault(identity,checksum) != checksum):
+                raise ValueError("Prompt changed. Use a new prompt ID")
         if planned.get(identity) != row["topic"]:
             raise ValueError("Unscheduled prompt or topic")
         observed.add(identity)
@@ -795,10 +802,10 @@ def geo_track(data):
         hits = Counter()
         samples = Counter()
         for row in data["observations"]:
-            if key(row)[2:4] == (market["locale"],market["device"]):
+            if key(row)[2:4] == (market["locale"].casefold(),market["device"].casefold()):
                 samples[row["date"]] += 1
                 hits.update((row["date"],url) for url in set(row["citations"]))
-        expected_size = sum(k[2:4]==(market["locale"],market["device"]) for k in planned)
+        expected_size = sum(k[2:4]==(market["locale"].casefold(),market["device"].casefold()) for k in planned)
         joined = []
         for series in market["series"]:
             for day, point in series["points"].items():
@@ -808,15 +815,23 @@ def geo_track(data):
                 joined.append(dict(day=day, url=url, host=series["host"], own=series["host"] == own, keyword=series["keyword"], rank=point["rank"],
                                    cited_answers=hits[day,url], samples=samples[day],
                                    partial=samples[day]!=expected_size))
-        history["market"] = dict(rows=joined, provider=market["provider"], locale=market["locale"],
+        anchors = {(r["day"],r["keyword"]):r for r in joined if r["own"]}
+        for rival in joined:
+            anchor = anchors.get((rival["day"],rival["keyword"]))
+            if anchor and not rival["own"]:
+                rival["rank_advantage"] = anchor["rank"]-rival["rank"]
+                rival["citation_advantage"] = rival["cited_answers"]-anchor["cited_answers"]
+        history["market"] = dict(rows=joined, stale=market["stale"], provider=market["provider"], locale=market["locale"],
                                  device=market["device"], causal=False, aligned=bool(joined))
     history["baseline_only"] = len(data["dates"]) == 1
     history["provenance"] = "authorized_observations"
     unmatched = []
     if "market" in history:
-        unmatched = sorted(set(data["dates"]) ^ {r["date"] for r in market["timeline"]})
+        days = set(data["dates"]) | {r["date"] for r in market["timeline"]}
+        unmatched = sorted(days - {r["day"] for r in history["market"]["rows"]})
         history["market"]["unmatched_days"] = unmatched
     history["blocking"] = int(bool(history["missing"] or unmatched)
+                              or history.get("market", {}).get("stale",False)
                               or not history.get("market", {}).get("aligned", True))
     return history
 
@@ -878,14 +893,23 @@ def geo_inbox(panel, folder, through):
     if (len(files)>366 or any(f.is_symlink() or not f.is_file() for f in files)
             or sum(f.stat().st_size for f in files)>100_000_000):
         raise ValueError("Use a bounded directory of regular files")
+    import hashlib, json
+    expected = panel.get("inbox_sha256")
+    if expected is not None and (not isinstance(expected,dict) or set(expected)!={p.name for p in files}):
+        raise ValueError("Unexpected inbox file set")
+    hashes = {}
     def load():
         for path in files:
-            batch = strict_json(path.read_bytes())
+            raw = path.read_bytes()
+            hashes[path.name] = hashlib.sha256(raw).hexdigest()
+            if expected is not None and expected[path.name]!=hashes[path.name]:
+                raise ValueError("Inbox digest mismatch")
+            batch = strict_json(raw)
             if any(_date(row["date"])>end for row in batch["observations"]):
                 raise ValueError("Future export")
             yield batch
     merged = _merge_geo(dict(panel, dates=sorted(set(panel["dates"]) | {through})), load())
-    import hashlib, json
     result = geo_track(merged)
+    result["inbox_sha256"] = hashes
     result["panel_sha256"] = hashlib.sha256(json.dumps(merged, sort_keys=True).encode()).hexdigest()
     return result

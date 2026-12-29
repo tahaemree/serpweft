@@ -1,3 +1,3 @@
-## Measure independent label agreement
+## Connect project review, markets and measurement
 
-`pilot` accepts a second_reviewer and second_verdict per field label (reviewer on the review, verdict on the label). It reports paired agreement and outstanding disagreements separately. Run `python scripts/render_scale.py` for the bounded two-device fixture.
+Start with [the v16 guide](V16.md). Use `audit-project`, `plan`, `simulate` and `verify`. Compare scoped portfolios and matched traffic, seed authorized sitemaps, pin AI observations and schedule budgeted daily samples. Existing CLI names remain available. Missing evidence can now block a review.
