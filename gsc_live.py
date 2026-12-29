@@ -437,7 +437,54 @@ def _approval(plan, expires, nonce):
     return ".".join([expires, nonce, hashlib.sha256(payload).hexdigest()])
 
 
+def _preview(plan):
+    import secrets
+    expires = str(int(datetime.now(timezone.utc).timestamp()) + 600)
+    return dict(plan, approval=_approval(plan, expires, secrets.token_hex(16)), requests=0)
+
+
+def provider_batch(data):
+    items, limit = data["items"], data["budget_cents"]
+    if not isinstance(items,list) or not 1 <= len(items) <= 20 or type(limit) is not int:
+        raise ValueError("Expected 1 to 20 provider jobs and a budget")
+    jobs = []
+    for item in items:
+        job = provider(dict(item, execute=False, budget_cents=limit))
+        job.pop("approval")
+        job.pop("requests")
+        if job in jobs:
+            raise ValueError("Duplicate job")
+        jobs.append(job)
+    total = sum(job["estimated_cents"] for job in jobs)
+    if total > limit:
+        raise ValueError("Batch exceeds budget")
+    plan = dict(jobs=jobs, estimated_cents=total, budget_cents=limit)
+    if data.get("execute") is not True:
+        return _preview(plan)
+    for job in jobs:
+        _credential(job["provider"])
+    receipt = _reserve(plan)
+    results = []
+    for i,item in enumerate(items):
+        try:
+            results.append(_provider(dict(item,execute=True,budget_cents=limit),receipt))
+        except ValueError:
+            return dict(results=results, budget=receipt, failed_index=i, blocking=1, requests=i+1)
+    return dict(results=results, budget=receipt, requests=len(items), blocking=0)
+
+
+def _credential(name):
+    key = os.environ["SERPWEFT_" + name.upper() + "_KEY"]
+    if not key or not key.isascii() or not key.isprintable():
+        raise ValueError("Invalid credential")
+    return key
+
+
 def provider(data):
+    return _provider(data, None)
+
+
+def _provider(data, batch_receipt):
     from datetime import date
     from urllib.parse import urlencode
     import csv
@@ -498,18 +545,11 @@ def provider(data):
         language=language if name == "dataforseo" else None,
     )
     if data.get("execute") is not True:
-        import secrets
-
-        expires = str(int(datetime.now(timezone.utc).timestamp()) + 600)
-        return dict(
-            plan, approval=_approval(plan, expires, secrets.token_hex(16)), requests=0
-        )
+        return _preview(plan)
     if not os.getenv("SERPWEFT_APPROVE"):
         raise ValueError("Approve this exact request")
-    key = os.environ["SERPWEFT_" + name.upper() + "_KEY"]
-    if not key or not key.isascii() or not key.isprintable():
-        raise ValueError("Invalid credential")
-    reservation = _reserve(plan)
+    key = _credential(name)
+    reservation = batch_receipt if batch_receipt is not None else _reserve(plan)
     params, headers, body = {}, {}, None
     if name == "ahrefs":
         params = dict(target=host, date=day, output="json")

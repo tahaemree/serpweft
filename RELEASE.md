@@ -1,3 +1,3 @@
-## Diagnose scoped crawls over MCP
+## Preflight provider batches
 
-Set SERPWEFT_CRAWL_REPORT to a private crawl result (32 MB maximum). `diagnose_crawl(site_url)` checks page, frontier and sitemap scope and recommends recovery actions. Only the host can resume a crawl.
+`serpweft-ops provider-batch batch.json` accepts budget_cents and 1–20 distinct items in provider format. Dry run first. Inspect jobs and supply SERPWEFT_APPROVE with execute=true for one ledger reservation. Failures stop the batch without refunding estimated charges. Estimates cannot guarantee vendor invoices.

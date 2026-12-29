@@ -89,3 +89,14 @@ class Diagnostics(unittest.TestCase):
                 self.assertEqual(server._crawl_summary("sc-domain:example.org")["actions"],["review_sitemap_seeds"])
                 with self.assertRaises(ValueError):
                     server._crawl_summary("sc-domain:example.net")
+
+class Batch(unittest.TestCase):
+    def test_preflight(self):
+        from gsc_live import provider_batch
+        job = dict(provider="semrush",target="https://example.org/",estimated_cents=3)
+        jobs = [job,dict(job,database="tr")]
+        with patch("gsc_live.request") as http:
+            with self.assertRaises(ValueError):
+                provider_batch(dict(items=jobs,budget_cents=5,execute=True))
+            self.assertEqual(provider_batch(dict(items=jobs,budget_cents=6))["estimated_cents"],6)
+            http.assert_not_called()

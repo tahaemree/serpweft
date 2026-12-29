@@ -1,3 +1,9 @@
+# SerpWeft 15.4.0
+
+## Preflight provider batches
+
+`serpweft-ops provider-batch batch.json` accepts budget_cents and 1–20 distinct items in provider format. Dry run first. Inspect jobs and supply SERPWEFT_APPROVE with execute=true for one ledger reservation. Failures stop the batch without refunding estimated charges. Estimates cannot guarantee vendor invoices.
+
 # SerpWeft 15.3.0
 
 ## Diagnose scoped crawls over MCP
