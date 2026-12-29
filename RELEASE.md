@@ -1,3 +1,3 @@
-## Rank five source-level priorities by observed impact
+## Keep a private rolling incident digest
 
-Workspace groups every candidate before preview truncation. Blocking errors rank first, followed by priority score, observed events and clicks. Clicks measure exposure, never projected gains. Review coverage, effort and follow-up checks alongside each source. AI schedules now accept up to 5,000 rows under the same total work limit.
+Use `serpweft-ops pulse` on a single persistent scheduler. Each tick includes trailing seven-day event counts. Set SERPWEFT_PULSE_NOTIFY=1 and configure SERPWEFT_NOTIFY to opt into count-only delivery. Pending deliveries retry on a later tick. Protect the SQLite file.

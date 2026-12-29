@@ -169,3 +169,30 @@ class Priorities(unittest.TestCase):
         d["schedule"] = [dict(d["schedule"][0], prompt_id=str(i)) for i in range(1000)]
         d.update(dates=d["dates"][:1], observations=[])
         self.assertEqual(geo_track(d)["missing"], 1000)
+
+class Digest(unittest.TestCase):
+    def test_private(self):
+        import os
+        import tempfile
+        from unittest.mock import patch
+        from email.message import Message
+        from gsc_live import pulse
+        h = Message()
+        h["Content-Type"] = "text/html"
+        def fetch(url, headers):
+            return (404, h, "") if url.endswith("robots.txt") else (410, h, "")
+        data = dict(host="example.org", authorized=True, pages=[
+            dict(url="https://example.org/private", indexable=True, canonical=None)])
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ,
+                SERPWEFT_WATCH_HOSTS="example.org", SERPWEFT_PULSE_DB=str(Path(temp)/"state"),
+                SERPWEFT_PULSE_NOTIFY="1", SERPWEFT_NOTIFY="slack"), patch("time.sleep"), patch(
+                "gsc_live.request", fetch), patch("gsc_live.notify_counts") as send:
+            send.side_effect = ValueError("offline")
+            with self.assertRaises(ValueError):
+                pulse(data, now=100)
+            send.side_effect = None
+            result = pulse(data, now=101)
+            self.assertGreater(result["week"]["opened"], 0)
+            self.assertNotIn("private", str(send.call_args))
+            self.assertGreater(result["delivered"], 0)
+            self.assertEqual(pulse(data, now=102)["delivered"], 0)

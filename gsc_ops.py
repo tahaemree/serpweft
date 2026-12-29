@@ -820,7 +820,7 @@ def main(argv=None):
         sqlite3.Error,
     ):
         parser.error("Check private input format and required fields.")
-    if args.operation == "pulse" and (report["deferred_until"] or report["blocked"]):
+    if args.operation == "pulse" and (report["deferred_until"] or report["blocked"] or report["retries"]):
         raise SystemExit(1)
     if args.operation in ("watch","pulse") and report["new_alerts"]:
         raise SystemExit(1)
