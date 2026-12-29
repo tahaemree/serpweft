@@ -15,6 +15,18 @@ from gsc_page import inspect_markup, normalize_url
 from gsc_deployment import _header_noindex, deadlines, header_links
 
 
+def _bounded_gzip(data, limit):
+    import zlib
+    stream = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    try:
+        decoded = stream.decompress(data, limit + 1)
+    except zlib.error as exc:
+        raise ValueError("Invalid gzip response") from exc
+    if len(decoded) > limit or not stream.eof or stream.unused_data:
+        raise ValueError("Oversized or incomplete gzip response")
+    return decoded
+
+
 def request(url, body=None, headers=None):
     u = urlsplit(url)
     if u.scheme != "https" or u.netloc != u.hostname:
@@ -41,6 +53,7 @@ def request(url, body=None, headers=None):
                 payload,
                 {
                     "User-Agent": "SerpWeft",
+                    "Accept-Encoding": "gzip",
                     **({"Content-Type": "application/json"} if payload else {}),
                     **(headers or {}),
                 },
@@ -50,6 +63,11 @@ def request(url, body=None, headers=None):
             data = response.read(limit + 1)
             if len(data) > limit:
                 raise ValueError("Response too large")
+            encoding = response.headers.get("Content-Encoding", "identity")
+            if encoding == "gzip":
+                data = _bounded_gzip(data, limit)
+            elif isinstance(encoding, str) and encoding != "identity":
+                raise ValueError("Unsupported compression")
             charset = "utf-8-sig"
             if isinstance(response.headers, http.client.HTTPMessage) and response.headers.get_content_type() == "text/html":
                 charset = response.headers.get_content_charset() or charset
@@ -863,6 +881,32 @@ def crawl(data):
             queue.append((url,level,chain))
     for seed in seeds:
         enqueue(normalize_url(seed),0,())
+    # Single-writer local checkpoint for a bounded, named crawl.
+    run = data.get("run_id")
+    if run is not None:
+        import sqlite3
+        from contextlib import closing
+        from pathlib import Path
+        state = Path(os.environ["SERPWEFT_CRAWL_DB"])
+        if not state.is_absolute() or state.is_symlink() or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", run):
+            raise ValueError("Invalid crawl checkpoint")
+        scope = hashlib.sha256(json.dumps([host, seeds, depth, data.get("pagination"), sorted(sitemap)]).encode()).hexdigest()
+        with closing(sqlite3.connect(state)) as db, db:
+            os.chmod(state, 0o600)
+            db.execute("CREATE TABLE IF NOT EXISTS scans(id TEXT PRIMARY KEY, scope TEXT, payload TEXT)")
+            stored = db.execute("SELECT scope,payload FROM scans WHERE id=?", (run,)).fetchone()
+        if stored:
+            if stored[0] != scope:
+                raise ValueError("Crawl scope changed")
+            pages, links, pending = json.loads(stored[1])
+            if any(not permitted(u) for u, _, _ in pending):
+                raise ValueError("Unexpected checkpoint destination")
+            queue = deque((u, level, tuple(chain)) for u, level, chain in pending)
+            queued = set(pages) | {item[0] for item in queue}
+            for url, existing in pages.items():
+                dest = existing.get("canonical")
+                if dest and permitted(dest):
+                    groups[dest].append(url)
     while queue and requests<budget:
         url,level,chain=queue.popleft()
         row=pages[url]=dict(depth=level)
@@ -917,6 +961,15 @@ def crawl(data):
                         enqueue(target,level+1,())
         except (OSError, ValueError, http.client.HTTPException):
             row["state"]="unobserved"
+    if run is not None:
+        pending = list(queue)
+        saved = pages.copy()
+        if stopped:
+            pending.insert(0, (url, level, chain))
+            saved.pop(url, None)
+        with closing(sqlite3.connect(state)) as db, db:
+            db.execute("INSERT OR REPLACE INTO scans VALUES(?,?,?)",
+                       (run, scope, json.dumps([saved, links, pending], separators=(",", ":"))))
     # Queue deduplication can hide cycles when both ends were discovered first.
     terminal = {}
     for start in pages:
@@ -958,6 +1011,9 @@ def crawl(data):
         row["codes"] = sorted(codes)
     return dict(requests=requests, stop=stopped, pending=len(queue), pages=pages, links=links,
                 frontier=[item[0] for item in queue],
+                failed_links=[(src, dst) for src, targets in links.items() for dst in targets
+                              if pages.get(dst, {}).get("state") == "redirect_loop"
+                              or pages.get(terminal.get(dst, dst), {}).get("status", 0) >= 500],
                 duplicate_titles=[group for group in titles.values() if len(group) > 1],
                 queue_limit=len(queued)>=50000, broken=broken,
                 canonical_groups={u:v for u,v in groups.items() if len(v)>1},

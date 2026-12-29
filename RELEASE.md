@@ -1,3 +1,3 @@
-## Show priorities and printable client briefs
+## Resume bounded crawls and align browser decisions
 
-Open Priorities in dashboard for the five highest-ranked groups. Links now shows all recorded edges. Generate a separate aggregate-only printable brief with `serpweft-ops brief examples/dashboard.json --output brief.html`. Inspect before sharing. No source names, routes or client identifiers appear in that brief.
+Set SERPWEFT_CRAWL_DB to a private absolute SQLite path and pass run_id for single-writer continuation after each completed tick. Resume with identical seeds and policy. Use a new ID to refresh. Device blockers now include cross-device differences and critical shared script changes. See V13-VALIDATION.md.

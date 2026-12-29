@@ -73,3 +73,7 @@ Use one writer and an absolute SERPWEFT_PULSE_DB on a persistent volume. Restric
     */15 * * * * /opt/venv/bin/serpweft-ops pulse /private/watch.json >>/private/events.log
 
 Rotate the private log. Exit 1 can indicate an incident, policy pause or retry. week counts opened and resolved events over the previous 604800 seconds. Delivery needs both SERPWEFT_PULSE_NOTIFY=1 and SERPWEFT_NOTIFY. The first send includes outstanding historical events, up to 1000 per tick. Delivery is at least once. A crash after sending can repeat a count. No URL is included in the notification.
+
+## Resuming crawls
+
+Set an absolute private SERPWEFT_CRAWL_DB. Choose a fresh run_id per snapshot and serialize writers. The checkpoint stores page summaries and URLs after a completed invocation. Reusing the ID continues the queue after refreshing robots. An interrupted invocation may repeat its unfinished tick. Review stop and honor service backoff before restarting. Rotate the database under your retention policy. Broken 404/410 edges remain in broken. Server errors and loops appear in failed_links.

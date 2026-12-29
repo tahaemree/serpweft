@@ -77,6 +77,7 @@ def devices(data):
                         or record.get("final_path") != path or not body
                         or not delta.get("first_html_sha256")):
                     row["missing"].append(mode)
+                    row.setdefault("errors", {})[mode] = record.get("error_code") or "missing_capture"
                     continue
                 row[mode] = delta
                 if not scripting:
@@ -98,8 +99,9 @@ def devices(data):
                     row["device_diff"] = compare_first_html_vs_dom(origin+path, desktop[path], body)
     return dict(commit=data["commit"], origin=origin, pages=list(rows.values()),
                 settle_ms=delay,
-                blocking=sum(bool(r["missing"]) or any(
-                    r.get(d+"_settling") != "stable" for d in ("desktop","mobile"))
+                blocking=sum(bool(r["missing"]) or bool(r.get("device_diff", {}).get("seo_changed")) or any(
+                    r.get(d+"_settling") != "stable" or bool({"robots", "canonical", "resolved_canonical", "hreflang"}
+                        .intersection(r.get(d+"_script", {}).get("changed_fields", []))) for d in ("desktop","mobile"))
                     for r in rows.values()))
 
 def inventory(data):
