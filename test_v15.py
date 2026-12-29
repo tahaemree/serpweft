@@ -232,3 +232,25 @@ class Outcomes(unittest.TestCase):
             follow_up(dict(p,as_of="2026-01-03"))
         with self.assertRaises(ValueError):
             follow_up(dict(p,observations=p["observations"]*2))
+
+class Trials(unittest.TestCase):
+    def test_detectors(self):
+        from scripts.corpus15 import evaluate
+        from scripts.labels15 import review
+        from scripts.repair_pilot import trial
+        from hashlib import sha256
+        with tempfile.TemporaryDirectory() as d:
+            body = b"<title>Shop</title><img src='/shop.png'>"
+            path = Path(d)/sha256(body).hexdigest()
+            path.write_bytes(body)
+            row = evaluate(path)
+            self.assertEqual(sum(row["results"].values()),10)
+            sheet = review([row])
+            with self.assertRaises(ValueError):
+                review([row],sheet)
+            sheet[0]["present"]=True
+            self.assertEqual(review([row],sheet)["tp"],1)
+            path.write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                evaluate(path)
+        trial("nuxt","pages/index.vue",1)

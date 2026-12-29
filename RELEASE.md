@@ -1,3 +1,3 @@
-## Follow matched SEO experiments through day 28
+## Add reproducible mutation tests and framework repair trials
 
-Run `serpweft-ops follow-up examples/follow-up.json`. One registered cohort, three planned windows. Only mature, complete matched observations enter the analysis. A descriptive break-even scenario requires a reviewable revenue interval and explicit costs in the same minor currency units. Multiple windows are exploratory.
+See [validation and pilot instructions](V15-VALIDATION.md). Hash-check documents, run the detector controls, exercise repair decisions across five layouts and prepare a blind review sheet. Controlled outcomes do not measure traffic improvement.
