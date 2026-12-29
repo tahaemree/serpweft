@@ -1,0 +1,15 @@
+{
+  "budget_cents": 10,
+  "items": [
+    {
+      "provider": "semrush",
+      "target": "https://example.org/",
+      "estimated_cents": 5
+    },
+    {
+      "provider": "dataforseo",
+      "target": "https://example.org/",
+      "estimated_cents": 5
+    }
+  ]
+}

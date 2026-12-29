@@ -1,10 +1,10 @@
-![SerpWeft](https://raw.githubusercontent.com/tahaemree/serpweft/v15.9.0/assets/banner.png)
+![SerpWeft](https://raw.githubusercontent.com/tahaemree/serpweft/v16.0.0/assets/banner.png)
 
-[Türkçe](README.tr.md) · [GitHub Release](https://github.com/tahaemree/serpweft/releases/tag/v15.9.0) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
+[Türkçe](README.tr.md) · [GitHub Release](https://github.com/tahaemree/serpweft/releases/tag/v16.0.0) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
 
-[Try the 60-second review](https://tahaemree.github.io/serpweft/) · [Get started with v15](V15.md) · [Explore the sample dashboard](https://tahaemree.github.io/serpweft/sample.html) · [Configure an editor](#editor-setup)
+[Try the 60-second review](https://tahaemree.github.io/serpweft/) · [Get started with v16](V16.md) · [Explore the sample dashboard](https://tahaemree.github.io/serpweft/sample.html) · [Configure an editor](#editor-setup)
 
-Run `serpweft analyze . --public dist --base https://example.org --output ../audit.html` in a project with built HTML. No login is needed. [Agent workflow and migration](V15.md) · [Validation limits](V15-VALIDATION.md)
+Run `serpweft analyze . --public dist --base https://example.org --output ../audit.html` in a project with built HTML. No login is needed. [Agent workflow and migration](V16.md) · [Validation limits](V16.md#validation)
 
 [Build and verify](WORKFLOW.md) · [Monitoring](MONITOR.md) · [Controlled studies](MEASURE.md)
 
@@ -32,14 +32,14 @@ Upgrading from 3.x requires no history migration. Existing records remain readab
 With [uv](https://docs.astral.sh/uv/) installed, run the released wheel directly. This checks local configuration without connecting to Google. A missing profile and property list are expected on the first run.
 
 ```sh
-uvx --from https://github.com/tahaemree/serpweft/releases/download/v15.9.0/serpweft-15.9.0-py3-none-any.whl serpweft doctor
+uvx --from https://github.com/tahaemree/serpweft/releases/download/v16.0.0/serpweft-16.0.0-py3-none-any.whl serpweft doctor
 ```
 
 [Connect Google](#start-on-windows) · [Agent setup](#use-with-a-coding-agent) · [Sample output](examples/site-report.json)
 
 > Investigate the mobile traffic drop under /guides/. Show which queries account for the change. Before touching a shared template, identify affected routes and a rollback plan. Compare both builds.
 
-![SerpWeft offline example](https://raw.githubusercontent.com/tahaemree/serpweft/v15.9.0/assets/review.png)
+![SerpWeft offline example](https://raw.githubusercontent.com/tahaemree/serpweft/v16.0.0/assets/review.png)
 
 ## Five steps from data to a verified change
 
@@ -76,7 +76,7 @@ Restart clients. Consume the MCP `structuredContent` object instead of parsing l
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git. Enable the [Search Console API](https://console.cloud.google.com/apis/library/searchconsole.googleapis.com) in your own project. Configure consent, add your test user if applicable and download a **Desktop app** OAuth client JSON from [Google Auth Platform](https://console.cloud.google.com/auth/clients). Keep it outside your checkout, in a folder accessible only to your account.
 
 ```powershell
-git clone --branch v15.9.0 https://github.com/tahaemree/serpweft.git
+git clone --branch v16.0.0 https://github.com/tahaemree/serpweft.git
 Set-Location serpweft
 uv sync --locked --no-dev --no-editable
 .\.venv\Scripts\serpweft.exe login --profile seo --client "C:\Private\client.json"
@@ -158,17 +158,17 @@ The first two checks use fixtures and an unconfigured stdio subprocess. The audi
 
 After reviewing dependency changes, use `uv lock --upgrade`, then `uv export --locked --no-dev --no-emit-project --no-header -o requirements.txt`. Repeat the checks and review both files together. CI runs on pushes, pull requests and weekly. To use Docker mount a restricted service account file read-only at runtime, set the path and allowlist and use interactive stdin without a TTY or exposed port. The optional bundle script requires a trusted local mcpb CLI and a pre-existing vault profile.
 
-## Migration and 15.9.0 options
+## Migration and 16.0.0 options
 
 - Install in a fresh directory and update the executable in your client. Keep one server enabled. Existing OS vault profiles, GSC variables and both legacy commands (`gsc-readonly`, `gsc-verify`) still work. Original upstream token files are never imported.
-- For Claude Desktop, install uv, create a vault profile, then open the .mcpb from [Releases](https://github.com/tahaemree/serpweft/releases/tag/v15.9.0). For Docker, run `docker load -i serpweft-docker.tar.gz` and use the command below.
+- For Claude Desktop, install uv, create a vault profile, then open the .mcpb from [Releases](https://github.com/tahaemree/serpweft/releases/tag/v16.0.0). For Docker, run `docker load -i serpweft-docker.tar.gz` and use the command below.
 - On advanced analytics, `row_limit` controls the fetch and `return_limit` trims the sorted result. Coverage is measured before trimming. Period comparison accepts 1–1000 results. Net matched query loss informs confidence. On plan_page_fix, `include_ai=true` compares available AI impression shares from May 18, 2026 onward. A 10-point swing prompts review and makes no causal claim. The legacy explained share is gross.
 - Preview accepts `history_days` of 7, 14 or 28. Tracking exposes `confounded_by` for concurrent edits. On measurement, `pre_trend=true` requests one extra window. A trend is descriptive.
 - Set `GSC_MAX_SESSION_CALLS` to cap API attempts per process. Zero means unlimited. Use `doctor` for counters.
 - For CI, `serpweft-verify --format sarif` emits review findings. Optional `--weights weights.json` accepts a private map such as `{"index.html":9,"blog/index.html":1}`. The changed fraction of assigned weight is `at_risk_share`. It does not predict traffic.
 
 ```sh
-docker run --rm -i --mount type=bind,src=/absolute/private/sa.json,dst=/run/sa.json,readonly -e GSC_CREDENTIALS_PATH=/run/sa.json -e GSC_ALLOWED_SITES=sc-domain:example.com ghcr.io/tahaemree/serpweft:v15.9.0
+docker run --rm -i --mount type=bind,src=/absolute/private/sa.json,dst=/run/sa.json,readonly -e GSC_CREDENTIALS_PATH=/run/sa.json -e GSC_ALLOWED_SITES=sc-domain:example.com ghcr.io/tahaemree/serpweft:v16.0.0
 ```
 
 [seo-fix](skills/seo-fix/SKILL.md) · [indexing-audit](skills/indexing-audit/SKILL.md) · [content-opportunities](skills/content-opportunities/SKILL.md) · [cannibalization-check](skills/cannibalization-check/SKILL.md) · [seo-weekly-report](skills/seo-weekly-report/SKILL.md)
@@ -197,7 +197,7 @@ The verifier checks reciprocal hreflang within the build, language tags on HTML 
 
 ## Release notes
 
-[15.9.0 · SerpWeft](RELEASE.md)
+[16.0.0 · SerpWeft](RELEASE.md)
 
 ### Earlier improvements
 
@@ -218,7 +218,7 @@ In a pull_request job after producing two public builds, use the offline action 
 [SerpWeft SEO Review](https://github.com/tahaemree/serpweft-action) also provides JSON, SARIF, a job summary and advisory mode. The original embedded Action remains available.
 
 ```yaml
-- uses: tahaemree/serpweft@v15.9.0
+- uses: tahaemree/serpweft@v16.0.0
   with:
     base: https://example.org/
     before: build-main
@@ -364,7 +364,7 @@ Use `serpweft-ops performance input.json` to [compare Lighthouse and CrUX export
 ## Editor setup
 
 ```sh
-uv tool install https://github.com/tahaemree/serpweft/releases/download/v15.9.0/serpweft-15.9.0-py3-none-any.whl
+uv tool install https://github.com/tahaemree/serpweft/releases/download/v16.0.0/serpweft-16.0.0-py3-none-any.whl
 serpweft login --client /private/desktop-oauth.json --profile seo
 serpweft setup --client codex --profile seo --site sc-domain:example.org
 ```
@@ -375,7 +375,7 @@ Replace the example path and property. Choose `codex` for TOML or `claude` / `cu
 
 ### Revision-bound SEO workspaces and guided setup
 
-Combine review evidence, traffic, performance, business outcomes and prior experiments in a scoped offline plan. Run `serpweft-ops workspace examples/workspace.json` from a checkout, or opt in via `preview_seo_change`. Use `serpweft setup` to generate editor settings. Existing configurations continue to work. No automatic deployment or paid lookups. [Workspace guide](https://github.com/tahaemree/serpweft/blob/v15.9.0/WORKSPACE.md) · [Interactive demo](https://tahaemree.github.io/serpweft/).
+Combine review evidence, traffic, performance, business outcomes and prior experiments in a scoped offline plan. Run `serpweft-ops workspace examples/workspace.json` from a checkout, or opt in via `preview_seo_change`. Use `serpweft setup` to generate editor settings. Existing configurations continue to work. No automatic deployment or paid lookups. [Workspace guide](https://github.com/tahaemree/serpweft/blob/v16.0.0/WORKSPACE.md) · [Interactive demo](https://tahaemree.github.io/serpweft/).
 
 ### Keep risk and evidence consistent across previews
 
@@ -427,7 +427,7 @@ Replay 36 archived HTML pairs across three public repositories. The verifier cau
 
 ### SerpWeft 7 · From code changes to verified release evidence
 
-Create a private review with `serpweft-ops release examples/dashboard.json --output private-review`. The blocked example returns 1 by design. Inspect report.html and run `serpweft-ops verify-release private-review`. Includes the agent input, file hashes, affected routes, verification and rollback guidance. No automatic publishing. [Release guide](https://github.com/tahaemree/serpweft/blob/v15.9.0/RELEASE_GUIDE.md) · [Pilot limits](https://github.com/tahaemree/serpweft/blob/v15.9.0/PILOT.md) · [Interactive dashboard](https://tahaemree.github.io/serpweft/sample.html).
+Create a private review with `serpweft-ops release examples/dashboard.json --output private-review`. The blocked example returns 1 by design. Inspect report.html and run `serpweft-ops verify-release private-review`. Includes the agent input, file hashes, affected routes, verification and rollback guidance. No automatic publishing. [Release guide](https://github.com/tahaemree/serpweft/blob/v16.0.0/RELEASE_GUIDE.md) · [Pilot limits](https://github.com/tahaemree/serpweft/blob/v16.0.0/PILOT.md) · [Interactive dashboard](https://tahaemree.github.io/serpweft/sample.html).
 
 ### Require evidence for the reviewed page
 
@@ -583,7 +583,7 @@ Use serpweft-ops doctor for offline setup diagnostics and the Repairs tab to ins
 
 ### SerpWeft 10 · Verify the change before release
 
-Use the [v10 guide](https://github.com/tahaemree/serpweft/blob/v15.9.0/V10.md) to migrate to release/4 and agent/3, review source locations, verify CI identity and compare device evidence. Explore the [interactive example](https://tahaemree.github.io/serpweft/sample.html) with fictional ranking, language and citation history.
+Use the [v10 guide](https://github.com/tahaemree/serpweft/blob/v16.0.0/V10.md) to migrate to release/4 and agent/3, review source locations, verify CI identity and compare device evidence. Explore the [interactive example](https://tahaemree.github.io/serpweft/sample.html) with fictional ranking, language and citation history.
 
 ### Verify inventory content and resume by URL
 
@@ -635,7 +635,7 @@ Run `serpweft init` in a private parent folder. Open `serpweft-demo/index.html`,
 
 ### Verify each repaired page before handoff
 
-Start with `serpweft init`. Run `serpweft repair-check examples/repair-check.json` from the checkout. The v11 gate requires stable scope, mapped edited sources and device evidence for resolved findings. See [the migration guide](https://github.com/tahaemree/serpweft/blob/v15.9.0/V11.md).
+Start with `serpweft init`. Run `serpweft repair-check examples/repair-check.json` from the checkout. The v11 gate requires stable scope, mapped edited sources and device evidence for resolved findings. See [the migration guide](https://github.com/tahaemree/serpweft/blob/v16.0.0/V11.md).
 
 ### Unify HTTP evidence and follow the observed redirect graph
 
@@ -675,7 +675,7 @@ Add independent CRM and Search Console aggregates to outcomes. Value reports acc
 
 ### Verify every repaired file against the Git diff
 
-Use serpweft handoff to verify Git ancestry, enforce host-authorized paths and prepare a private release candidate. Inspect the Evidence tab for gaps and rollback steps. See [the v12 workflow](https://github.com/tahaemree/serpweft/blob/v15.9.0/V12.md).
+Use serpweft handoff to verify Git ancestry, enforce host-authorized paths and prepare a private release candidate. Inspect the Evidence tab for gaps and rollback steps. See [the v12 workflow](https://github.com/tahaemree/serpweft/blob/v16.0.0/V12.md).
 
 ### Verify every shared route beyond the task preview
 
@@ -779,7 +779,7 @@ Run `python scripts/benchmark14.py` from a checkout to replay five mutations on 
 
 ### SerpWeft 14 · Review every changed source
 
-[Start with an interactive audit](https://tahaemree.github.io/serpweft/audit.html) or [follow the migration guide](https://github.com/tahaemree/serpweft/blob/v15.9.0/V14.md). Track impact, architecture, competitor history and citation coverage. Regenerate baselines. A comparison now requires a cleared finding for each changed source. Routes linked only via a retained query variant are marked separately. Publishing stays manual.
+[Start with an interactive audit](https://tahaemree.github.io/serpweft/audit.html) or [follow the migration guide](https://github.com/tahaemree/serpweft/blob/v16.0.0/V14.md). Track impact, architecture, competitor history and citation coverage. Regenerate baselines. A comparison now requires a cleared finding for each changed source. Routes linked only via a retained query variant are marked separately. Publishing stays manual.
 
 ### Trace failed redirects and report uncertain canonicals
 
@@ -831,7 +831,7 @@ See [validation and pilot instructions](V15-VALIDATION.md). Hash-check documents
 
 ### SerpWeft 15
 
-Use the new read-only `review_project_change` tool to review source ownership, prior outcomes and architecture changes in Codex or Claude Code. [Try the link simulator](https://tahaemree.github.io/serpweft/#simulate) and [rebuild your plans](https://github.com/tahaemree/serpweft/blob/v15.9.0/V15.md). Daily AI and market imports can share one scheduled run.
+Use the new read-only `review_project_change` tool to review source ownership, prior outcomes and architecture changes in Codex or Claude Code. [Try the link simulator](https://tahaemree.github.io/serpweft/#simulate) and [rebuild your plans](https://github.com/tahaemree/serpweft/blob/v16.0.0/V15.md). Daily AI and market imports can share one scheduled run.
 
 ### Repair joint visibility reports
 
@@ -880,3 +880,7 @@ Use `serpweft rehearse --recheck` with the same --sources and --traffic inputs a
 ### Measure independent label agreement
 
 `pilot` accepts a second_reviewer and second_verdict per field label (reviewer on the review, verdict on the label). It reports paired agreement and outstanding disagreements separately. Run `python scripts/render_scale.py` for the bounded two-device fixture.
+
+### Connect project review, markets and measurement
+
+Start with [the v16 guide](V16.md). Use `audit-project`, `plan`, `simulate` and `verify`. Compare scoped portfolios and matched traffic, seed authorized sitemaps, pin AI observations and schedule budgeted daily samples. Existing CLI names remain available. Missing evidence can now block a review.

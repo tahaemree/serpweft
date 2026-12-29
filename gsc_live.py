@@ -376,7 +376,7 @@ ENDPOINTS = {
 }
 
 
-def _reserve(plan):
+def _reserve(plan, *, schedule=None):
     import sqlite3
     from contextlib import closing
     from pathlib import Path
@@ -390,20 +390,28 @@ def _reserve(plan):
         raise ValueError("Use an absolute private ledger outside the working directory")
     daily = int(os.environ["SERPWEFT_DAILY_CENTS"])
     monthly = int(os.environ["SERPWEFT_MONTHLY_CENTS"])
-    token = os.getenv("SERPWEFT_APPROVE", "")
-    expires, nonce, signature = (token.split(".") + ["", ""])[:3]
-    if (
-        not expires.isdecimal()
-        or not re.fullmatch("[0-9a-f]{32}", nonce)
-        or token != _approval(plan, expires, nonce)
-    ):
-        raise ValueError("Approve this exact request")
+    if schedule is None:
+        token = os.getenv("SERPWEFT_APPROVE", "")
+        expires, nonce, signature = (token.split(".") + ["", ""])[:3]
+        if (
+            not expires.isdecimal()
+            or not re.fullmatch("[0-9a-f]{32}", nonce)
+            or token != _approval(plan, expires, nonce)
+        ):
+            raise ValueError("Approve this exact request")
+    elif not schedule or schedule != os.getenv("SERPWEFT_DAILY_SAMPLE_SHA256"):
+        raise ValueError("Approve the exact schedule")
     cost = plan["estimated_cents"]
     try:
         with closing(sqlite3.connect(path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             now = datetime.now(timezone.utc)
-            if not 0 < int(expires) - now.timestamp() <= 600:
+            if schedule is not None:
+                today = now.date().isoformat()
+                if plan["panel"]["dates"] != [today] or not plan["start"] <= today <= plan["end"]:
+                    raise ValueError("Outside approved dates")
+                signature = schedule + ":" + today
+            elif not 0 < int(expires) - now.timestamp() <= 600:
                 raise ValueError("Approval expired")
             db.execute(
                 "CREATE TABLE IF NOT EXISTS reservations(id TEXT PRIMARY KEY, day TEXT, cents INTEGER)"
@@ -443,13 +451,20 @@ def _approval(plan, expires, nonce):
 
 def _preview(plan):
     import secrets
+
     expires = str(int(datetime.now(timezone.utc).timestamp()) + 600)
-    return dict(plan, approval=_approval(plan, expires, secrets.token_hex(16)), requests=0)
+    return dict(
+        plan, approval=_approval(plan, expires, secrets.token_hex(16)), requests=0
+    )
 
 
 def provider_batch(data):
     items, limit = data["items"], data["budget_cents"]
-    if not isinstance(items,list) or not 1 <= len(items) <= 20 or type(limit) is not int:
+    if (
+        not isinstance(items, list)
+        or not 1 <= len(items) <= 20
+        or type(limit) is not int
+    ):
         raise ValueError("Expected 1 to 20 provider jobs and a budget")
     jobs = []
     for item in items:
@@ -469,11 +484,19 @@ def provider_batch(data):
         _credential(job["provider"])
     receipt = _reserve(plan)
     results = []
-    for i,item in enumerate(items):
+    for i, item in enumerate(items):
         try:
-            results.append(_provider(dict(item,execute=True,budget_cents=limit),receipt))
+            results.append(
+                _provider(dict(item, execute=True, budget_cents=limit), receipt)
+            )
         except ValueError:
-            return dict(results=results, budget=receipt, failed_index=i, blocking=1, requests=i+1)
+            return dict(
+                results=results,
+                budget=receipt,
+                failed_index=i,
+                blocking=1,
+                requests=i + 1,
+            )
     return dict(results=results, budget=receipt, requests=len(items), blocking=0)
 
 
@@ -955,7 +978,7 @@ def crawl(data):
             pause = db.execute("SELECT until FROM cooldown WHERE host=?", (host,)).fetchone()
             if pause and pause[0] > now:
                 return dict(requests=0, stop="backoff", deferred_until=pause[0], pending=None,
-                            pages={}, links={}, frontier=[], incomplete=True)
+                            pages={}, links={}, frontier=[], incomplete=True, host=host, queue_limit=False, sitemap_unreached=sorted(sitemap))
     code,policy_headers,body=request("https://"+host+"/robots.txt")
     if code not in (200,404):
         if run is not None:
@@ -981,9 +1004,17 @@ def crawl(data):
             queue.append((url,level,chain))
     for seed in seeds:
         enqueue(normalize_url(seed),0,())
+    include_sitemap = data.get("seed_sitemap",False)
+    if type(include_sitemap) is not bool:
+        raise ValueError("Expected boolean seed_sitemap")
+    if include_sitemap:
+        for url in sorted(sitemap):
+            enqueue(normalize_url(url),0,())
     # Single-writer local checkpoint for a bounded, named crawl.
     if run is not None:
         scope_fields = [host, seeds, depth, data.get("pagination"), sorted(sitemap)]
+        if include_sitemap:
+            scope_fields.append("seed_sitemap")
         if limit != 2000:
             scope_fields.append(limit)
         scope = hashlib.sha256(json.dumps(scope_fields).encode()).hexdigest()
@@ -1077,6 +1108,7 @@ def crawl(data):
                 pending.insert(0, (url, level, chain))
                 saved.pop(url, None)
             else:
+                row["quarantine_reason"] = stopped
                 row["state"] = "quarantined"
             queue = deque(pending)
         with closing(sqlite3.connect(state)) as db, db:
@@ -1144,7 +1176,9 @@ def crawl(data):
                 duplicate_titles=[group for group in titles.values() if len(group) > 1],
                 queue_limit=overflow, broken=broken,
                 canonical_groups={u:v for u,v in groups.items() if len(v)>1},
-                sitemap_unreached=sorted(sitemap-pages.keys()))
+                sitemap_unreached=sorted(sitemap-pages.keys()),
+                sitemap_only=sorted(sitemap - set(seeds) - {v for values in links.values() for v in values}),
+                host=host)
 
 def provider_check(data):
     """Check saved responses without exposing targets or raw rows."""
@@ -1364,42 +1398,115 @@ def edge_csv(report):
 
 def geo_sample(data):
     from gsc_visibility import geo_track, geo_import
+
     day = datetime.now(timezone.utc).date().isoformat()
     prompt = data["prompt"]
     cost, limit = data["estimated_cents"], data["budget_cents"]
-    if (not isinstance(prompt,str) or not prompt.strip() or len(prompt)>2000
-            or type(cost) is not int or type(limit) is not int or not 0 < cost <= limit
-            or not re.fullmatch(r"gpt-[a-zA-Z0-9.-]{1,60}",data["model"])):
+    if (
+        not isinstance(prompt, str)
+        or not prompt.strip()
+        or len(prompt) > 2000
+        or type(cost) is not int
+        or type(limit) is not int
+        or not 0 < cost <= limit
+        or not re.fullmatch(r"gpt-[a-zA-Z0-9.-]{1,60}", data["model"])
+    ):
         raise ValueError("Invalid prompt, model or cost")
-    row = dict(source="openai-api",device="api", **{k:data[k] for k in
-               ("locale","topic","prompt_id","model")})
-    panel = dict(authorized=data["authorized"], domain=data["domain"],brand=data["brand"],
-                 competitors=data["competitors"], schedule=[row], dates=[day], observations=[])
+    row = dict(
+        source="openai-api",
+        device="api",
+        **{k: data[k] for k in ("locale", "topic", "prompt_id", "model")},
+    )
+    panel = dict(
+        authorized=data["authorized"],
+        domain=data["domain"],
+        brand=data["brand"],
+        competitors=data["competitors"],
+        schedule=[row],
+        dates=[day],
+        observations=[],
+    )
     geo_track(panel)
     endpoint = "https://api.openai.com/v1/responses"
-    body = dict(model=row["model"], input=prompt, instructions="Answer in "+row["locale"],
-                tools=[dict(type="web_search")], tool_choice="required", store=False,
-                max_output_tokens=1500, max_tool_calls=1)
-    plan = dict(endpoint=endpoint, panel=panel, body=body, estimated_cents=cost,budget_cents=limit)
+    body = dict(
+        model=row["model"],
+        input=prompt,
+        instructions="Answer in " + row["locale"],
+        tools=[dict(type="web_search")],
+        tool_choice="required",
+        store=False,
+        max_output_tokens=1500,
+        max_tool_calls=1,
+    )
+    plan = dict(
+        endpoint=endpoint,
+        panel=panel,
+        body=body,
+        estimated_cents=cost,
+        budget_cents=limit,
+    )
+    schedule = None
+    if "start" in data or "end" in data:
+        from datetime import date
+
+        start, end = date.fromisoformat(data["start"]), date.fromisoformat(data["end"])
+        if not 0 <= (end - start).days < 31:
+            raise ValueError("Schedule up to 31 days")
+        plan.update(start=start.isoformat(), end=end.isoformat())
+        fixed = dict(plan, panel=dict(panel, dates=[]))
+        schedule = hashlib.sha256(
+            json.dumps(fixed, sort_keys=True).encode()
+        ).hexdigest()
     if data.get("execute") is not True:
+        if schedule:
+            return dict(plan, schedule_sha256=schedule, requests=0)
         return _preview(plan)
     key = _credential("openai")
-    receipt = _reserve(plan)
+    receipt = _reserve(plan, schedule=schedule)
     try:
-        status, _, text = request(endpoint,body,{"Authorization":"Bearer "+key})
+        status, _, text = request(endpoint, body, {"Authorization": "Bearer " + key})
         if status != 200 or key in text:
             raise ValueError
         response = json.loads(text)
         output = response["output"]
         if response["status"] != "completed" or not any(
-                i["type"]=="web_search_call" and i["status"]=="completed" for i in output):
+            i["type"] == "web_search_call" and i["status"] == "completed"
+            for i in output
+        ):
             raise ValueError
-        parts = [p for i in output if i["type"]=="message" for p in i["content"] if p["type"]=="output_text"]
-        links = sorted({a["url"] for p in parts for a in p["annotations"] if a["type"]=="url_citation"})
-        sample = dict(row,date=day,answer=" ".join(p["text"] for p in parts),citations=links,
-                      prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(),
-                      response_sha256=hashlib.sha256(text.encode()).hexdigest())
-        result = geo_import(panel,[dict(panel,observations=[sample])])
+        parts = [
+            p
+            for i in output
+            if i["type"] == "message"
+            for p in i["content"]
+            if p["type"] == "output_text"
+        ]
+        links = sorted(
+            {
+                a["url"].split("#", 1)[0]
+                for p in parts
+                for a in p["annotations"]
+                if a["type"] == "url_citation"
+            }
+        )
+        sample = dict(
+            row,
+            date=day,
+            answer=" ".join(p["text"] for p in parts),
+            citations=links,
+            prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(),
+            response_sha256=hashlib.sha256(text.encode()).hexdigest(),
+        )
+        result = geo_import(panel, [dict(panel, observations=[sample])])
         return dict(result, requests=1, budget=receipt)
-    except (ValueError, KeyError, OSError, TypeError, AttributeError, http.client.HTTPException):
-        raise ValueError("Unusable sample. Check reservation before retrying.") from None
+    except (
+        ValueError,
+        KeyError,
+        OSError,
+        TypeError,
+        AttributeError,
+        http.client.HTTPException,
+    ):
+        raise ValueError(
+            "Unusable sample. Check reservation before retrying."
+        ) from None

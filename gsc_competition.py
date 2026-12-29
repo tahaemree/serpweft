@@ -787,7 +787,9 @@ def market_history(data):
                 url = normalize_url(url) if url else None
                 old = series.get(day)
                 if not old or (rank, not url, url or "") < (old["rank"], not old["url"], old["url"] or ""):
-                    series[day] = dict(rank=int(rank), url=url)
+                    series[day] = dict(rank=int(rank), url=url, source=batch["source"],
+                                       volume=_num(_pick(row,spec["volume"]),lo=0,hi=1e9),
+                                       difficulty=_num(_pick(row,spec["difficulty"]),lo=0,hi=100))
         summary = report["summary"]
         changes = {k:summary[k]-previous[k] for k in ("keyword_gaps","content_gaps","backlink_gaps")} if previous else None
         timeline.append(dict(date=day, summary=summary, change=changes, budget=report["budget"],
@@ -814,9 +816,13 @@ def market_history(data):
             point = points[dates[-1]]
             if best < point["rank"]:
                 opportunities.append(dict(keyword=keyword, url=point["url"], competitor=rival,
-                                          gap=point["rank"]-best, rank=point["rank"]))
+                                          gap=point["rank"]-best, rank=point["rank"],
+                                          as_of=dates[-1], volume=point["volume"],
+                                          difficulty=point["difficulty"],source=point["source"]))
     opportunities.sort(key=lambda item:(item["rank"],item["keyword"]))
-    return dict(opportunities=opportunities[:limits["max_findings"]],
+    stale = dates[-1] != data["as_of"]
+    return dict(opportunities=[] if stale else opportunities[:limits["max_findings"]],
+                stale=stale,last_observed=dates[-1],
                 provider=provider, locale=locale, device=device, timeline=timeline, series=series,
                 rows=count, known_cost_usd=round(cost,4), cost_incomplete=missing_cost, credits=credits, requests=0)
 
@@ -852,3 +858,36 @@ def market_inbox(data, folder, through):
             row["observed_change"] = row["change"]
             row["change"] = row["url_changed"] = None
     return dict(result, missing_days=missing, through=through, blocking=int(bool(missing)))
+
+def market_portfolio(data):
+    """Keep currency, provider and rank evidence separate per market."""
+    panels = data["markets"]
+    if not isinstance(panels, list) or not 1 <= len(panels) <= 32:
+        raise ValueError("Supply 1 to 32 market panels")
+    seen = set()
+    rows = []
+    for panel in panels:
+        if panel["own_domain"] != data["own_domain"] or panel["as_of"] != data["as_of"]:
+            raise ValueError("Use one property and reporting date")
+        result = market_history(panel)
+        key = tuple(result[k].casefold() for k in ("provider", "locale", "device"))
+        if key in seen:
+            raise ValueError("Duplicate market")
+        seen.add(key)
+        rows.append(
+            {
+                k: result[k]
+                for k in (
+                    "provider",
+                    "locale",
+                    "device",
+                    "opportunities",
+                    "last_observed",
+                    "stale",
+                    "known_cost_usd",
+                    "cost_incomplete",
+                    "credits",
+                )
+            }
+        )
+    return dict(markets=rows, requests=0, blocking=int(any(r["stale"] for r in rows)))

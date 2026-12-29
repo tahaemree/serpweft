@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "15.9.0"
+PRODUCER = "16.0.0"
 
 
 def strict_json(raw):
@@ -391,6 +391,7 @@ def rehearse(root, plan, raw, allowed, approval, verifier, *, recheck=False, sou
             ok = result.returncode==0
         except subprocess.TimeoutExpired:
             ok = False
+        diagnostic = None if ok else "verifier_failed"
         comparison = None
         if ok and recheck:
             from types import SimpleNamespace
@@ -402,6 +403,8 @@ def rehearse(root, plan, raw, allowed, approval, verifier, *, recheck=False, sou
             after = review_tasks(args,analyze_project(args))
             comparison = compare_plans(plan,after)
             ok = not comparison["reasons"] and set(comparison["changed"]) == set(changes)
+            if not ok:
+                diagnostic = "evidence_regression"
         ok = ok and all((work/k).is_file() and (work/k).resolve()==work/k
                         and hashlib.sha256((work/k).read_bytes()).hexdigest()==v for k,v in hashes.items())
     draft = None
@@ -411,5 +414,5 @@ def rehearse(root, plan, raw, allowed, approval, verifier, *, recheck=False, sou
                  "- [ ] Check desktop and mobile evidence\n- [ ] Verify Git diff and rollback\n"
                  "- [ ] Register post-deployment measurements")
     return dict(head=head, candidate_sha256=approval, changes=hashes, blocking=int(not ok),
-                review_draft=draft, comparison=comparison,
+                review_draft=draft, comparison=comparison, diagnostic=None if ok else diagnostic or "source_drift",
                 next_step="verify_devices_and_git" if ok else "stop", auto_publish=False)

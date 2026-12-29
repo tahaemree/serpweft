@@ -3464,13 +3464,21 @@ async def generate_seo_backlog(
 def _crawl_summary(site_url):
     from gsc_release import strict_json
     from collections import Counter
+
     path = Path(os.environ["SERPWEFT_CRAWL_REPORT"])
     if path.is_symlink() or not path.is_file() or path.stat().st_size > 32000000:
         raise ValueError("Invalid report")
     report = strict_json(path.read_bytes())
     pages = report["pages"]
-    if not pages or not all(gsc_page.page_in_property(site_url,url)
-                            for url in [*pages,*report["frontier"],*report["sitemap_unreached"]]):
+    if not pages and (
+        report["stop"] != "backoff"
+        or not gsc_page.page_in_property(site_url, "https://" + report["host"] + "/")
+    ):
+        raise ValueError("Unscoped report")
+    if not all(
+        gsc_page.page_in_property(site_url, url)
+        for url in [*pages, *report["frontier"], *report["sitemap_unreached"]]
+    ):
         raise ValueError("Out of scope")
     states = Counter(row["state"] for row in pages.values())
     actions = []
@@ -3486,9 +3494,37 @@ def _crawl_summary(site_url):
         actions.append("review_sitemap_seeds")
     if report["incomplete"] and not actions:
         actions.append("inspect_stop_reason")
-    return dict(states=dict(states), stop=report["stop"], pending=report["pending"],
-                incomplete=report["incomplete"], deferred_until=report["deferred_until"],
-                actions=actions, sitemap_unreached=len(report["sitemap_unreached"]), requests=0)
+    config = None
+    if pages and not report["deferred_until"]:
+        from urllib.parse import urlsplit
+
+        hosts = {urlsplit(url).hostname for url in pages}
+        seeds = sorted(
+            url
+            for url in report["sitemap_unreached"]
+            if not urlsplit(url).query
+            and urlsplit(url).hostname in hosts
+            and url.startswith("https://")
+        )[:20]
+        if seeds and len(hosts) == 1:
+            config = dict(
+                authorized=False,
+                host=next(iter(hosts)),
+                seeds=seeds,
+                depth=0,
+                budget=len(seeds) + 1,
+            )
+    return dict(
+        states=dict(states),
+        stop=report["stop"],
+        pending=report["pending"],
+        draft_config=config,
+        incomplete=report["incomplete"],
+        deferred_until=report["deferred_until"],
+        actions=actions,
+        sitemap_unreached=len(report["sitemap_unreached"]),
+        requests=0,
+    )
 
 
 @property_tool
@@ -4088,7 +4124,7 @@ def main():
     hand.add_argument("--output", type=Path, required=True)
     starter = cmds.add_parser("init", help="Create a new offline example and dashboard")
     starter.add_argument("directory", type=Path, nargs="?", default=Path("serpweft-demo"))
-    for operation in ("dashboard", "review", "repair-check", "audit"):
+    for operation in ("dashboard", "review", "repair-check", "audit", "simulate", "verify"):
         action = cmds.add_parser(operation, help="Run a local " + operation)
         action.add_argument("input", type=Path)
         if operation == "dashboard":
@@ -4127,9 +4163,9 @@ def main():
     weights.add_argument("--requests", type=int, choices=range(1, 21), default=4)
     weights.add_argument("--coverage", action="store_true")
     weights.add_argument("--url-style", choices=("file", "strip-html", "directory"), default="file")
-    analyze = cmds.add_parser("analyze", help="Inspect local HTML without running a build")
+    analyze = cmds.add_parser("analyze", aliases=["audit-project"], help="Inspect local HTML without running a build")
     analyze.add_argument("--output", type=Path, help="New private HTML report")
-    fix = cmds.add_parser("fix", help="Prepare scoped repair tasks without writing files")
+    fix = cmds.add_parser("fix", aliases=["plan"], help="Prepare scoped repair tasks without writing files")
     fix.add_argument("--review", action="store_true", required=True)
     fix.add_argument("--allow-source", action="append", required=True)
     fix.add_argument("--sources", type=Path)
@@ -4144,6 +4180,11 @@ def main():
         command.add_argument("--url-style", choices=("file", "strip-html", "directory"), default="file")
         command.add_argument("--slash-aliases", action="store_true", help="Only for verified slash redirects")
     args = parser.parse_args()
+    if args.command in ("simulate","verify"):
+        from gsc_ops import main as operate
+        return operate(["simulate-links" if args.command=="simulate" else "repair-check",str(args.input)])
+    if args.command in ("audit-project","plan"):
+        args.command = "fix" if args.command=="plan" else "analyze"
     if args.command in ("analyze", "fix"):
         from gsc_workspace import analyze_project
         try:
