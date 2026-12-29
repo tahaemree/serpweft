@@ -1,3 +1,9 @@
+# SerpWeft 13.0.3
+
+## Map exported routes consistently
+
+Use --url-style strip-html or directory on analyze and fix. Enable --slash-aliases only on sites with known redirects. Ambiguous Next route groups still require an explicit map.
+
 # SerpWeft 13.0.2
 
 ## Validate link flags, device scope and AI denominators

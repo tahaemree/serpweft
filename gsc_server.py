@@ -4012,6 +4012,8 @@ def main():
         command.add_argument("--public", type=Path)
         command.add_argument("--base", default="https://example.invalid")
         command.add_argument("--traffic", type=Path)
+        command.add_argument("--url-style", choices=("file", "strip-html", "directory"), default="file")
+        command.add_argument("--slash-aliases", action="store_true", help="Only for verified slash redirects")
     args = parser.parse_args()
     if args.command in ("analyze", "fix"):
         from gsc_workspace import analyze_project
