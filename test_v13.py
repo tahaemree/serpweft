@@ -135,3 +135,18 @@ class Graph(unittest.TestCase):
         self.assertIn("canonical_target_not_indexable", codes)
         self.assertIn(root+"?page=2", report["pages"])
         self.assertEqual(len(edge_csv(dict(links={root:[root+str(i) for i in range(1000)]})).splitlines()), 1001)
+
+class Visibility(unittest.TestCase):
+    def test_baseline(self):
+        from gsc_visibility import geo_track
+        d = example("geo-track")
+        d["dates"] = d["dates"][:1]
+        d["observations"] = [dict(row, date=d["dates"][0], topic=row["topic"].upper(),
+                                  sentiment=None, citations=[], mentions=[d["brand"],"Rival"])
+                             for row in d["schedule"]]
+        report = geo_track(d)
+        self.assertEqual(report["windows"], [])
+        self.assertEqual(report["daily"][0]["mention_share"]["example.org"], .5)
+        self.assertEqual(report["daily"][0]["unknown"], 1)
+        with self.assertRaises(ValueError):
+            geo_track(dict(d, authorized=False))

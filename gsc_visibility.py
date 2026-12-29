@@ -577,6 +577,7 @@ def geo(data):
         panels.append(dict(source=key[0],model=key[1],locale=key[2],device=key[3],
             matched=len(common),unmatched=len(before.keys() ^ after.keys()),
             previous=previous,current=current,
+            mention_delta_pp=round(100*(current["mention_rate"]-previous["mention_rate"]),3) if common else None,
             citation_delta_pp=round(100*(current["citation_rate"]-previous["citation_rate"]),3) if common else None))
     return dict(domain=own,brand=brand,previous=data["previous"],current=data["current"],panels=panels,
         status="observed" if any(p["matched"] for p in panels) else "insufficient_data",
@@ -587,9 +588,15 @@ def geo_history(data):
     from collections import defaultdict
 
     dates = data["dates"]
-    if (not isinstance(dates,list) or not 2 <= len(dates) <= 366
+    if (not isinstance(dates,list) or not 1 <= len(dates) <= 366
             or dates != sorted(set(dates)) or any(_date(d).isoformat()!=d for d in dates)):
-        raise ValueError("Expected 2..366 ordered observation dates")
+        raise ValueError("Expected 1..366 ordered observation dates")
+    if data.get("authorized") is not True:
+        raise ValueError("Authorized observations required")
+    own = _text(data["domain"]).casefold()
+    if urlsplit(_url("https://" + own)).hostname != own:
+        raise ValueError("Expected a domain")
+    _text(data["brand"])
     waves = {day: [] for day in dates}
     series = defaultdict(dict)
     for row in _list(data["observations"],"observations", 500000):
@@ -601,6 +608,11 @@ def geo_history(data):
         if series[identity] and next(iter(series[identity].values())) != row["topic"]:
             raise ValueError("Topic changed")
         series[identity][day] = row["topic"]
+        if len(dates) == 1:
+            for url in _list(row["citations"], "citations"):
+                _url(url)
+            for name in _list(row["mentions"], "mentions"):
+                _text(name)
         waves[day].append(row)
     if len(series)*len(dates)>500000:
         raise ValueError("Narrow the observation window")
@@ -625,7 +637,12 @@ def geo_track(data):
         return tuple(_text(row[f]).casefold() for f in fields[:-1]) + (_text(row["prompt_id"]),)
 
     schedule = _list(data["schedule"], "schedule")
-    planned = {key(row): _text(row["topic"]) for row in schedule}
+    def topic(row):
+        return " ".join(_text(row["topic"]).casefold().split())
+
+    planned = {key(row): topic(row) for row in schedule}
+    data = dict(data, observations=[dict(row, topic=topic(row))
+                                  for row in _list(data["observations"], "observations", 500000)])
     rivals = _list(data["competitors"], "competitors")
     if (not planned or len(planned) != len(schedule) or len(rivals) > 5
             or len(planned) * len(data["dates"]) * (1 + len(rivals)) > 500000):
@@ -655,11 +672,19 @@ def geo_track(data):
         history["competitors"].append(dict(domain=domain, windows=comparison["windows"]))
     from collections import Counter
     daily = {}
+    brands = {_text(item["brand"]).casefold(): _text(item["domain"]).casefold() for item in [data, *rivals]}
+    if len(brands) != len(rivals) + 1:
+        raise ValueError("Ambiguous brand")
+    shares = {}
     for row in data["observations"]:
         k = (row["date"], *key(row)[:4])
+        mentions = {_text(m).casefold() for m in _list(row["mentions"], "mentions")}
+        shares.setdefault(k, Counter()).update(brands[b] for b in mentions if b in brands)
         counts = daily.setdefault(k, Counter())
         counts["samples"] += 1
-        label = row.get("sentiment", "unknown")
+        label = row.get("sentiment")
+        if label is None:
+            label = "unknown"
         if label not in ("positive", "negative", "neutral", "unknown"):
             raise ValueError("Unknown annotation")
         counts[label] += 1
@@ -669,7 +694,14 @@ def geo_track(data):
                 raise ValueError("Invalid cost")
             counts["priced"] += 1
             counts["cost_microusd"] += cost
-    history["daily"] = [dict(zip(("date", *fields[:4]), k), **v) for k,v in sorted(daily.items())]
+    history["daily"] = []
+    for k, counts in sorted(daily.items()):
+        total = sum(shares[k].values())
+        share = {d: round(shares[k][d]/total, 6) if total else None for d in sorted(domains)}
+        history["daily"].append(dict(zip(("date", *fields[:4]), k), **counts,
+                                    mention_share=share, tracked_mentions=total))
+    history["baseline_only"] = len(data["dates"]) == 1
+    history["provenance"] = "authorized_observations"
     history["blocking"] = int(bool(history["missing"]))
     return history
 
@@ -685,6 +717,9 @@ def geo_import(panel, batches):
                 or batch["brand"] != panel["brand"]):
             raise ValueError("Panel scope mismatch")
         for row in _list(batch["observations"], "observations", 500000):
+            row = dict(row, topic=" ".join(_text(row["topic"]).casefold().split()))
+            for field in ("source", "model", "locale", "device"):
+                row[field] = _text(row[field]).casefold()
             key = tuple(_text(row[k]) for k in ("date","source","model","locale","device","prompt_id"))
             if key in index and index[key] != row:
                 raise ValueError("Conflicting observation")
