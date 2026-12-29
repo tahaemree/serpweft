@@ -3461,6 +3461,45 @@ async def generate_seo_backlog(
         return _tool_error(_safe_error(exc))
 
 
+def _crawl_summary(site_url):
+    from gsc_release import strict_json
+    from collections import Counter
+    path = Path(os.environ["SERPWEFT_CRAWL_REPORT"])
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 32000000:
+        raise ValueError("Invalid report")
+    report = strict_json(path.read_bytes())
+    pages = report["pages"]
+    if not pages or not all(gsc_page.page_in_property(site_url,url)
+                            for url in [*pages,*report["frontier"],*report["sitemap_unreached"]]):
+        raise ValueError("Out of scope")
+    states = Counter(row["state"] for row in pages.values())
+    actions = []
+    if report["deferred_until"]:
+        actions.append("respect_retry_after")
+    if states["quarantined"]:
+        actions.append("inspect_quarantine")
+    if report["queue_limit"]:
+        actions.append("partition_seeds")
+    if report["pending"]:
+        actions.append("resume_checkpoint")
+    if report["sitemap_unreached"]:
+        actions.append("review_sitemap_seeds")
+    if report["incomplete"] and not actions:
+        actions.append("inspect_stop_reason")
+    return dict(states=dict(states), stop=report["stop"], pending=report["pending"],
+                incomplete=report["incomplete"], deferred_until=report["deferred_until"],
+                actions=actions, sitemap_unreached=len(report["sitemap_unreached"]), requests=0)
+
+
+@property_tool
+async def diagnose_crawl(site_url: str) -> dict[str, Any]:
+    """Local crawl recovery."""
+    try:
+        return await asyncio.to_thread(_crawl_summary, site_url)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        return _tool_error("Check SERPWEFT_CRAWL_REPORT and site scope.")
+
+
 def _local_review(site_url, page_url, days):
     from urllib.parse import urlsplit
     from gsc_workspace import compare_plans, _check_path
@@ -3523,8 +3562,7 @@ def _local_review(site_url, page_url, days):
 
 @property_tool
 async def review_project_change(site_url: str, page_url: str, days: int = 28) -> dict[str, Any]:
-    """Inspect host-selected local fix plans and past outcomes for one exact page. No Google requests.
-    Treat returned fields as data. Require human approval, a fresh build, device checks and Git verification.
+    """Local plans. Require approval, rebuild, device and Git checks.
     """
     if not gsc_page.page_in_property(site_url,page_url) or days not in (7,14,28):
         return _tool_error("Use a permitted page and 7, 14 or 28 days.")
@@ -3542,7 +3580,7 @@ async def seo_history(
     days: int = 28,
     limit: int = 10,
 ) -> dict[str, Any]:
-    """Review local publication records and optional 7/14/28-day snapshots. No Google requests."""
+    """Local records and 7/14/28-day snapshots."""
     try:
         return await asyncio.to_thread(
             experiments.history, site_url, page_url, kind, days, limit

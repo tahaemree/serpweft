@@ -75,3 +75,17 @@ class Timing(unittest.TestCase):
         page = MagicMock(url="site")
         page.evaluate_handle.return_value.evaluate.return_value = [0,"true"]
         self.assertEqual(_settle(page,3750,float("inf"),"site",True)[0],8000)
+
+class Diagnostics(unittest.TestCase):
+    def test_scope(self):
+        from test_first_use import _load_module
+        server = _load_module()
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)/"crawl.json"
+            p.write_text(json.dumps(dict(pages={"https://example.org/":{"state":"observed"}},
+                frontier=[], pending=0, stop=None, deferred_until=None, queue_limit=False,
+                incomplete=True, sitemap_unreached=["https://example.org/a"])))
+            with patch.dict(os.environ,SERPWEFT_CRAWL_REPORT=str(p)):
+                self.assertEqual(server._crawl_summary("sc-domain:example.org")["actions"],["review_sitemap_seeds"])
+                with self.assertRaises(ValueError):
+                    server._crawl_summary("sc-domain:example.net")
