@@ -833,7 +833,8 @@ def crawl(data):
     def permitted(url):
         u=urlsplit(url)
         return (u.scheme=="https" and u.netloc==host and u.path.startswith("/")
-                and not u.query and not u.fragment and url.isascii() and url.isprintable()
+                and (not u.query or (data.get("pagination") is True and re.fullmatch(r"page=[1-9][0-9]{0,4}", u.query)))
+                and not u.fragment and url.isascii() and url.isprintable()
                 and chr(92) not in url and " " not in url)
 
     seeds=data["seeds"]
@@ -865,7 +866,8 @@ def crawl(data):
     while queue and requests<budget:
         url,level,chain=queue.popleft()
         row=pages[url]=dict(depth=level)
-        if _robots_disallowed(rules,urlsplit(url).path):
+        parts = urlsplit(url)
+        if _robots_disallowed(rules, parts.path + ("?" + parts.query if parts.query else "")):
             row["state"]="disallowed"
             continue
         sleep(interval/1000)
@@ -900,7 +902,8 @@ def crawl(data):
                 break
             meta["url"] = normalize_url(url)
             codes, canonical = _http_evidence(doc, headers)
-            row.update(state="observed", codes=sorted(codes), canonical=canonical)
+            row.update(state="observed", codes=sorted(codes), canonical=canonical,
+                       alternates=meta["alternates"], title=(meta["titles"] or [""])[0][:512])
             if canonical and permitted(canonical):
                 groups[canonical].append(url)
             targets=sorted(u for u in meta["links"] if permitted(u))
@@ -933,7 +936,29 @@ def crawl(data):
             pages[member]["final_url"] = end
     broken = [(src, dst) for src, targets in links.items() for dst in targets
               if pages.get(terminal.get(dst, dst), {}).get("status") in (404, 410)]
+    from collections import Counter
+    inbound = Counter(dst for src, targets in links.items() for dst in set(targets) if src != dst)
+    titles = defaultdict(list)
+    for url, row in pages.items():
+        row["inbound"] = inbound[url]
+        if row["state"] != "observed":
+            continue
+        if row["title"]:
+            titles[" ".join(row["title"].casefold().split())].append(url)
+        target = pages.get(row["canonical"])
+        codes = set(row["codes"])
+        if target and (target.get("status", 200) != 200 or "noindex" in target.get("codes", [])):
+            codes.add("canonical_target_not_indexable")
+        elif target and target.get("canonical") and target["canonical"] != row["canonical"]:
+            codes.add("canonical_chain")
+        for other in row["alternates"].values():
+            peer = pages.get(other, {})
+            if peer.get("state") == "observed" and url not in peer["alternates"].values():
+                codes.add("hreflang_missing_return")
+        row["codes"] = sorted(codes)
     return dict(requests=requests, stop=stopped, pending=len(queue), pages=pages, links=links,
+                frontier=[item[0] for item in queue],
+                duplicate_titles=[group for group in titles.values() if len(group) > 1],
                 queue_limit=len(queued)>=50000, broken=broken,
                 canonical_groups={u:v for u,v in groups.items() if len(v)>1},
                 sitemap_unreached=sorted(sitemap-pages.keys()))
@@ -1092,3 +1117,17 @@ def pulse(data, *, now=None):
             report["checked"].append(dict(url=url,status=status,issues=sorted(current)))
             report["pending"] -= 1
     return report
+
+def edge_csv(report):
+    """All recorded edges, without a dashboard preview limit."""
+    import csv
+    import io
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream)
+    writer.writerow(("source", "target"))
+    for source, targets in report["links"].items():
+        for target in targets:
+            if not all(u.startswith("https://") for u in (source, target)):
+                raise ValueError("Unexpected crawl edge")
+            writer.writerow((source, target))
+    return stream.getvalue()
