@@ -10,6 +10,7 @@ function render() {
   put("start", t("Get started →", "Kuruluma geç →"))
   el("start").href = "https://github.com/tahaemree/serpweft/blob/v13.0.0/README" + t("", ".tr") + ".md"
   put("guide", t("Run your first audit", "İlk analizini çalıştır"))
+  put("audit", t("Explore site review","Site analizini incele"))
   put("panel", t("Open sample dashboard","Örnek paneli aç"))
   put("security", t("Security", "Güvenlik"))
   put("demo", t("Reproduce this review", "Örneği çalıştır"))

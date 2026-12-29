@@ -193,3 +193,17 @@ class Agent(unittest.TestCase):
         for change in (dict(skipped=1),dict(evidence={}),dict(evidence={"/":[("unverified_link","/bad")]}),
                        dict(sources=old["sources"]),dict(sitemap=[{"code":"sitemap_invalid"}])):
             self.assertTrue(compare_plans(old,dict(new,**change))["reasons"])
+
+class Panels(unittest.TestCase):
+    def test_private_output(self):
+        from gsc_dashboard import project_report
+        from gsc_workspace import analyze_project
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root/"index.html").write_text("<title>About</title>")
+            data = analyze_project(SimpleNamespace(root=root,public=None,base="https://example.org",traffic=None))
+            html = project_report(dict(data,build="<img src=x>"))
+            self.assertIn("data-depth",html)
+            self.assertIn("data-level",html)
+            self.assertNotIn("<img src=x>",html)
+            self.assertIn("Content-Security-Policy",html)

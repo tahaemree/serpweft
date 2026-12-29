@@ -1,3 +1,3 @@
-## Compare agent repairs against a saved source plan
+## Explore risk and architecture in one offline report
 
-Save `serpweft fix --review --public out --allow-source app/page.tsx --output ../plan.json`. Rebuild after approved edits and repeat with `--baseline-plan ../plan.json`. A clean comparison still requires browser evidence and Git handoff.
+Use analyze --output for a printable standalone report. Pick a priority or depth to drill into matching routes. Compare coverage, missing targets, traffic components and sitemap discrepancies in the same file.
