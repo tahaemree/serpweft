@@ -73,3 +73,22 @@ class Routes(unittest.TestCase):
             r = analyze_project(args)
             self.assertEqual({p["path"]:p["depth"] for p in r["pages"]}, {"/":0,"/about":1,"/shop/":1})
             self.assertEqual(review_tasks(args,r)["tasks"][0]["source"], name)
+
+class Timing(unittest.TestCase):
+    def test_adaptive(self):
+        from gsc_capture import _settle
+        class Page:
+            url = "http://localhost/"
+            elapsed = 0
+            def evaluate_handle(self, code):
+                return self
+            def evaluate(self, code):
+                return int(self.elapsed >= 3300)
+            def wait_for_timeout(self, ms):
+                self.elapsed += ms
+            def dispose(self):
+                pass
+        page = Page()
+        self.assertEqual(_settle(page, 3750, float("inf"), page.url), (4250, 1, True))
+        with self.assertRaises(TimeoutError):
+            _settle(page, 3750, 0, page.url)

@@ -459,12 +459,13 @@ def _read_dom_html(page: object, max_html_bytes: int) -> tuple[str | None, str |
             for (const root of queue) {
                 for (const el of root.querySelectorAll("*")) {
                     if (el.shadowRoot) queue.push(el.shadowRoot);
-                    if (root === document || !el.matches("a[href],h1,h2,h3,p")) continue;
+                    if (root === document || !el.matches("a[href],h1,h2,h3,h4,h5,h6,p,img")) continue;
                     const a = document.createElement(el.localName);
                     if (el.localName === "a") {
                         a.href = el.href;
                         a.rel = el.rel;
                     }
+                    if (el.localName === "img" && el.hasAttribute("alt")) a.alt = el.alt;
                     a.textContent = el.textContent;
                     const html = a.outerHTML;
                     if ((size += html.length) > limit) return false;
@@ -476,7 +477,8 @@ def _read_dom_html(page: object, max_html_bytes: int) -> tuple[str | None, str |
         if anchors is False:
             return None, "html_too_large"
         if isinstance(anchors, str):
-            dom += anchors
+            end = dom.lower().rfind("</body>")
+            dom = dom[:end] + anchors + dom[end:] if end >= 0 else dom + anchors
     if len(dom.encode("utf-8")) > max_html_bytes:
         return None, "html_too_large"
     if "\x00" in dom:
@@ -952,6 +954,39 @@ def _make_failed_page_record(
     }
 
 
+def _settle(page, minimum, deadline, expected):
+    """Watch late changes without extending the caller's deadline."""
+    observer = page.evaluate_handle("""() => {
+        const state = {n: 0}
+        const obs = new MutationObserver(records => { state.n += records.length })
+        obs.observe(document, {subtree:true, childList:true, characterData:true, attributes:true,
+            attributeFilter:['name','content','href','rel','lang','hreflang','alt','src']})
+        return {read: () => state.n, stop: () => obs.disconnect()}
+    }""")
+    elapsed = previous = quiet = 0
+    try:
+        while elapsed < 5000:
+            step = min(250, 5000-elapsed)
+            if time.monotonic() + step/1000 > deadline:
+                raise TimeoutError
+            page.wait_for_timeout(step)
+            if page.url != expected:
+                raise ValueError("Route changed during observation")
+            count = observer.evaluate("o => o.read()")
+            quiet = quiet+step if count == previous else 0
+            previous = count
+            elapsed += step
+            if elapsed >= minimum and quiet >= 750:
+                break
+        return elapsed, previous, quiet >= 750
+    finally:
+        try:
+            observer.evaluate("o => o.stop()")
+            observer.dispose()
+        except Exception:
+            pass  # Navigation can destroy the execution context.
+
+
 def capture_pages(
     origin: str,
     paths: list[str],
@@ -959,6 +994,7 @@ def capture_pages(
     device: str = "desktop",
     wait_until: str = "load",
     settle_ms: int = 0,
+    adaptive: bool = False,
     timeout_ms: int = DEFAULT_TIMEOUT_MS,
     total_timeout_s: int = DEFAULT_TOTAL_TIMEOUT_S,
     max_pages: int = DEFAULT_MAX_PAGES,
@@ -1264,7 +1300,11 @@ def capture_pages(
                                 if settle_ms and dom_err is None:
                                     if time.monotonic()+settle_ms/1000 > deadline:
                                         raise TimeoutError
-                                    page.wait_for_timeout(settle_ms)
+                                    if adaptive:
+                                        timing["delay_ms"], timing["mutations"], timing["quiet"] = _settle(
+                                            page, settle_ms, deadline, resp_url)
+                                    else:
+                                        page.wait_for_timeout(settle_ms)
                                     if page.url != resp_url:
                                         raise ValueError("Route changed during observation")
                                     late, dom_err = _read_dom_html(page,limits["max_html_bytes"])
