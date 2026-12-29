@@ -168,14 +168,45 @@ def inventory(data):
                     scope=scope, batch=batch)
 
 def render_review(data):
+    samples = data["captures"]
+    if not isinstance(samples, list) or len(samples) > 20000:
+        raise ValueError("Use up to 20000 captures")
+    return _review(data, samples)
+
+
+def render_inbox(data, folder):
+    import hashlib
+    from gsc_release import strict_json
+    run = data["run_id"]
+    if (not isinstance(run,str) or not run.strip() or data.get("captures")
+            or folder.is_symlink() or not folder.is_dir()):
+        raise ValueError("Supply a run ID and a capture directory")
+    files = sorted(folder.glob("*.json"))
+    if not 1 <= len(files) <= 100:
+        raise ValueError("Use 1 to 100 chunks")
+    manifest = {}
+    def stream():
+        for path in files:
+            if path.is_symlink() or not path.is_file() or path.stat().st_size > 32000000:
+                raise ValueError("Expected a regular chunk up to 32 MB")
+            raw = path.read_bytes()
+            batch = strict_json(raw)
+            rows = batch["captures"]
+            if (batch["run_id"] != run or not isinstance(rows,list) or not 1 <= len(rows) <= 200):
+                raise ValueError("Invalid capture chunk or mismatched run")
+            manifest[path.name] = hashlib.sha256(raw).hexdigest()
+            yield from rows
+    return dict(_review(data, stream(), compact=True), run_id=run, chunks=manifest)
+
+
+def _review(data, samples, compact=False):
     """Join a scoped crawl to authorized, already rendered captures. No browser or network."""
     from urllib.parse import urlsplit
     from gsc_capture import compare_first_html_vs_dom
 
     pages = data["crawl"]["pages"]
-    samples = data["captures"]
-    if data.get("authorized") is not True or not pages or not isinstance(samples,list) or len(samples)>200:
-        raise ValueError("Expected a crawl and up to 200 authorized captures")
+    if data.get("authorized") is not True or not pages or len(pages)>10000:
+        raise ValueError("Expected an authorized crawl up to 10000 pages")
     expected = {(url, device) for url, page in pages.items() if page["state"]=="observed"
                 for device in ("mobile", "desktop")}
     if not expected:
@@ -194,7 +225,8 @@ def render_review(data):
         if pages[url].get("html_sha256") != delta["first_html_sha256"]:
             raise ValueError("Capture source differs from crawl")
         critical = {"robots","resolved_canonical","hreflang","nofollow","link_targets"}
-        rows.append(dict(url=url, device=device, delta=delta,
+        summary = {k:delta[k] for k in ("first_html_sha256","changed_fields","added_findings")}
+        rows.append(dict(url=url, device=device, delta=summary if compact else delta,
                          review=bool(critical.intersection(delta["changed_fields"]) or delta["added_findings"])))
     partial = data["crawl"].get("incomplete") is not False or bool(expected)
     return dict(rows=rows, missing_count=len(expected), missing_sample=sorted(expected)[:50],

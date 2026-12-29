@@ -786,7 +786,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.market_inbox and (args.operation!="geo-track" or not args.inbox):
         parser.error("Use --market-inbox with geo-track --inbox and --through")
-    if (args.inbox or args.through) and (args.operation not in ("geo-track","market-history") or not args.inbox or not args.through
+    render_chunks = args.operation == "render-review" and args.inbox and not (
+        args.through or args.append or args.output)
+    if not render_chunks and (args.inbox or args.through) and (args.operation not in ("geo-track","market-history") or not args.inbox or not args.through
                                       or args.append or args.output):
         parser.error("Use geo-track or market-history PANEL --inbox DIR --through YYYY-MM-DD")
     if args.append and (args.operation != "geo-track" or not args.output):
@@ -823,7 +825,10 @@ def main(argv=None):
         from gsc_release import strict_json
         loader = strict_json if args.operation in ("follow-up", "simulate-links", "render-review", "market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
         data = loader(args.input.read_text(encoding="utf-8-sig"))
-        if args.inbox and args.operation=="market-history":
+        if render_chunks:
+            from gsc_evidence import render_inbox
+            report = render_inbox(data,args.inbox)
+        elif args.inbox and args.operation=="market-history":
             from gsc_competition import market_inbox
             report = market_inbox(data, args.inbox, args.through)
         elif args.inbox:

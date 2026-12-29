@@ -51,3 +51,19 @@ class Graph(unittest.TestCase):
         self.assertIn("unknown_traffic_path_loss", compare_plans(old,new)["reasons"])
         old["evidence"]["/b"] = [["title",""]]
         self.assertIn("unverified_improvement", compare_plans(old,new)["reasons"])
+
+class Chunks(unittest.TestCase):
+    def test_scope(self):
+        from gsc_evidence import render_inbox
+        data = dict(example("render-review"), run_id="one")
+        rows = data.pop("captures")
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            for i,row in enumerate(rows):
+                (folder/f"{i}.json").write_text(json.dumps(dict(run_id="one", captures=[row])))
+            self.assertFalse(render_inbox(data,folder)["missing_count"])
+            with self.assertRaises(ValueError):
+                render_inbox(dict(data,run_id="other"),folder)
+            (folder/"extra.json").write_bytes((folder/"0.json").read_bytes())
+            with self.assertRaises(ValueError):
+                render_inbox(data,folder)
