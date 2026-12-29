@@ -1,0 +1,218 @@
+{
+  "as_of": "2026-01-18",
+  "cost_minor": 200,
+  "currency": "USD",
+  "observations": [
+    {
+      "site_url": "sc-domain:example.org",
+      "device": "mobile",
+      "locale": "en-US",
+      "commit": "deadbee",
+      "study": {
+        "schema": 1,
+        "id": "product-title-01",
+        "site_url": "sc-domain:example.org",
+        "locale": "en-US",
+        "device": "mobile",
+        "template": "product",
+        "search_type": "web",
+        "commit": "deadbee",
+        "primary_metric": "relative",
+        "registered_on": "2026-01-01",
+        "deployed_on": "2026-01-02",
+        "horizon_days": 14,
+        "pairs": [
+          [
+            "https://example.org/t/1",
+            "https://example.org/c/1"
+          ],
+          [
+            "https://example.org/t/2",
+            "https://example.org/c/2"
+          ],
+          [
+            "https://example.org/t/3",
+            "https://example.org/c/3"
+          ],
+          [
+            "https://example.org/t/4",
+            "https://example.org/c/4"
+          ],
+          [
+            "https://example.org/t/5",
+            "https://example.org/c/5"
+          ]
+        ],
+        "note": "Product title pattern test",
+        "power_plan": {
+          "alpha": 0.05,
+          "power": 0.8,
+          "target_mde": 0.1
+        },
+        "digest": "98334cac34cd4c16674bf10a11beb6ed076989060e68a5a30a3343d5effe0a10"
+      },
+      "study_digest": "98334cac34cd4c16674bf10a11beb6ed076989060e68a5a30a3343d5effe0a10",
+      "windows": {
+        "launch_day_excluded": "2026-01-02",
+        "pre1": [
+          "2025-12-05",
+          "2025-12-18"
+        ],
+        "pre2": [
+          "2025-12-19",
+          "2026-01-01"
+        ],
+        "post": [
+          "2026-01-03",
+          "2026-01-16"
+        ]
+      },
+      "channel": "Organic Search",
+      "currency": "USD",
+      "complete": true,
+      "overlap": false,
+      "pages": {
+        "https://example.org/t/1": {
+          "pre1": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "pre2": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "post": {
+            "key_events": 12,
+            "revenue_minor": 5100
+          }
+        },
+        "https://example.org/c/1": {
+          "pre1": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "pre2": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "post": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          }
+        },
+        "https://example.org/t/2": {
+          "pre1": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "pre2": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "post": {
+            "key_events": 12,
+            "revenue_minor": 5100
+          }
+        },
+        "https://example.org/c/2": {
+          "pre1": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "pre2": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "post": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          }
+        },
+        "https://example.org/t/3": {
+          "pre1": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "pre2": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "post": {
+            "key_events": 12,
+            "revenue_minor": 5100
+          }
+        },
+        "https://example.org/c/3": {
+          "pre1": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "pre2": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "post": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          }
+        },
+        "https://example.org/t/4": {
+          "pre1": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "pre2": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "post": {
+            "key_events": 12,
+            "revenue_minor": 5100
+          }
+        },
+        "https://example.org/c/4": {
+          "pre1": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "pre2": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "post": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          }
+        },
+        "https://example.org/t/5": {
+          "pre1": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "pre2": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "post": {
+            "key_events": 12,
+            "revenue_minor": 5100
+          }
+        },
+        "https://example.org/c/5": {
+          "pre1": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "pre2": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          },
+          "post": {
+            "key_events": 10,
+            "revenue_minor": 5000
+          }
+        }
+      }
+    }
+  ]
+}

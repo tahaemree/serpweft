@@ -1,3 +1,3 @@
-## Rehearse approved source edits in a disposable checkout
+## Follow matched SEO experiments through day 28
 
-See [the rehearsal guide](REHEARSE.md). A new local CLI verifies an approved candidate digest, source hashes, explicit scope and Git HEAD. It applies replacements only to a temporary copy, runs a separately chosen trusted check and discards the copy on either outcome. MCP stays read-only.
+Run `serpweft-ops follow-up examples/follow-up.json`. One registered cohort, three planned windows. Only mature, complete matched observations enter the analysis. A descriptive break-even scenario requires a reviewable revenue interval and explicit costs in the same minor currency units. Multiple windows are exploratory.
