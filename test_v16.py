@@ -38,3 +38,16 @@ class Coverage(unittest.TestCase):
         p = example("follow-up")
         p["observations"][0]["pages"] = {}
         self.assertEqual(follow_up(p)["timeline"][1]["status"], "insufficient")
+
+class Graph(unittest.TestCase):
+    def test_indirect(self):
+        from gsc_workspace import compare_plans
+        old=dict(scope={},sources={"a":"before"},tasks=[dict(source="a",routes=["/a"],priority="P1")],evidence={"/a":[["title",""]],"/b":[["unverified_link","/t"]]},unresolved=[],skipped=0,sitemap=[])
+        new=dict(old,sources={"a":"after"},tasks=[],evidence={"/a":[],"/b":[]})
+
+        self.assertEqual(compare_plans(old,new)["reasons"], [])
+        old["graph"] = {"/":{"links":["/b"]}, "/b":{"links":[], "clicks":None}}
+        new["graph"] = {"/":{"links":[]}, "/b":{"links":[]}}
+        self.assertIn("unknown_traffic_path_loss", compare_plans(old,new)["reasons"])
+        old["evidence"]["/b"] = [["title",""]]
+        self.assertIn("unverified_improvement", compare_plans(old,new)["reasons"])
