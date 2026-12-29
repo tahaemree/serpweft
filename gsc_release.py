@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "12.0.3"
+PRODUCER = "12.1.0"
 
 
 def strict_json(raw):
@@ -155,7 +155,26 @@ Human review required. This bundle never publishes a change.
     return manifest
 
 
+def _seal(root):
+    files = ("repair.json", "candidate/manifest.json", "before.json", "allowed.json")
+    return hashlib.sha256(b"".join(hashlib.sha256((root/name).read_bytes()).digest()
+                                   for name in files)).hexdigest()
+
+
 def verify(folder):
+    root = Path(folder)
+    if (root / "candidate").is_dir():
+        if (root.is_symlink() or any(p.is_symlink() for p in root.iterdir())
+                or {p.name for p in root.iterdir()} != {"candidate","repair.json","before.json","allowed.json","seal"}):
+            raise ValueError("Unexpected handoff artifacts")
+        seal = _seal(root)
+        if seal != (root/"seal").read_text() or seal != os.getenv("SERPWEFT_HANDOFF_SHA256", seal):
+            raise ValueError("Repair evidence changed")
+        verified = verify(root/"candidate")
+        result = strict_json((root/"repair.json").read_bytes())
+        if result["candidate_manifest_sha256"] != verified["manifest_sha256"] or result["commit"] != verified["commit"]:
+            raise ValueError("Candidate mismatch")
+        return dict(verified, handoff_sha256=seal, blocking=result["blocking"], next_step=result["next_step"])
     path = Path(folder)
     expected = {
         "agent.json",
@@ -276,5 +295,9 @@ def handoff(data, allowed, destination):
         (root/"repair.json").write_text(json.dumps(result, indent=2, allow_nan=False),encoding="utf8")
         if destination.exists() or destination.is_symlink():
             raise ValueError("Output exists")
+        for name, value in (("before", before), ("allowed", allowed)):
+            (root/(name+".json")).write_text(json.dumps(value, allow_nan=False), encoding="utf8")
+        result["handoff_sha256"] = _seal(root)
+        (root/"seal").write_text(result["handoff_sha256"])
         root.rename(destination)
     return result

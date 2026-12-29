@@ -1,3 +1,3 @@
-## Validate observation dates and temper outcome estimates
+## Guard mobile rendering and seal repair evidence
 
-Domain metrics share one HTTPS root identity. Use ISO dates and supply data_state=final and overlap=false on GSC outcomes. Family intervals use Bonferroni across outcomes. Constant differences warrant caution even with a narrow bootstrap interval.
+Use verify on the handoff root. Store its seal independently as SERPWEFT_HANDOFF_SHA256 to detect replacement. Pin the candidate manifest separately for strict CI. PR checks reject filtered archive paths and misplaced flags after --trusted-build. Script changes to robots and canonical require investigation.

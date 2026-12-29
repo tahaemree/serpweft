@@ -279,6 +279,10 @@ class Handoff(unittest.TestCase):
                 return json.loads(proc.stdout)
             self.assertEqual(run("good",0)["next_step"],"human_review")
             self.assertTrue(verify(root/"good/candidate")["verified"])
+            self.assertTrue(verify(root/"good")["verified"])
+            (root/"good/repair.json").write_text("{}")
+            with self.assertRaises(ValueError):
+                verify(root/"good")
             (root/"src/other.tsx").write_text("unlisted")
             obj["commit"] = obj["review"]["commit"] = commit("extra")
             self.assertIn("source_scope",run("blocked",1)["reasons"])

@@ -695,6 +695,10 @@ def workspace(data, *, _coverage=None):
                 fields = [*fields,"unstable_source"]
             if complete and any(row.get(d+"_settling") != "stable" for d in ("desktop","mobile")):
                 fields = [*fields,"settling_unconfirmed"]
+            for device in ("desktop", "mobile"):
+                script = row.get(device + "_script", {})
+                critical = {"robots", "resolved_canonical", "canonical", "hreflang"}
+                fields = [*fields, *sorted(critical.intersection(script.get("changed_fields", [])))]
             device_checks[row["path"]] = dict(complete=complete, fields=fields)
         for target in sorted({page, *affected}):
             if not (device_for(target) or {}).get("complete"):
