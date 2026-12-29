@@ -1030,3 +1030,70 @@ def repair_check(data):
                 introduced=sorted(final-initial), remaining=sorted(initial&final),
                 next_step="stop" if reasons else "human_review",
                 rollback=new["rollback"], auto_publish=False)
+
+def analyze_project(args):
+    """Read public output only. Never execute project code or install dependencies."""
+    from urllib.parse import quote
+    from gsc_deployment import parse_rules, _robots_disallowed
+    from gsc_page import inspect_markup
+    from gsc_release import strict_json
+
+    root = args.root.resolve(strict=True)
+    origin = urlsplit(args.base)
+    if (origin.scheme != "https" or not origin.hostname or origin.hostname != origin.netloc
+            or origin.path.strip("/") or origin.query or origin.fragment):
+        raise ValueError("Expected HTTPS origin")
+    base = args.base.rstrip("/")
+    framework = "static"
+    package = root / "package.json"
+    if package.is_file() and not package.is_symlink() and package.stat().st_size <= 1000000:
+        config = strict_json(package.read_bytes())
+        deps = set(config.get("dependencies", {})) | set(config.get("devDependencies", {}))
+        framework = next((k for k in ("next", "astro", "nuxt", "gatsby", "react", "vue", "vite") if k in deps), framework)
+    if (root/"artisan").is_file():
+        framework = "laravel"
+    if args.public:
+        public = (root / args.public).resolve(strict=True)
+    else:
+        public = next((root/name for name in ("out", "dist", "build", ".output/public", "public")
+                       if (root/name).is_dir() and not (root/name).is_symlink()
+                       and any((root/name).rglob("*.html"))), root)
+    if not public.is_relative_to(root) or not public.is_dir():
+        raise ValueError("Build must be inside project")
+    traffic = strict_json(args.traffic.read_bytes()) if args.traffic else {}
+    if not isinstance(traffic, dict):
+        raise ValueError("Expected path to click counts")
+    def local(file):
+        return file.is_file() and not file.is_symlink() and file.resolve().is_relative_to(public)
+    robots = public/"robots.txt"
+    rules = parse_rules(robots.read_text(encoding="utf8") if local(robots) else "", "googlebot")
+    pages = []
+    skipped = 0
+    for file in sorted(public.rglob("*.html")):
+        rel = file.relative_to(public)
+        if any(part in ("node_modules", "vendor", "venv") or part.startswith(".") for part in rel.parts):
+            continue
+        if not local(file) or file.stat().st_size > 4000000:
+            skipped += 1
+            continue
+        path = "/" + quote(rel.as_posix())
+        if file.name == "index.html":
+            path = path[:-10]
+        analysis, _ = inspect_markup(base+path, file.read_text(encoding="utf8", errors="replace"), True)
+        findings = analysis["findings"]
+        if _robots_disallowed(rules, path):
+            findings.append(dict(code="robots_disallow", check="Confirm intended crawl policy"))
+        loss = None
+        if path in traffic:
+            previous, current = traffic[path]
+            if any(type(c) is not int or c < 0 for c in (previous, current)):
+                raise ValueError("Invalid clicks")
+            loss = max(0, previous-current)
+        pages.append(dict(path=path, file=file.relative_to(root).as_posix(), lost_clicks=loss,
+                          findings=findings))
+    if not pages:
+        raise ValueError("No generated HTML. Export a trusted static build and pass --public DIR")
+    pages.sort(key=lambda p: (-int(bool(p["findings"])), -(p["lost_clicks"] or 0), -len(p["findings"]), p["path"]))
+    return dict(framework=framework, git=(root/".git").exists(), build=public.relative_to(root).as_posix(),
+                robots=local(robots), sitemap=local(public/"sitemap.xml"), skipped=skipped,
+                origin=base, pages=pages, auto_publish=False)
