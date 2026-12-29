@@ -213,3 +213,28 @@ class BenchmarkTests(unittest.TestCase):
         from scripts.benchmark14 import scale, mutations
         self.assertEqual(scale(31)["edges"], 30)
         self.assertEqual(mutations(2)["detected"], 10)
+
+class ReviewBoundaries(unittest.TestCase):
+    def test_query_only(self):
+        from gsc_workspace import analyze_project
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root/"index.html").write_text('<a href="/shop?page=2&token=private">Item</a>')
+            (root/"shop.html").write_text("<title>Shop</title>")
+            args = SimpleNamespace(root=root, public=None, base="https://example.org", traffic=None,
+                                   url_style="strip-html")
+            report = analyze_project(args)
+            shop = next(p for p in report["pages"] if p["path"] == "/shop")
+            codes = {i["code"] for i in shop["findings"]}
+            self.assertIn("query_only", codes)
+            self.assertNotIn("unreached", codes)
+            self.assertIsNone(shop["depth"])
+            self.assertNotIn("private", json.dumps(report))
+
+    def test_every_changed_source_needs_evidence(self):
+        from gsc_workspace import compare_plans
+        old = dict(scope={}, sources={"a":"x","b":"x"}, skipped=0, unresolved=[], sitemap=[],
+                   evidence={r:[("issue","")] for r in ("a","b")},
+                   tasks=[dict(source=r, routes=[r], priority="P2") for r in ("a","b")])
+        new = dict(old, sources={"a":"y","b":"y"}, evidence={"a":[], "b":[("issue","")]})
+        self.assertIn("unverified_improvement", compare_plans(old,new)["reasons"])

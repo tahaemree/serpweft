@@ -1,3 +1,3 @@
-## Verify crawl capacity and replay controlled regressions
+## SerpWeft 14 · Review every changed source
 
-Run `python scripts/benchmark14.py` from a checkout to replay five mutations on 200 synthetic targets and checkpoint 10k and 100k page trees. Network and sleeps are mocked. A full queue now reports truncation only if a new URL was actually omitted. Older full checkpoints remain conservative.
+[Start with an interactive audit](https://tahaemree.github.io/serpweft/audit.html) or [follow the migration guide](https://github.com/tahaemree/serpweft/blob/v14.0.0/V14.md). Track impact, architecture, competitor history and citation coverage. Regenerate baselines. A comparison now requires a cleared finding for each changed source. Routes linked only via a retained query variant are marked separately. Publishing stays manual.
