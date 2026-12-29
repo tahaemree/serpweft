@@ -924,8 +924,12 @@ def crawl(data):
     links={}
     requests=1
     stopped=None
+    overflow = False
     def enqueue(url, level, chain):
-        if url not in queued and len(queued)<100000:
+        nonlocal overflow
+        if url not in queued and len(queued) >= 100000:
+            overflow = True
+        elif url not in queued:
             queued.add(url)
             queue.append((url,level,chain))
     for seed in seeds:
@@ -942,6 +946,8 @@ def crawl(data):
                 raise ValueError("Crawl scope changed")
             pages, links, pending, *extra = json.loads(stored[1])
             attempts = extra[0] if extra else {}
+            overflow = extra[1] if len(extra)>1 else len(pages)+len(pending)>=100000
+            del stored
             if any(not permitted(u) for u, _, _ in pending):
                 raise ValueError("Unexpected checkpoint destination")
             queue = deque((u, level, tuple(chain)) for u, level, chain in pending)
@@ -1024,10 +1030,12 @@ def crawl(data):
             if until:
                 db.execute("INSERT OR REPLACE INTO cooldown VALUES(?,?)", (host, until))
             db.execute("INSERT OR REPLACE INTO scans VALUES(?,?,?)",
-                       (run, scope, json.dumps([saved, links, pending, attempts], separators=(",", ":"))))
+                       (run, scope, json.dumps([saved, links, pending, attempts, overflow], separators=(",", ":"))))
     # Queue deduplication can hide cycles when both ends were discovered first.
     terminal = {}
     for start in pages:
+        if "redirect" not in pages[start]:
+            continue
         trail = {}
         node = start
         while node in pages and "redirect" in pages[node] and node not in terminal:
@@ -1072,13 +1080,13 @@ def crawl(data):
         row["codes"] = sorted(codes)
     return dict(requests=requests, stop=stopped, pending=len(queue), pages=pages, links=links,
                 frontier=[item[0] for item in queue], deferred_until=until, attempts=attempts,
-                incomplete=bool(queue or stopped or len(queued)>=100000 or any(
+                incomplete=bool(queue or stopped or overflow or any(
                     r.get("truncated") or r["state"] in ("quarantined","unobserved") for r in pages.values())),
                 failed_links=[(src, dst) for src, targets in links.items() for dst in targets
                               if pages.get(dst, {}).get("state") == "redirect_loop"
                               or pages.get(terminal.get(dst, dst), {}).get("status", 0) >= 500],
                 duplicate_titles=[group for group in titles.values() if len(group) > 1],
-                queue_limit=len(queued)>=100000, broken=broken,
+                queue_limit=overflow, broken=broken,
                 canonical_groups={u:v for u,v in groups.items() if len(v)>1},
                 sitemap_unreached=sorted(sitemap-pages.keys()))
 
