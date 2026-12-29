@@ -710,11 +710,12 @@ from gsc_verify import content_map
 from gsc_competition import reconcile
 from gsc_evidence import page_summary, devices, inventory
 
-from gsc_competition import provider_matrix
+from gsc_competition import provider_matrix, market_history
 
 COMMANDS = {
     "pulse": pulse,
     "provider-matrix": provider_matrix,
+    "market-history": market_history,
     "geo-track": geo_track,
     "provider-check": provider_check,
     "repair-check": run_repair_check,
@@ -799,7 +800,7 @@ def main(argv=None):
                 raise SystemExit(1)
             return
         from gsc_release import strict_json
-        loader = strict_json if args.operation in ("pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
+        loader = strict_json if args.operation in ("market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
         data = loader(args.input.read_text(encoding="utf-8-sig"))
         if args.append:
             from gsc_visibility import geo_import

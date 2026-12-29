@@ -151,3 +151,16 @@ class Impact(unittest.TestCase):
         self.assertFalse(r["causal"])
         with self.assertRaises(ValueError):
             impact(dict(clicks=[50,10], impressions=[0,20]), [])
+
+class Market(unittest.TestCase):
+    def test_history(self):
+        from gsc_competition import market_history
+        d = example("market-history")
+        output = market_history(d)
+        self.assertEqual(output["timeline"][-1]["change"]["backlink_gaps"], 1)
+        self.assertEqual(next(s["change"] for s in output["series"] if s["host"]=="example.org"), 3)
+        d["exports"][1]["keywords"].pop(0)
+        self.assertIsNone(next(s["change"] for s in market_history(d)["series"] if s["host"]=="example.org"))
+        d["exports"][0]["device"] = "mobile"
+        with self.assertRaises(ValueError):
+            market_history(d)

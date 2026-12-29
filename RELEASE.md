@@ -1,3 +1,3 @@
-## Prioritize index risk and measured business loss
+## Track comparable competitor snapshots
 
-Pass --traffic examples/impact.json on matching paths. Review possible unintended exclusions first, then event and click losses. Click change separates impression and CTR components when both windows have exposure.
+Run `serpweft-ops market-history examples/market-history.json` for rank movements, landing-page changes, keyword, content and backlink gap trends with cost provenance. Positive rank changes indicate improvement.

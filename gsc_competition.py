@@ -731,3 +731,73 @@ def provider_matrix(data):
             comparable = comparable and all(days) and days == sorted(set(days))
         group["latest_delta"] = points[-1]["value"]-points[-2]["value"] if comparable else None
     return dict(quality, series=list(series.values()))
+
+def market_history(data):
+    """Use complete, single-market snapshots. Missing observations are never zero ranks."""
+    from collections import defaultdict
+    exports = data["exports"]
+    reference = date.fromisoformat(data["as_of"])
+    limits = _budget(data.get("budget"))
+    if not isinstance(exports, list) or not 1 <= len(exports) <= 1000:
+        raise ValueError("Expected up to 1000 authorized exports")
+    groups = defaultdict(list)
+    cost = credits = count = 0
+    missing_cost = False
+    markets = set()
+    for batch in exports:
+        meta = _provenance(batch, reference, limits["max_age_days"])
+        if date.fromisoformat(meta["as_of"]) > reference:
+            raise ValueError("Future observation")
+        markets.add((meta["provider"], meta["locale"], meta["device"]))
+        groups[meta["as_of"]].append(batch)
+        cost += meta["cost_usd"] or 0
+        missing_cost |= meta["cost_usd"] is None
+        credits += meta["credits"] or 0
+        count += meta["keywords"] + meta["backlinks"]
+    if (len(markets) != 1 or count > limits["max_rows"] or cost > limits["max_cost_usd"]
+            or credits > limits["max_credits"] or len(groups)>366):
+        raise ValueError("Separate markets or reduce the aggregate budget")
+    provider, locale, device = markets.pop()
+    spec = KW_MAP[provider]
+    timeline = []
+    tracks = defaultdict(dict)
+    previous = None
+    for day, batches in sorted(groups.items()):
+        report = competition(dict(data, exports=batches))
+        if report["status"] != "reported":
+            raise ValueError("Incomplete competition snapshot")
+        for batch in batches:
+            for row in batch.get("keywords", []):
+                if not isinstance(row, dict):
+                    raise ValueError("Invalid keyword observation")
+                keyword = _text(_pick(row, spec["keyword"]), 160).casefold()
+                url = _pick(row, spec["url"])
+                host = _host(_pick(row, spec["domain"]) or url)
+                if not host or not keyword or (url and (_host(url) != host or not _safe_url(url))):
+                    raise ValueError("Invalid ranked URL or domain")
+                if host != report["own_domain"] and data.get("competitors") is not None and host not in data["competitors"]:
+                    continue
+                rank = _num(_pick(row,spec["position"]),lo=1,hi=500)
+                if rank is None:
+                    continue
+                if not rank.is_integer():
+                    raise ValueError("Expected an integer rank")
+                series = tracks[keyword,host]
+                if day not in series or rank < series[day]["rank"]:
+                    series[day] = dict(rank=int(rank), url=url)
+        summary = report["summary"]
+        changes = {k:summary[k]-previous[k] for k in ("keyword_gaps","content_gaps","backlink_gaps")} if previous else None
+        timeline.append(dict(date=day, summary=summary, change=changes, budget=report["budget"],
+                             sources=report["provenance"], warnings=report["warnings"], findings=report["findings"]))
+        previous = summary
+    dates = sorted(groups)
+    series = []
+    for (keyword, host), points in sorted(tracks.items()):
+        last = points.get(dates[-1])
+        prior = points.get(dates[-2]) if len(dates)>1 else None
+        delta = prior["rank"]-last["rank"] if prior and last else None
+        series.append(dict(keyword=keyword, host=host, points=points, change=delta,
+                           missing=len(dates)-len(points), url_changed=(
+                               prior["url"] != last["url"] if last and prior and last["url"] and prior["url"] else None)))
+    return dict(provider=provider, locale=locale, device=device, timeline=timeline, series=series,
+                rows=count, known_cost_usd=round(cost,4), cost_incomplete=missing_cost, credits=credits, requests=0)
