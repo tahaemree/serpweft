@@ -1116,13 +1116,7 @@ def analyze_project(args):
         findings = analysis["findings"]
         if _robots_disallowed(rules, path):
             findings.append(dict(code="robots_disallow", check="Confirm intended crawl policy"))
-        loss = None
-        if path in traffic:
-            previous, current = traffic[path]
-            if any(type(c) is not int or c < 0 for c in (previous, current)):
-                raise ValueError("Invalid clicks")
-            loss = max(0, previous-current)
-        pages.append(dict(path=path, nofollow=len(meta["nofollow"]), file=file.relative_to(root).as_posix(), lost_clicks=loss,
+        pages.append(dict(path=path, nofollow=len(meta["nofollow"]), file=file.relative_to(root).as_posix(), lost_clicks=None,
                           findings=findings))
     if not pages:
         raise ValueError("No generated HTML. Export a trusted static build and pass --public DIR")
@@ -1136,12 +1130,6 @@ def analyze_project(args):
         lookup = {resolve(k): v for k,v in traffic.items()}
         if len(lookup) != len(traffic):
             raise ValueError("Duplicate traffic after alias resolution")
-        for page in pages:
-            if page["path"] in lookup:
-                previous, current = lookup[page["path"]]
-                if any(type(n) is not int or n < 0 for n in (previous, current)):
-                    raise ValueError("Invalid clicks")
-                page["lost_clicks"] = max(0, previous-current)
         traffic = lookup
     inbound = Counter(dst for src, links in targets.items() for dst in links if src != dst)
     duplicates = {path for title, paths in titles.items() if title and len(paths)>1 for path in paths}
@@ -1182,7 +1170,11 @@ def analyze_project(args):
             page["findings"].append(dict(code="shared_title", check="Check page intent and title template"))
         if depths and route not in depths:
             page["findings"].append(dict(code="unreached", check="Verify routing and internal links from the home page"))
-    pages.sort(key=lambda p: (-int(bool(p["findings"])), -(p["lost_clicks"] or 0), -len(p["findings"]), p["path"]))
+    for page in pages:
+        path = page["path"]
+        page.update(impact(traffic[path] if path in traffic else {}, page["findings"]))
+    pages.sort(key=lambda p: (p["priority"], -(p["lost_events"] or 0), -(p["lost_clicks"] or 0),
+                              -(p["exposed_clicks"] or 0), -len(p["findings"]), p["path"]))
     return dict(framework=framework, git=(root/".git").exists(), build=public.relative_to(root).as_posix(),
                 robots=local(robots), sitemap=local(public/"sitemap.xml"), skipped=skipped,
                 origin=base, pages=pages, auto_publish=False,
@@ -1227,6 +1219,7 @@ def review_tasks(args, report):
         source = matches.pop()
         task = groups.setdefault(source, dict(source=source, sha256=allowed[source], routes=[], findings=[]))
         task["routes"].append(route)
+        task["priority"] = min(task.get("priority","P3"), page.get("priority","P2"))
         task["findings"].extend(dict(item, route=route) for item in page["findings"])
     tasks = [g for g in groups.values() if g["findings"]]
     return dict(tasks=tasks, unresolved=unresolved, auto_publish=False, mode="review",
@@ -1297,3 +1290,47 @@ def similar_pages(samples):
             if len(buckets[key]) < 8:
                 buckets[key].append(path)
     return matches
+
+def impact(row, findings):
+    """Compare aligned windows. Decompose clicks descriptively, without forecasting."""
+    if isinstance(row, list):
+        row = {"clicks": row}
+    if not isinstance(row, dict) or set(row) - {"clicks","impressions","key_events","indexable"}:
+        raise ValueError("Invalid traffic fields")
+    def pair(key):
+        values = row.get(key)
+        if key not in row:
+            return None
+        if (not isinstance(values,list) or len(values)!=2
+                or any(type(v) is not int or not 0 <= v <= 10**15 for v in values)):
+            raise ValueError("Supply two counts per metric")
+        return values
+    clicks, views, events = (pair(k) for k in ("clicks", "impressions", "key_events"))
+    expected = row.get("indexable")
+    if "indexable" in row and type(expected) is not bool:
+        raise ValueError("Expected an explicit boolean index intent")
+    codes = {item["code"] for item in findings}
+    exclusion = bool(codes & {"noindex", "robots_disallow"})
+    risk = exclusion and expected is not False
+    ambiguous = bool(codes & {"multiple_canonicals", "canonical_differs", "canonical_outside_head"})
+    losses = max(0, clicks[0]-clicks[1]) if clicks else None
+    lost_events = max(0, events[0]-events[1]) if events else None
+    components = None
+    if clicks and views:
+        if any(c > i for c,i in zip(clicks, views)):
+            raise ValueError("Check click and impression scopes")
+        if min(views)>0:
+            volume = (views[1]-views[0]) * clicks[0]/views[0]
+            components = dict(impressions=round(volume,3), ctr=round(clicks[1]-clicks[0]-volume,3))
+    reasons = []
+    if risk:
+        reasons.append("index_intent_conflict" if expected else "verify_index_intent")
+    if ambiguous:
+        reasons.append("verify_canonical")
+    if lost_events:
+        reasons.append("events_declined")
+    if losses:
+        reasons.append("clicks_declined")
+    priority = "P0" if risk else "P1" if reasons else "P2" if findings else "P3"
+    return dict(priority=priority, reasons=reasons, lost_clicks=losses, lost_events=lost_events,
+                exposed_clicks=max(clicks) if clicks else None, click_change=components, causal=False)
