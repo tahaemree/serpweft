@@ -3506,6 +3506,7 @@ def _local_review(site_url, page_url, days):
                           cleared=len(result["cleared"]), remaining=result["remaining"],
                           deeper=sum(row["deeper"] for row in changes),
                           exposed_clicks=result["architecture"]["exposed_clicks"],
+                          unknown_traffic=result["architecture"]["unknown_traffic"],
                           route_depth=next((row["depth"] for row in changes if row["route"]==route),None))
         next_step = "stop" if result["reasons"] else "verify_devices_and_git"
     history = dict(configured=False)

@@ -1,3 +1,3 @@
-## Guard missing observation windows
+## Require evidence for lost paths
 
-Daily imports suppress stale opportunities and preserve observed deltas separately. Follow-up marks incomplete cohorts insufficient. GEO reports block unmatched market dates.
+Project review blocks deeper paths with unknown traffic. Incidental link findings on untouched routes can clear alongside proven source repairs.

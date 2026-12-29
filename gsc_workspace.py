@@ -1399,7 +1399,9 @@ def compare_plans(before, after):
         reasons.append("missing_routes")
     if not changed or changed-set(owners.values()):
         reasons.append("unplanned_source")
-    if not left-right or {owners.get(r) for r,_,_ in left-right} != changed:
+    verified = {owners.get(r) for r,code,_ in left-right
+                if code != "unverified_link" or owners.get(r) in changed}
+    if not verified or verified != changed:
         reasons.append("unverified_improvement")
     if right-left:
         reasons.append("introduced")
@@ -1411,6 +1413,8 @@ def compare_plans(before, after):
     if ("graph" in before) != ("graph" in after):
         raise ValueError("Regenerate both plans with graph evidence")
     impact = graph_change(before.get("graph",{}),after.get("graph",{}))
+    if impact["unknown_traffic"]:
+        reasons.append("unknown_traffic_path_loss")
     if impact["exposed_clicks"]:
         reasons.append("traffic_path_loss")
     return dict(architecture=impact, changed=sorted(changed), reasons=reasons, introduced=sorted((right-left).elements()),
