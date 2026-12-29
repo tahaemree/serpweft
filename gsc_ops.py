@@ -712,7 +712,13 @@ from gsc_evidence import page_summary, devices, inventory, render_review
 
 from gsc_competition import provider_matrix, market_history
 
+def run_simulation(data):
+    from gsc_workspace import simulate_links
+    return simulate_links(data)
+
+
 COMMANDS = {
+    "simulate-links": run_simulation,
     "pulse": pulse,
     "provider-matrix": provider_matrix,
     "market-history": market_history,
@@ -806,7 +812,7 @@ def main(argv=None):
                 raise SystemExit(1)
             return
         from gsc_release import strict_json
-        loader = strict_json if args.operation in ("render-review", "market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
+        loader = strict_json if args.operation in ("simulate-links", "render-review", "market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
         data = loader(args.input.read_text(encoding="utf-8-sig"))
         if args.inbox:
             from gsc_visibility import geo_inbox

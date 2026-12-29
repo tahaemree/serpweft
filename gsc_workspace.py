@@ -1141,13 +1141,7 @@ def analyze_project(args):
         traffic = lookup
     inbound = Counter(dst for src, links in targets.items() for dst in links if src != dst)
     duplicates = {path for title, paths in titles.items() if title and len(paths)>1 for path in paths}
-    depths = {"/":0} if "/" in targets else {}
-    queue = list(depths)
-    for src in queue:
-        for dst in targets[src]:
-            if dst in targets and dst not in depths:
-                depths[dst] = depths[src]+1
-                queue.append(dst)
+    depths = link_depths(targets)
     variant_paths = {dst for src in depths for dst in variants[src]}
     weights = internal_weights(targets)
     peers = similar_pages(samples)
@@ -1241,7 +1235,9 @@ def review_tasks(args, report):
     evidence = {p["path"]: sorted([(item["code"], item.get("target", "")) for item in p["findings"]]
                                  + [("unverified_link", u) for u in p.get("unverified_links", [])])
                 for p in report["pages"]}
-    plan = dict(tasks=tasks, unresolved=unresolved, auto_publish=False, mode="review",
+    graph = {p["path"]: dict(links=p.get("outbound",[]), clicks=p.get("exposed_clicks"))
+             for p in report["pages"]}
+    plan = dict(graph=graph, tasks=tasks, unresolved=unresolved, auto_publish=False, mode="review",
                 scope=scope, sources=allowed, evidence=evidence,
                 sitemap=report.get("sitemap_findings", []),
                 skipped=report.get("skipped", 0),
@@ -1390,6 +1386,68 @@ def compare_plans(before, after):
         reasons.append("sitemap_regression")
     if any(t["priority"]=="P0" for t in after["tasks"]):
         reasons.append("index_intent")
-    return dict(changed=sorted(changed), reasons=reasons, introduced=sorted((right-left).elements()),
+    if ("graph" in before) != ("graph" in after):
+        raise ValueError("Regenerate both plans with graph evidence")
+    impact = graph_change(before.get("graph",{}),after.get("graph",{}))
+    if impact["exposed_clicks"]:
+        reasons.append("traffic_path_loss")
+    return dict(architecture=impact, changed=sorted(changed), reasons=reasons, introduced=sorted((right-left).elements()),
                 cleared=sorted((left-right).elements()), remaining=sum((left & right).values()),
                 git_verified=False, devices_verified=False)
+
+
+def link_depths(targets):
+    depths = {"/":0} if "/" in targets else {}
+    queue = list(depths)
+    for src in queue:
+        for dst in targets[src]:
+            if dst in targets and dst not in depths:
+                depths[dst] = depths[src]+1
+                queue.append(dst)
+    return depths
+
+def graph_change(before, after):
+    def metrics(graph):
+        links = {k:row["links"] for k,row in graph.items()}
+        return links, link_depths(links), internal_weights(links)
+    left, d0, w0 = metrics(before)
+    right, d1, w1 = metrics(after)
+    changes = []
+    exposure = unknown = 0
+    for route in sorted(left.keys() | right.keys()):
+        lost = sorted(set(left.get(route,[]))-set(right.get(route,[])))
+        added = sorted(set(right.get(route,[]))-set(left.get(route,[])))
+        deeper = route in d0 and (route not in d1 or d1[route] > d0[route])
+        if deeper:
+            clicks = before[route]["clicks"]
+            unknown += clicks is None
+            exposure += clicks or 0
+        if lost or added or d0.get(route)!=d1.get(route) or w0.get(route)!=w1.get(route):
+            changes.append(dict(route=route, lost=lost, added=added, deeper=deeper,
+                                depth=[d0.get(route),d1.get(route)], weight=[w0.get(route),w1.get(route)]))
+    return dict(changes=changes, exposed_clicks=exposure, unknown_traffic=unknown, causal=False)
+
+
+def simulate_links(data):
+    plan = data["plan"]
+    before = plan["graph"]
+    if plan["skipped"] or "/" not in before:
+        raise ValueError("Need a complete graph rooted at /")
+    edits = {}
+    for operation in ("remove","add"):
+        for src, dst in data.get(operation,[]):
+            if src not in before or dst not in before or (src,dst) in edits:
+                raise ValueError("Use distinct known edges")
+            edits[src,dst] = operation
+    after = {k:dict(v,links=set(v["links"])) for k,v in before.items()}
+    for (src,dst),operation in edits.items():
+        links = after[src]["links"]
+        if (dst in links) != (operation=="remove"):
+            raise ValueError("Edge does not match baseline")
+        if operation=="remove":
+            links.remove(dst)
+        else:
+            links.add(dst)
+    for row in after.values():
+        row["links"] = sorted(row["links"])
+    return graph_change(before,after)

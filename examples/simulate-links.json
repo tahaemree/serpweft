@@ -1,0 +1,30 @@
+{
+  "plan": {
+    "skipped": 0,
+    "graph": {
+      "/": {
+        "links": [
+          "/a",
+          "/b"
+        ],
+        "clicks": null
+      },
+      "/a": {
+        "links": [
+          "/b"
+        ],
+        "clicks": 0
+      },
+      "/b": {
+        "links": [],
+        "clicks": 40
+      }
+    }
+  },
+  "remove": [
+    [
+      "/",
+      "/b"
+    ]
+  ]
+}

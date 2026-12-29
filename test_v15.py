@@ -107,3 +107,19 @@ class RenderReview(unittest.TestCase):
         p["captures"] = [p["captures"][0]]*2
         with self.assertRaises(ValueError):
             render_review(p)
+
+class Graph(unittest.TestCase):
+    def test_loss(self):
+        from gsc_workspace import simulate_links
+        plan = dict(skipped=0, graph={
+            "/":dict(links=["/a","/b"],clicks=None),
+            "/a":dict(links=["/b"],clicks=0),
+            "/b":dict(links=[],clicks=40)})
+        spec = dict(plan=plan, remove=[["/","/b"]])
+        result = simulate_links(spec)
+        row = next(r for r in result["changes"] if r["route"]=="/b")
+        self.assertEqual(row["depth"], [1,2])
+        self.assertEqual(result["exposed_clicks"],40)
+        self.assertEqual(len(plan["graph"]["/"]["links"]),2)
+        with self.assertRaises(ValueError):
+            simulate_links(dict(spec,remove=[["/a","/"]]))
