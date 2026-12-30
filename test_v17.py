@@ -245,3 +245,39 @@ class Markets(unittest.TestCase):
         p["exports"][0]["city"] = "Bursa"
         with self.assertRaises(ValueError):
             market_history(p)
+
+
+class Engines(unittest.TestCase):
+    def test_gemini(self):
+        from gsc_live import geo_sample
+        from gsc_visibility import geo_track
+
+        p = example("gemini-sample")
+        p["competitors"] = [dict(domain="example.net", brand="Rival")]
+        part = dict(
+            type="text",
+            text="Example and Rival",
+            annotations=[dict(type="url_citation", url="https://example.net/")],
+        )
+        raw = dict(
+            status="completed",
+            steps=[
+                dict(type="google_search_result"),
+                dict(type="model_output", content=[part]),
+            ],
+        )
+        with (
+            patch.dict(os.environ, SERPWEFT_GEMINI_KEY="demo-key"),
+            patch("gsc_live._reserve", return_value={}),
+            patch(
+                "gsc_live.request", return_value=(200, None, json.dumps(raw))
+            ) as http,
+        ):
+            panel = geo_sample(dict(p, execute=True))
+            self.assertEqual(http.call_args.args[2]["x-goog-api-key"], "demo-key")
+            gap = geo_track(panel)["citation_gaps"]["sample"][0]
+            self.assertEqual(gap["source"], "gemini-api")
+            self.assertTrue(gap["brand_mentioned"])
+            self.assertEqual(len(gap["answer_sha256"]), 64)
+        with self.assertRaises(ValueError):
+            geo_sample(dict(p, start="2026-01-01"))
