@@ -1,3 +1,3 @@
-## Explain recurring incidents and revision history
+## Prepare an agent review bundle in one command
 
-Pulse now compares headings, description, links and copy signals. `serpweft-ops pulse-history page.json` accepts an authorized URL on a watch host and reads its last 30 snapshots and 100 events locally. Review open, repeated and resolved signals before paging an operator.
+Run `serpweft autopilot . --allow-source index.html --base https://example.org --output ../review`. Optionally pass --edits containing a source-keyed map of sha256, before and after strings. Review candidate.json before using --candidate, --approve-sha256 and --trusted-check with a fresh output folder. Only successful rehearsals generate a PR draft. No automatic push, merge or deployment.
