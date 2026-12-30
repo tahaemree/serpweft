@@ -29,3 +29,13 @@ Revision notes, actors, commit IDs and metadata digests are visible to MCP clien
 ## Release operations
 
 Keep `--parse-cache`, input files, watch state, dashboard and bundles outside public builds. Only trusted hosts may choose paths and operations. Do not pass approval environment variables to MCP, untrusted jobs or unrelated processes. The provider and watch CLIs are explicit network operations. A manifest is a consistency check, not a signature. Review confirmed blockers independently of file integrity. Never restore untrusted CI caches.
+
+## Approved crawl
+
+The default MCP surface is read-only. Enabling `run_approved_crawl` authorizes outbound HTTP and local report creation. Set `GSC_ALLOWED_SITES` to an authorized property covering the HTTPS root and `SERPWEFT_WATCH_HOSTS` to the permitted host. Pin `SERPWEFT_CRAWL_JOB` to an absolute private JSON path and `SERPWEFT_CRAWL_SHA256` to its exact byte digest. Set `SERPWEFT_CRAWL_REPORT` to a fresh absolute path in a private operator-controlled directory. Restart the server. The caller supplies only the property. Inspect the job before enabling it.
+
+```json
+{"host":"example.org","authorized":true,"seeds":["https://example.org/"],"depth":1,"budget":5,"delay_ms":1000}
+```
+
+Use only with site permission. Budgets range from 2 to 20 requests. Each report path permits one attempt. Inspect the result with `diagnose_crawl`. Remove the job and digest and restart to disable. Never give agents write access to the job, runtime environment or report directory. Local CLI rehearsal can run a trusted external Python check with your permissions. Keep it outside the checkout and review every command it invokes.

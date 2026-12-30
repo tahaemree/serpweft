@@ -619,7 +619,7 @@ def pilot(data):
     field_reviews = field_count = field_hits = field_wrong = field_missed = 0
     measured_projects = set()
     for row in data["reviews"]:
-        if row.get("production") is not True or not row["labels"]:
+        if row.get("production") is not True or row.get("simulated") or not row["labels"]:
             continue
         if not isinstance(row.get("reviewer"), str) or not row["reviewer"].strip():
             raise ValueError("A reviewer is required for field labels")

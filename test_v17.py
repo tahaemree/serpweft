@@ -2,7 +2,6 @@ import json
 import os
 import tempfile
 import unittest
-from datetime import UTC
 from email.message import Message
 from pathlib import Path
 from types import SimpleNamespace
@@ -60,8 +59,9 @@ class Preflight(unittest.TestCase):
         self.assertEqual(report["pages"][url]["state"], "redirect_missing_location")
 
     def test_mapping(self):
-        from gsc_release import rehearse
         from hashlib import sha256
+
+        from gsc_release import rehearse
 
         plan = dict(
             tasks=[dict(source="a")],
@@ -124,6 +124,7 @@ class Shared(unittest.TestCase):
 class Stability(unittest.TestCase):
     def test_window(self):
         from unittest.mock import MagicMock
+
         from gsc_capture import _settle
 
         page = MagicMock(url="site")
@@ -142,8 +143,9 @@ class Stability(unittest.TestCase):
 
 class Rendered(unittest.TestCase):
     def test_bound_queue(self):
-        from gsc_live import crawl
         from hashlib import sha256
+
+        from gsc_live import crawl
 
         url = "https://example.org/"
         h = Message()
@@ -180,8 +182,9 @@ class Rendered(unittest.TestCase):
 
 class Approved(unittest.IsolatedAsyncioTestCase):
     async def test_one_use(self):
-        from test_gsc_server import _load_module
         from hashlib import sha256
+
+        from test_gsc_server import _load_module
 
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp).resolve() / "job.json"
@@ -344,8 +347,9 @@ class Monitoring(unittest.TestCase):
 
 class AgentFlow(unittest.TestCase):
     def test_draft(self):
-        from gsc_release import autopilot
         from hashlib import sha256
+
+        from gsc_release import autopilot
 
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp).resolve()
@@ -383,7 +387,50 @@ class AgentFlow(unittest.TestCase):
             self.assertTrue((args.output / "candidate.json").is_file())
             self.assertEqual(source.read_bytes(), body)
             self.assertFalse((args.output / "PR.md").exists())
+            page = (args.output / "index.html").read_text(encoding="utf8")
+            self.assertIn("Review the candidate", page)
+            self.assertNotIn("<title>Old</title>", page)
+            self.assertEqual(
+                sha256((args.output / "index.html").read_bytes()).hexdigest(),
+                result["files"]["index.html"],
+            )
             with self.assertRaises(ValueError):
+                autopilot(args)
+            from gsc_server import _local_review
+
+            path = args.output / "plan.json"
+            original = path.read_bytes()
+            reviewed = json.loads(original)
+            shared = "layout.html"
+            reviewed["sources"][shared] = "a" * 64
+            reviewed["tasks"].append(
+                dict(
+                    source=shared,
+                    sha256="a" * 64,
+                    priority="P1",
+                    routes=["/"],
+                    ownership={"/": "shared"},
+                )
+            )
+            reviewed["shared_templates"][shared] = {"affected_urls": [args.base + "/"]}
+            path.write_text(json.dumps(reviewed))
+            with patch.dict(os.environ, {"SERPWEFT_PLAN": str(path)}, clear=True):
+                self.assertEqual(
+                    len(_local_review(args.base + "/", args.base + "/", 28)["sources"]),
+                    2,
+                )
+                reviewed["shared_templates"][shared]["affected_urls"] = []
+                path.write_text(json.dumps(reviewed))
+                with self.assertRaisesRegex(ValueError, "Shared coverage"):
+                    _local_review(args.base + "/", args.base + "/", 28)
+            path.write_bytes(original)
+            args.edits = None
+            args.candidate = args.output / "candidate.json"
+            args.approve_sha256 = result["candidate_sha256"]
+            args.trusted_check = args.output.parent / "check.py"
+            args.output = args.output.parent / "stale"
+            source.write_bytes(body + b" ")
+            with self.assertRaisesRegex(ValueError, "Reviewed plan changed"):
                 autopilot(args)
 
 
@@ -419,6 +466,9 @@ class Independent(unittest.TestCase):
             return pilot(dict(reviews=rows))["independent_gate"]
 
         self.assertEqual(check()["decision"], "review_candidate")
+        rows[0]["simulated"] = True
+        self.assertIn("labels", check()["unmet"])
+        rows[0].pop("simulated")
         rows[0]["labels"][0].pop("second_verdict")
         self.assertIn("paired", check()["unmet"])
         rows[0]["production"] = False

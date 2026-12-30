@@ -3465,32 +3465,59 @@ def _run_approved_crawl(site_url):
     import hashlib
     from gsc_release import strict_json
     from gsc_live import crawl
+
     path = Path(os.environ["SERPWEFT_CRAWL_JOB"])
     output = Path(os.environ["SERPWEFT_CRAWL_REPORT"])
-    if (not path.is_absolute() or path.is_symlink() or not path.is_file()
-            or path.stat().st_size>1000000 or not output.is_absolute() or output.exists()):
+    if (
+        not path.is_absolute()
+        or path.is_symlink()
+        or not path.is_file()
+        or path.stat().st_size > 1000000
+        or not output.is_absolute()
+        or output.exists()
+    ):
         raise ValueError("Invalid job paths")
     raw = path.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     if digest != os.environ["SERPWEFT_CRAWL_SHA256"]:
         raise ValueError("Job changed")
     job = strict_json(raw)
-    if (set(job)-{"host","seeds","depth","authorized","budget","delay_ms","pagination","link_limit"}
-            or job["authorized"] is not True or type(job["budget"]) is not int
-            or not 2<=job["budget"]<=20 or not 500<=job.get("delay_ms",1000)<=2000
-            or not gsc_page.page_in_property(site_url,"https://"+job["host"]+"/")
-            or job["host"] not in os.getenv("SERPWEFT_WATCH_HOSTS","").split(",")):
+    if (
+        set(job)
+        - {
+            "host",
+            "seeds",
+            "depth",
+            "authorized",
+            "budget",
+            "delay_ms",
+            "pagination",
+            "link_limit",
+        }
+        or job["authorized"] is not True
+        or type(job["budget"]) is not int
+        or not 2 <= job["budget"] <= 20
+        or not 500 <= job.get("delay_ms", 1000) <= 2000
+        or not gsc_page.page_in_property(site_url, "https://" + job["host"] + "/")
+        or job["host"] not in os.getenv("SERPWEFT_WATCH_HOSTS", "").split(",")
+    ):
         raise ValueError("Job outside scope")
     # Exclusive creation persists across retries and concurrent MCP sessions.
-    receipt = output.with_name(output.name+".started")
-    with receipt.open("x",encoding="ascii") as stream:
+    receipt = output.with_name(output.name + ".started")
+    with receipt.open("x", encoding="ascii") as stream:
         stream.write(digest)
     report = crawl(job)
-    with output.open("x",encoding="utf8") as stream:
-        os.chmod(output,0o600)
-        json.dump(report,stream,allow_nan=False)
-    return dict(site_url=site_url,job_sha256=digest,requests=report["requests"],
-                incomplete=report["incomplete"],pending=report["pending"],stop=report["stop"])
+    with output.open("x", encoding="utf8") as stream:
+        os.chmod(output, 0o600)
+        json.dump(report, stream, allow_nan=False)
+    return dict(
+        site_url=site_url,
+        job_sha256=digest,
+        requests=report["requests"],
+        incomplete=report["incomplete"],
+        pending=report["pending"],
+        stop=report["stop"],
+    )
 
 
 async def run_approved_crawl(site_url: str) -> dict[str, Any]:
@@ -3552,7 +3579,7 @@ def _crawl_summary(site_url):
             if not urlsplit(url).query
             and urlsplit(url).hostname in hosts
             and url.startswith("https://")
-        )[:20]
+        )[:19]
         if seeds and len(hosts) == 1:
             config = dict(
                 authorized=False,
@@ -3616,7 +3643,11 @@ def _local_review(site_url, page_url, days):
                 raise ValueError("Source mismatch")
             sources.append(dict(source=name,sha256=task["sha256"],priority=task["priority"],
                                 ownership=task["ownership"][route],affected=len(task["routes"])))
-    if len(sources)>1:
+            if task["ownership"][route] == "shared":
+                declared = before.get("shared_templates", {}).get(name, {}).get("affected_urls", [])
+                if set(declared) != {origin + path for path in task["routes"]}:
+                    raise ValueError("Shared coverage mismatch")
+    if sum(s["ownership"] != "shared" for s in sources) > 1:
         raise ValueError("Ambiguous owner")
     next_step = "review_scope" if before["unresolved"] or before["skipped"] else "human_review"
     comparison = None
@@ -4220,6 +4251,7 @@ def main():
     fix.add_argument("--output", type=Path, help="New private JSON plan")
     auto = cmds.add_parser("autopilot",help="Plan edits and rehearse a reviewed candidate privately")
     auto.add_argument("--allow-source", action="append",required=True)
+    auto.add_argument("--language",choices=("en","tr"),default="en")
     auto.add_argument("--sources",type=Path)
     auto.add_argument("--output",type=Path,required=True)
     auto.add_argument("--edits",type=Path)
