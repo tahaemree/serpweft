@@ -612,6 +612,9 @@ def pilot(data):
             missed += verdict == "missed"
     rules = {}
     paired = disputed = field_due = 0
+    critical_hits = critical_missed = 0
+    rollbacks = deployments = unknown_rollbacks = pending = 0
+    field_seconds = []
     field_projects = set()
     field_reviews = field_count = field_hits = field_wrong = field_missed = 0
     measured_projects = set()
@@ -623,6 +626,16 @@ def pilot(data):
         field_projects.add(row["project"])
         field_reviews += 1
         field_due += row.get("followup") == "due"
+        field_seconds.append(row["seconds"])
+        pending += row.get("followup","pending")=="pending"
+        if row.get("followup") in ("due","measured"):
+            deployments += 1
+            if "rolled_back" not in row:
+                unknown_rollbacks += 1
+            elif type(row["rolled_back"]) is not bool:
+                raise ValueError("Expected rollback flag")
+            else:
+                rollbacks += int(row["rolled_back"])
         other = row.get("second_reviewer")
         if other is not None and (not isinstance(other,str) or not other.strip()
                 or other.strip().casefold()==row["reviewer"].strip().casefold()):
@@ -630,6 +643,11 @@ def pilot(data):
         if row.get("followup") == "measured":
             measured_projects.add(row["project"])
         for label in row["labels"]:
+            if type(label.get("critical",False)) is not bool:
+                raise ValueError("Expected critical flag")
+            if label.get("critical"):
+                critical_hits += label["verdict"]=="confirmed"
+                critical_missed += label["verdict"]=="missed"
             if "second_verdict" in label:
                 if not other or label["second_verdict"] not in ("confirmed","missed","intentional","false_alarm"):
                     raise ValueError("Check second verdict and reviewer")
@@ -653,11 +671,27 @@ def pilot(data):
     enough_field = len(field_projects)>=5 and field_reviews>=100 and field_count>=500
     field_ready = (enough_field and not field_missed and field_hits>=0.95*reviewed
                    and measured_projects == field_projects and not field_due and not disputed)
+    critical_n = critical_hits+critical_missed
+    checks = dict(projects=len(field_projects)>=5, changes=field_reviews>=100, labels=field_count>=500,
+                  paired=paired==field_count and paired>0, agreement=not disputed,
+                  followup=bool(field_projects) and measured_projects==field_projects and not field_due and not pending,
+                  rollback_data=bool(deployments) and not unknown_rollbacks,
+                  critical_recall=bool(critical_n) and critical_hits>=0.98*critical_n,
+                  alert_quality=bool(reviewed) and field_wrong<0.02*reviewed)
+    independent = dict(checks=checks, decision="review_candidate" if all(checks.values()) else "hold",
+        unmet=[key for key,value in checks.items() if not value],
+        critical_cases=critical_n,critical_recall=critical_hits/critical_n if critical_n else None,
+        critical_recall_ci95=_wilson(critical_hits,critical_n),
+        false_alert_share=field_wrong/reviewed if reviewed else None,
+        deployed=deployments,rollback_unknown=unknown_rollbacks,
+        rollback_share=rollbacks/deployments if deployments and not unknown_rollbacks else None,
+        pending=pending, p95_seconds=sorted(field_seconds)[math.ceil(len(field_seconds)*0.95)-1] if field_seconds else None)
     precision = real / (real + wrong) if real + wrong else None
     sufficient = len(sites)>=5 and len(prs)>=100 and len(ids)>=200 and tracked>0
     precision_ok = sufficient and real+wrong>=200 and precision>=0.95
     ready = precision_ok and tracked==settled and not missed
     return dict(
+        independent_gate=independent,
         field=dict(paired=paired, disagreements=disputed, agreement=1-disputed/paired if paired else None,
                    unpaired=field_count-paired, outstanding=field_due, projects=len(field_projects),reviews=field_reviews,labels=field_count,
                    measured_projects=len(measured_projects),rules=rules,

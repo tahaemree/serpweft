@@ -385,3 +385,43 @@ class AgentFlow(unittest.TestCase):
             self.assertFalse((args.output / "PR.md").exists())
             with self.assertRaises(ValueError):
                 autopilot(args)
+
+
+class Independent(unittest.TestCase):
+    def test_paired_only(self):
+        from gsc_ops import pilot
+
+        rows = [
+            dict(
+                project=str(i % 5),
+                pr=str(i),
+                reviewer="a",
+                second_reviewer="b",
+                production=True,
+                seconds=1,
+                rolled_back=False,
+                followup="measured",
+                labels=[
+                    dict(
+                        id=str(j),
+                        rule="index",
+                        critical=True,
+                        verdict="confirmed",
+                        second_verdict="confirmed",
+                    )
+                    for j in range(5)
+                ],
+            )
+            for i in range(100)
+        ]
+
+        def check():
+            return pilot(dict(reviews=rows))["independent_gate"]
+
+        self.assertEqual(check()["decision"], "review_candidate")
+        rows[0]["labels"][0].pop("second_verdict")
+        self.assertIn("paired", check()["unmet"])
+        rows[0]["production"] = False
+        self.assertIn("labels", check()["unmet"])
+        rows[1]["followup"] = "pending"
+        self.assertIn("followup", check()["unmet"])
