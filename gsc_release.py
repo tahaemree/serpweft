@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "16.0.1"
+PRODUCER = "16.0.2"
 
 
 def strict_json(raw):
@@ -345,6 +345,14 @@ def rehearse(root, plan, raw, allowed, approval, verifier, *, recheck=False, sou
             or len(raw)>8_000_000 or hashlib.sha256(raw).hexdigest() != approval):
         raise ValueError("Check candidate approval and trusted external verifier")
     changes = strict_json(raw)
+    if recheck:
+        from gsc_workspace import _source_map
+        scope = plan["scope"]
+        mapping, manifest, framework, _, shared = _source_map(sources,scope)
+        if (hashlib.sha256(json.dumps(mapping,sort_keys=True).encode()).hexdigest()!=scope["mapping"]
+                or manifest!=scope["manifest"] or framework!=scope["framework"]
+                or shared!=plan["shared_templates"]):
+            raise ValueError("Check source mapping before rehearsal")
     planned = {t["source"] for t in plan["tasks"]}
     if (not isinstance(changes,dict) or not changes or not set(changes) <= planned.intersection(allowed)
             or plan["skipped"] or plan["unresolved"] or plan["next_step"]!="human_review"):

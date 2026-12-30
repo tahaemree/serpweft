@@ -121,6 +121,8 @@ def observe(row, *, fetch=None, snapshot=None):
         for _ in range(row.get("max_redirects", 0)):
             if status not in (301, 302, 303, 307, 308):
                 break
+            if not headers.get("Location", "").strip():
+                return ["redirect_missing_location"]
             target = urljoin(current, headers.get("Location", ""))
             u = urlsplit(target)
             if (
@@ -1054,6 +1056,9 @@ def crawl(data):
                 stopped=row["state"]="backoff"
                 break
             if status in (301,302,303,307,308):
+                if not headers.get("Location","").strip():
+                    row["state"]="redirect_missing_location"
+                    continue
                 target=urljoin(url,headers.get("Location",""))
                 row["state"]="redirect_out_of_scope"
                 if permitted(target):

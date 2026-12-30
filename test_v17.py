@@ -30,3 +30,61 @@ class Identity(unittest.TestCase):
         self.assertTrue(geo_import(p, [dict(p, domain="Example.ORG", brand="EXAMPLE")]))
         with self.assertRaises(ValueError):
             geo_import(p, [dict(p, domain="other.org")])
+
+
+class Preflight(unittest.TestCase):
+    def test_gap(self):
+        from gsc_competition import market_history
+
+        d = example("market-history")
+        d["exports"][1]["as_of"] = d["as_of"] = "2026-01-04"
+        r = next(s for s in market_history(d)["series"] if s["host"] == "example.org")
+        self.assertIsNone(r["change"])
+        self.assertEqual(r["observed_change"], 3)
+
+    def test_redirect(self):
+        from gsc_live import crawl
+
+        url = "https://example.org/"
+        with (
+            patch.dict(os.environ, SERPWEFT_WATCH_HOSTS="example.org"),
+            patch("time.sleep"),
+            patch(
+                "gsc_live.request",
+                side_effect=[(404, Message(), ""), (301, Message(), "")],
+            ),
+        ):
+            report = crawl(
+                dict(authorized=True, host="example.org", seeds=[url], budget=3)
+            )
+        self.assertEqual(report["pages"][url]["state"], "redirect_missing_location")
+
+    def test_mapping(self):
+        from gsc_release import rehearse
+        from hashlib import sha256
+
+        plan = dict(
+            tasks=[dict(source="a")],
+            unresolved=[],
+            skipped=0,
+            next_step="human_review",
+            scope=dict(mapping="bad", origin="https://example.org", framework="static"),
+        )
+        raw = b'{"a":"new"}'
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch("subprocess.check_output") as runner,
+        ):
+            hook = Path(tmp) / "hook.py"
+            hook.write_text("pass")
+            with self.assertRaisesRegex(ValueError, "mapping"):
+                rehearse(
+                    Path.cwd(),
+                    plan,
+                    raw,
+                    ["a"],
+                    sha256(raw).hexdigest(),
+                    hook,
+                    recheck=True,
+                )
+            runner.assert_not_called()

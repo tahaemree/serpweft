@@ -1186,12 +1186,9 @@ def analyze_project(args):
                 origin=base, pages=pages, auto_publish=False,
                 sitemap_findings=sitemap_findings, traffic_unmatched=len(traffic.keys()-targets.keys()))
 
-def review_tasks(args, report):
-    from hashlib import sha256
+def _source_map(sources, report):
     from gsc_release import strict_json
-
-    root = args.root.resolve(strict=True)
-    mapping = strict_json(args.sources.read_bytes()) if args.sources else {}
+    mapping = strict_json(sources.read_bytes()) if sources else {}
     manifest = isinstance(mapping,dict) and "verified" in mapping
     framework = report.get("framework","static")
     checks = []
@@ -1212,6 +1209,15 @@ def review_tasks(args, report):
     if not isinstance(mapping, dict) or any(not key.startswith("/") or not isinstance(v, str)
                                             for key,v in mapping.items()):
         raise ValueError("Expected route map")
+    return mapping, manifest, framework, checks, shared
+
+
+def review_tasks(args, report):
+    from hashlib import sha256
+    from gsc_release import strict_json
+
+    root = args.root.resolve(strict=True)
+    mapping, manifest, framework, checks, shared = _source_map(args.sources, report)
     allowed = {}
     for name in args.allow_source:
         _check_path(name)

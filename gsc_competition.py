@@ -828,6 +828,11 @@ def market_history(data):
                                           difficulty=point["difficulty"],source=point["source"]))
     opportunities.sort(key=lambda item:(item["rank"],item["keyword"]))
     stale = dates[-1] != data["as_of"]
+    for row in series:
+        row["observed_change"] = row["change"]
+        row["observed_url_changed"] = row["url_changed"]
+        if stale or interval != 1:
+            row["change"] = row["url_changed"] = None
     return dict(opportunities=[] if stale else opportunities[:limits["max_findings"]],
                 stale=stale,last_observed=dates[-1],
                 provider=provider, locale=locale, device=device, timeline=timeline, series=series,
@@ -860,10 +865,6 @@ def market_inbox(data, folder, through):
     result.update(last_observed=max(days), stale=through not in days)
     if result["stale"]:
         result["opportunities"] = []
-    if through not in days or date.fromordinal(end.toordinal()-1).isoformat() not in days:
-        for row in result["series"]:
-            row["observed_change"] = row["change"]
-            row["change"] = row["url_changed"] = None
     return dict(result, missing_days=missing, through=through, blocking=int(bool(missing)))
 
 def market_portfolio(data):
