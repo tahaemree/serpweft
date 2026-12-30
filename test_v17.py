@@ -119,3 +119,22 @@ class Shared(unittest.TestCase):
         self.assertEqual(len(result["side_cleared"]), 1)
         t["routes"] = ["/a"]
         self.assertIn("unverified_improvement", compare_plans(b, a)["reasons"])
+
+
+class Stability(unittest.TestCase):
+    def test_window(self):
+        from unittest.mock import MagicMock
+        from gsc_capture import _settle
+
+        page = MagicMock(url="site")
+        page.evaluate_handle.return_value.evaluate.return_value = [0, "true"]
+        state = {"serial": 1, "pending": {1}}
+        self.assertEqual(
+            _settle(page, 3750, float("inf"), "site", True, 12500, state),
+            (12500, 0, False),
+        )
+        state["pending"].clear()
+        self.assertEqual(
+            _settle(page, 3750, float("inf"), "site", True, 12500, state),
+            (12500, 0, True),
+        )
