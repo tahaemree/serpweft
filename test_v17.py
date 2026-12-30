@@ -299,3 +299,44 @@ class Editorial(unittest.TestCase):
         p["pages"][1]["embedding"] = [1]
         with self.assertRaises(ValueError):
             content_map(p)
+
+
+class Monitoring(unittest.TestCase):
+    def test_recurrence(self):
+        from gsc_live import pulse, pulse_history
+
+        url = "https://example.org/"
+        h = Message()
+        h["Content-Type"] = "text/html"
+        body = '<meta name="robots" content="noindex">'
+        it = iter([body, "<h1>Normal</h1>", body])
+
+        def get(u, headers):
+            return (404, h, "") if u.endswith("robots.txt") else (200, h, next(it))
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(
+                os.environ,
+                SERPWEFT_PULSE_DB=str(Path(tmp).resolve() / "pulse.db"),
+                SERPWEFT_WATCH_HOSTS="example.org",
+            ),
+            patch("gsc_live.request", get),
+            patch("time.sleep"),
+        ):
+            for t in [100, 160, 220]:
+                pulse(
+                    dict(
+                        host="example.org",
+                        authorized=True,
+                        interval_seconds=60,
+                        pages=[dict(url=url, indexable=True, canonical=None)],
+                    ),
+                    now=t,
+                )
+            result = pulse_history(dict(url=url, authorized=True))
+            self.assertEqual(result["repeated"], ["index_intent"])
+            self.assertEqual(result["priority"], "P0")
+            self.assertIn("headings", result["revisions"][1]["changed"])
+            with self.assertRaises(ValueError):
+                pulse_history(dict(url="https://example.net/", authorized=True))

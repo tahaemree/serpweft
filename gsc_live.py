@@ -175,7 +175,10 @@ def observe(row, *, fetch=None, snapshot=None):
         if actual != (normalize_url(expected) if expected else None):
             issues.append("canonical")
         if snapshot is not None:
+            meta = report["metadata"]
             snapshot.update(title=titles, canonical=actual, noindex="noindex" in codes,
+                            description=meta.get("descriptions"),headings=meta.get("headings"),
+                            links=sorted(meta.get("links",[])),copy_signals=meta.get("_copy"),
                             hreflang=report["metadata"]["alternates"],
                             schema=sorted(report["metadata"]["schema_types"]))
         if "title" in row and report["metadata"]["titles"] != [row["title"]]:
@@ -1324,6 +1327,7 @@ def _pulse_tick(data, *, now=None):
         db.execute("CREATE TABLE IF NOT EXISTS pauses(host TEXT PRIMARY KEY, until INTEGER)")
         db.execute("CREATE TABLE IF NOT EXISTS events(ts INTEGER, url TEXT, event TEXT, issue TEXT)")
         db.execute("CREATE INDEX IF NOT EXISTS recent_events ON events(ts)")
+        db.execute("CREATE INDEX IF NOT EXISTS page_events ON events(url,ts)")
         db.execute("CREATE TABLE IF NOT EXISTS revisions(url TEXT, ts INTEGER, fields TEXT, PRIMARY KEY(url, ts))")
         db.execute("CREATE TABLE IF NOT EXISTS deliveries(host TEXT PRIMARY KEY, cursor INTEGER)")
         paused = db.execute("SELECT until FROM pauses WHERE host=?", (host,)).fetchone()
@@ -1412,7 +1416,9 @@ def _pulse_tick(data, *, now=None):
                     db.execute("DELETE FROM revisions WHERE url=? AND ts NOT IN "
                                "(SELECT ts FROM revisions WHERE url=? ORDER BY ts DESC LIMIT 30)",(url,url))
                     history.insert(0,(timestamp,json.dumps(fields)))
+            priority = _incident_priority(current)
             report["checked"].append(dict(url=url,status=status,issues=sorted(current),changed=changed,
+                                          priority=priority,
                                           revisions=[t for t,_ in history[:30]]))
             report["pending"] -= 1
     return report
@@ -1564,3 +1570,48 @@ def geo_sample(data):
         raise ValueError(
             "Unusable sample. Check reservation before retrying."
         ) from None
+
+def _incident_priority(issues):
+    if any(code=="index_intent" or code.startswith("http_") for code in issues):
+        return "P0"
+    if any("canonical" in code or "hreflang" in code for code in issues):
+        return "P1"
+    return "P2" if issues else None
+
+
+def pulse_history(data):
+    import sqlite3
+    from pathlib import Path
+    from contextlib import closing
+    from collections import Counter
+    url = data["url"]
+    u = urlsplit(url)
+    path = Path(os.environ["SERPWEFT_PULSE_DB"])
+    if (data.get("authorized") is not True or u.scheme!="https" or not u.hostname
+            or u.hostname!=u.netloc or u.query or u.fragment or not u.path
+            or u.hostname not in os.getenv("SERPWEFT_WATCH_HOSTS","").split(",")
+            or not path.is_absolute() or path.is_symlink() or not path.is_file()):
+        raise ValueError("Select one monitored public URL and its private database")
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)) as db:
+        db.execute("BEGIN")
+        current = db.execute("SELECT issues,due FROM jobs WHERE url=?",(url,)).fetchone()
+        if not current:
+            raise ValueError("No history for URL")
+        events = db.execute("SELECT ts,event,issue FROM events WHERE url=? ORDER BY ts DESC,rowid DESC LIMIT 101",
+                            (url,)).fetchall()
+        snapshots = db.execute("SELECT ts,fields FROM revisions WHERE url=? ORDER BY ts DESC LIMIT 30",
+                               (url,)).fetchall()
+    changes = []
+    previous = None
+    for ts,raw in reversed(snapshots):
+        fields = json.loads(raw)
+        delta = None if previous is None else sorted(
+            k for k in previous.keys()|fields.keys() if fields.get(k)!=previous.get(k))
+        changes.append(dict(timestamp=ts,changed=delta))
+        previous = fields
+    issues = json.loads(current[0])
+    counts = Counter(issue for _,event,issue in events[:100] if event=="opened")
+    return dict(url=url,requests=0,open_issues=issues,priority=_incident_priority(issues),
+                next_due=current[1], revisions=changes, events_truncated=len(events)>100,
+                repeated=sorted(code for code,n in counts.items() if n>=2),
+                events=[dict(timestamp=t,event=e,issue=i) for t,e,i in events[:100]])
