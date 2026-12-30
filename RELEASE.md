@@ -1,3 +1,3 @@
-## Connect project review, markets and measurement
+## Normalize market and panel identities
 
-Start with [the v16 guide](V16.md). Use `audit-project`, `plan`, `simulate` and `verify`. Compare scoped portfolios and matched traffic, seed authorized sitemaps, pin AI observations and schedule budgeted daily samples. Existing CLI names remain available. Missing evidence can now block a review.
+Market history and portfolios match normalized hosts. GEO imports accept case differences while rejecting foreign panels.

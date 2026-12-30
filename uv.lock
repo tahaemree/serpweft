@@ -1310,7 +1310,7 @@ wheels = [
 
 [[package]]
 name = "serpweft"
-version = "16.0.0"
+version = "16.0.1"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },

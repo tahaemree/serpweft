@@ -760,6 +760,13 @@ def market_history(data):
         raise ValueError("Separate markets or reduce the aggregate budget")
     provider, locale, device = markets.pop()
     spec = KW_MAP[provider]
+    if data.get("competitors") is not None:
+        if not isinstance(data["competitors"], list):
+            raise ValueError("Expected competitor list")
+        rivals = {_host(host) for host in data["competitors"]}
+        if None in rivals:
+            raise ValueError("Invalid competitor")
+        data = dict(data, competitors=sorted(rivals))
     timeline = []
     tracks = defaultdict(dict)
     previous = None
@@ -867,7 +874,7 @@ def market_portfolio(data):
     seen = set()
     rows = []
     for panel in panels:
-        if panel["own_domain"] != data["own_domain"] or panel["as_of"] != data["as_of"]:
+        if _host(panel["own_domain"]) != _host(data["own_domain"]) or panel["as_of"] != data["as_of"]:
             raise ValueError("Use one property and reporting date")
         result = market_history(panel)
         key = tuple(result[k].casefold() for k in ("provider", "locale", "device"))

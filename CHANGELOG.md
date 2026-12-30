@@ -1,3 +1,9 @@
+# SerpWeft 16.0.1
+
+## Normalize market and panel identities
+
+Market history and portfolios match normalized hosts. GEO imports accept case differences while rejecting foreign panels.
+
 # SerpWeft 16.0.0
 
 ## Connect project review, markets and measurement

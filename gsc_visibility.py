@@ -843,8 +843,8 @@ def _merge_geo(panel, batches):
     if panel.get('authorized') is not True or len(dates) != len(panel['dates']):
         raise ValueError('Invalid base panel')
     for batch in chain([panel], batches):
-        if (batch.get("authorized") is not True or batch["domain"] != panel["domain"]
-                or batch["brand"] != panel["brand"]):
+        if (batch.get("authorized") is not True or any(_text(batch[k]).casefold() != _text(panel[k]).casefold()
+                for k in ("domain", "brand"))):
             raise ValueError("Panel scope mismatch")
         for row in _list(batch["observations"], "observations", 500000):
             row = dict(row, topic=" ".join(_text(row["topic"]).casefold().split()))
