@@ -3461,6 +3461,53 @@ async def generate_seo_backlog(
         return _tool_error(_safe_error(exc))
 
 
+def _run_approved_crawl(site_url):
+    import hashlib
+    from gsc_release import strict_json
+    from gsc_live import crawl
+    path = Path(os.environ["SERPWEFT_CRAWL_JOB"])
+    output = Path(os.environ["SERPWEFT_CRAWL_REPORT"])
+    if (not path.is_absolute() or path.is_symlink() or not path.is_file()
+            or path.stat().st_size>1000000 or not output.is_absolute() or output.exists()):
+        raise ValueError("Invalid job paths")
+    raw = path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != os.environ["SERPWEFT_CRAWL_SHA256"]:
+        raise ValueError("Job changed")
+    job = strict_json(raw)
+    if (set(job)-{"host","seeds","depth","authorized","budget","delay_ms","pagination","link_limit"}
+            or job["authorized"] is not True or type(job["budget"]) is not int
+            or not 2<=job["budget"]<=20 or not 500<=job.get("delay_ms",1000)<=2000
+            or not gsc_page.page_in_property(site_url,"https://"+job["host"]+"/")
+            or job["host"] not in os.getenv("SERPWEFT_WATCH_HOSTS","").split(",")):
+        raise ValueError("Job outside scope")
+    # Exclusive creation persists across retries and concurrent MCP sessions.
+    receipt = output.with_name(output.name+".started")
+    with receipt.open("x",encoding="ascii") as stream:
+        stream.write(digest)
+    report = crawl(job)
+    with output.open("x",encoding="utf8") as stream:
+        os.chmod(output,0o600)
+        json.dump(report,stream,allow_nan=False)
+    return dict(site_url=site_url,job_sha256=digest,requests=report["requests"],
+                incomplete=report["incomplete"],pending=report["pending"],stop=report["stop"])
+
+
+async def run_approved_crawl(site_url: str) -> dict[str, Any]:
+    """Spend one pinned crawl approval and write the host report."""
+    if site_url not in ALLOWED_SITES:
+        return _tool_error("Property not permitted.")
+    try:
+        return await asyncio.to_thread(_run_approved_crawl,site_url)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError, OverflowError):
+        return _tool_error("Check host scope, job digest and one-use receipt before retrying.")
+
+
+if os.getenv("SERPWEFT_CRAWL_JOB") and os.getenv("SERPWEFT_CRAWL_SHA256"):
+    mcp.tool(annotations=ToolAnnotations(read_only_hint=False,destructive_hint=False,
+             open_world_hint=True))(run_approved_crawl)
+
+
 def _crawl_summary(site_url):
     from gsc_release import strict_json
     from collections import Counter

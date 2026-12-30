@@ -176,3 +176,50 @@ class Rendered(unittest.TestCase):
         drift = run("0" * 64)
         self.assertEqual(list(drift["pages"]), [url])
         self.assertTrue(drift["incomplete"])
+
+
+class Approved(unittest.IsolatedAsyncioTestCase):
+    async def test_one_use(self):
+        from test_gsc_server import _load_module
+        from hashlib import sha256
+
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp).resolve() / "job.json"
+            p.write_text(
+                json.dumps(
+                    dict(
+                        host="example.com",
+                        budget=3,
+                        seeds=["https://example.com/"],
+                        authorized=True,
+                    )
+                )
+            )
+            with (
+                patch.dict(
+                    os.environ,
+                    SERPWEFT_CRAWL_JOB=str(p),
+                    SERPWEFT_CRAWL_SHA256=sha256(p.read_bytes()).hexdigest(),
+                    SERPWEFT_WATCH_HOSTS="example.com",
+                    SERPWEFT_CRAWL_REPORT=str(p.with_name("out.json")),
+                ),
+                patch(
+                    "gsc_live.crawl",
+                    return_value=dict(
+                        requests=2, incomplete=False, pending=0, stop=None
+                    ),
+                ) as call,
+            ):
+                mod = _load_module()
+                tool = next(
+                    t
+                    for t in await mod.mcp.list_tools()
+                    if t.name == "run_approved_crawl"
+                )
+                self.assertFalse(tool.annotations.read_only_hint)
+                await mod.run_approved_crawl("sc-domain:other.com")
+                call.assert_not_called()
+                result = await mod.run_approved_crawl("sc-domain:example.com")
+                self.assertEqual(result["requests"], 2)
+                await mod.run_approved_crawl("sc-domain:example.com")
+                call.assert_called_once()
