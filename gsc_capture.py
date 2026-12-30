@@ -954,7 +954,7 @@ def _make_failed_page_record(
     }
 
 
-def _settle(page, minimum, deadline, expected, critical=False):
+def _settle(page, minimum, deadline, expected, critical=False, critical_ms=8000, activity=None):
     """Watch late changes without extending the caller's deadline."""
     observer = page.evaluate_handle("""() => {
         const state = {n: 0}
@@ -965,7 +965,8 @@ def _settle(page, minimum, deadline, expected, critical=False):
     }""")
     elapsed = previous = quiet = 0
     try:
-        window = 8000 if critical else 5000
+        window = critical_ms if critical else 5000
+        serial = activity["serial"] if activity else 0
         while elapsed < window:
             step = min(250, window-elapsed)
             if time.monotonic() + step/1000 > deadline:
@@ -974,7 +975,10 @@ def _settle(page, minimum, deadline, expected, critical=False):
             if page.url != expected:
                 raise ValueError("Route changed during observation")
             count, ready = observer.evaluate("o => o.read()")
-            quiet = quiet+step if count == previous else 0
+            idle = not activity or (not activity["pending"] and serial == activity["serial"])
+            if activity:
+                serial = activity["serial"]
+            quiet = quiet+step if count == previous and idle else 0
             previous = count
             elapsed += step
             if not critical and elapsed >= minimum and quiet >= 750 and ready == 'true':
@@ -997,6 +1001,7 @@ def capture_pages(
     settle_ms: int = 0,
     adaptive: bool = False,
     critical: bool = False,
+    critical_ms: int = 12500,
     timeout_ms: int = DEFAULT_TIMEOUT_MS,
     total_timeout_s: int = DEFAULT_TOTAL_TIMEOUT_S,
     max_pages: int = DEFAULT_MAX_PAGES,
@@ -1013,6 +1018,8 @@ def capture_pages(
     canonical_origin, origin_key = validate_origin(origin)
     if device not in DEVICES:
         raise ValueError("Invalid device profile")
+    if type(critical_ms) is not int or not 8000 <= critical_ms <= 20000:
+        raise ValueError("Invalid critical window")
     if type(settle_ms) is not int or not 0 <= settle_ms <= min(5000,timeout_ms):
         raise ValueError("Invalid settle delay")
     if wait_until not in ("load", "domcontentloaded", "networkidle"):
@@ -1186,6 +1193,17 @@ def capture_pages(
                         if _is_valid_status(status_val) and status_val >= 400:
                             network["http_error_count"] += 1
 
+                    activity = {"serial":0, "pending":set()}
+                    if adaptive:
+                        def started(req, state=activity):
+                            state["serial"] += 1
+                            state["pending"].add(id(req))
+                        def finished(req, state=activity):
+                            state["serial"] += 1
+                            state["pending"].discard(id(req))
+                        page.on("request",started)
+                        page.on("requestfinished",finished)
+                        page.on("requestfailed",finished)
                     page.on("console", on_console)
                     page.on("pageerror", on_page_error)
                     page.on("requestfailed", on_request_failed)
@@ -1304,7 +1322,8 @@ def capture_pages(
                                         raise TimeoutError
                                     if adaptive:
                                         timing["delay_ms"], timing["mutations"], timing["quiet"] = _settle(
-                                            page, settle_ms, deadline, resp_url, critical)
+                                            page, settle_ms, deadline, resp_url, critical, critical_ms, activity)
+                                        timing["pending"] = len(activity["pending"])
                                     else:
                                         page.wait_for_timeout(settle_ms)
                                     if page.url != resp_url:

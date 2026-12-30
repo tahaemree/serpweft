@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "16.0.3"
+PRODUCER = "16.1.0"
 
 
 def strict_json(raw):
