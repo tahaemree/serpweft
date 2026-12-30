@@ -1,3 +1,3 @@
-## Normalize market and panel identities
+## Separate daily changes and validate inputs before rehearsal
 
-Market history and portfolios match normalized hosts. GEO imports accept case differences while rejecting foreign panels.
+Use observed_change for nonconsecutive snapshots. Daily change requires adjacent dates. Missing redirect destinations are explicit. Rehearsal checks source mapping before running the verifier.
