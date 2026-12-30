@@ -340,3 +340,48 @@ class Monitoring(unittest.TestCase):
             self.assertIn("headings", result["revisions"][1]["changed"])
             with self.assertRaises(ValueError):
                 pulse_history(dict(url="https://example.net/", authorized=True))
+
+
+class AgentFlow(unittest.TestCase):
+    def test_draft(self):
+        from gsc_release import autopilot
+        from hashlib import sha256
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            root = base / "project"
+            root.mkdir()
+            source = root / "index.html"
+            body = b'<title>Old</title><meta name="robots" content="noindex">'
+            source.write_bytes(body)
+            args = SimpleNamespace(
+                root=root,
+                base="https://example.org",
+                allow_source=["index.html"],
+                public=None,
+                traffic=None,
+                sources=None,
+                output=base / "out",
+                candidate=None,
+                trusted_check=None,
+                approve_sha256=None,
+                edits=base / "edits.json",
+            )
+            args.edits.write_text(
+                json.dumps(
+                    {
+                        "index.html": dict(
+                            before="noindex",
+                            after="index",
+                            sha256=sha256(body).hexdigest(),
+                        )
+                    }
+                )
+            )
+            result = autopilot(args)
+            self.assertEqual(result["next_step"], "approve_candidate")
+            self.assertTrue((args.output / "candidate.json").is_file())
+            self.assertEqual(source.read_bytes(), body)
+            self.assertFalse((args.output / "PR.md").exists())
+            with self.assertRaises(ValueError):
+                autopilot(args)

@@ -4218,7 +4218,15 @@ def main():
     fix.add_argument("--sources", type=Path)
     fix.add_argument("--baseline-plan", type=Path)
     fix.add_argument("--output", type=Path, help="New private JSON plan")
-    for command in (fix, analyze):
+    auto = cmds.add_parser("autopilot",help="Plan edits and rehearse a reviewed candidate privately")
+    auto.add_argument("--allow-source", action="append",required=True)
+    auto.add_argument("--sources",type=Path)
+    auto.add_argument("--output",type=Path,required=True)
+    auto.add_argument("--edits",type=Path)
+    auto.add_argument("--candidate",type=Path)
+    auto.add_argument("--approve-sha256")
+    auto.add_argument("--trusted-check",type=Path)
+    for command in (fix, analyze, auto):
         command.add_argument("root", nargs="?", type=Path, default=Path.cwd())
         command.add_argument("--public", type=Path)
         command.add_argument("--base", default="https://example.invalid")
@@ -4227,6 +4235,16 @@ def main():
         command.add_argument("--url-style", choices=("file", "strip-html", "directory"), default="file")
         command.add_argument("--slash-aliases", action="store_true", help="Only for verified slash redirects")
     args = parser.parse_args()
+    if args.command=="autopilot":
+        from gsc_release import autopilot
+        try:
+            result = autopilot(args)
+        except (KeyError, ValueError, TypeError, AttributeError, OSError, OverflowError, RecursionError):
+            parser.error("Check source scope, edits, candidate digest, verifier and new private output folder")
+        print(json.dumps(result,allow_nan=False))
+        if result["blocking"]:
+            raise SystemExit(1)
+        return
     if args.command in ("simulate","verify"):
         from gsc_ops import main as operate
         return operate(["simulate-links" if args.command=="simulate" else "repair-check",str(args.input)])
