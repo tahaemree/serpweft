@@ -7,7 +7,7 @@ from pathlib import Path
 from gsc_page import inspect_markup, normalize_url
 
 
-CRITICAL_FIELDS = frozenset({"robots", "canonical", "resolved_canonical", "hreflang", "nofollow", "link_targets"})
+CRITICAL_FIELDS = frozenset({"title", "robots", "canonical", "resolved_canonical", "hreflang", "nofollow", "link_targets"})
 
 
 def digest(data):
@@ -261,6 +261,9 @@ def _review(data, samples, compact=False):
             raise ValueError("Expected nonempty HTML strings")
         delta = compare_first_html_vs_dom(url, raw, dom)
         if pages[url].get("html_sha256") != delta["first_html_sha256"]:
+            if compact:
+                rows.append(dict(url=url,device=device,state="source_changed",review=True))
+                continue
             raise ValueError("Capture source differs from crawl")
         critical = CRITICAL_FIELDS
         summary = {
@@ -278,10 +281,11 @@ def _review(data, samples, compact=False):
                 ),
             )
         )
-    partial = data["crawl"].get("incomplete") is not False or bool(expected)
+    drift = sum(row.get("state")=="source_changed" for row in rows)
+    partial = data["crawl"].get("incomplete") is not False or bool(expected) or bool(drift)
     return dict(
         rows=rows,
-        missing_count=len(expected),
+        source_changed=drift, missing_count=len(expected),
         missing_sample=sorted(expected)[:50],
         partial=partial,
         requests=0,

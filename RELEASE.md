@@ -1,3 +1,3 @@
-## Observe network and DOM stability together
+## Discover links from verified rendered pages
 
-Devices now observes critical routes for 12.5 seconds by default. Set critical_ms from 8000 to 20000 with critical=true. Active network requests and recent DOM changes prevent a stable verdict. Check each observation limit.
+Crawl accepts optional renders keyed by seed or discovered HTTPS URL with html_sha256 and dom. Only matching captures expand the queue under existing robots, host and depth limits. Chunked render-review isolates source drift and blocks incomplete evidence. Title changes require review.

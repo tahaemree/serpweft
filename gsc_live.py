@@ -953,6 +953,18 @@ def crawl(data):
                 and not u.fragment and url.isascii() and url.isprintable()
                 and chr(92) not in url and " " not in url)
 
+    renders = data.get("renders",{})
+    if not isinstance(renders,dict) or len(renders)>200:
+        raise ValueError("Use up to 200 rendered pages")
+    size = 0
+    for url, capture in renders.items():
+        if (not permitted(url) or not isinstance(capture,dict)
+                or not re.fullmatch("[0-9a-f]{64}",capture["html_sha256"])
+                or not isinstance(capture["dom"],str) or not capture["dom"].strip()):
+            raise ValueError("Invalid render scope")
+        size += len(capture["dom"].encode())
+        if size > 32000000:
+            raise ValueError("Render batch exceeds 32 MB")
     seeds=data["seeds"]
     if not isinstance(seeds,list) or not 1<=len(seeds)<=5000 or not all(map(permitted,seeds)):
         raise ValueError("Invalid seed")
@@ -1015,6 +1027,8 @@ def crawl(data):
     # Single-writer local checkpoint for a bounded, named crawl.
     if run is not None:
         scope_fields = [host, seeds, depth, data.get("pagination"), sorted(sitemap)]
+        if renders:
+            scope_fields.append(hashlib.sha256(json.dumps(renders,sort_keys=True).encode()).hexdigest())
         if include_sitemap:
             scope_fields.append("seed_sitemap")
         if limit != 2000:
@@ -1087,7 +1101,22 @@ def crawl(data):
                        alternates=meta["alternates"], title=(meta["titles"] or [""])[0][:512])
             if canonical and permitted(canonical):
                 groups[canonical].append(url)
-            targets=sorted(u for u in meta["links"] if permitted(u))
+            targets={u for u in meta["links"] if permitted(u)}
+            if url in renders:
+                capture = renders[url]
+                if capture["html_sha256"] != row["html_sha256"]:
+                    row["render_state"]="source_changed"
+                else:
+                    from gsc_capture import compare_first_html_vs_dom
+                    dom = capture["dom"]
+                    diff = compare_first_html_vs_dom(url, body, dom)
+                    final = inspect_markup(url,dom,True,full_metadata=True)[0]["metadata"]
+                    added = {u for u in final["links"] if permitted(u)} - targets
+                    row.update(render_state="matched",render_changes=diff["changed_fields"],
+                               render_added=sorted(added)[:limit],render_added_count=len(added))
+                    meta["nofollow"] = sorted(set(meta["nofollow"]) | set(final["nofollow"]))
+                    targets.update(added)
+            targets=sorted(targets)
             if len(targets)>limit:
                 row["omitted_links"] = len(targets)-limit
                 row["truncated"]=True
@@ -1171,9 +1200,10 @@ def crawl(data):
             if peer.get("state") == "observed" and url not in peer["alternates"].values():
                 codes.add("hreflang_missing_return")
         row["codes"] = sorted(codes)
-    return dict(requests=requests, stop=stopped, pending=len(queue), pages=pages, links=links,
+    unverified = sorted(u for u in renders if pages.get(u,{}).get("render_state")!="matched")
+    return dict(render_unverified=unverified, requests=requests, stop=stopped, pending=len(queue), pages=pages, links=links,
                 frontier=[item[0] for item in queue], deferred_until=until, attempts=attempts,
-                incomplete=bool(queue or stopped or overflow or any(
+                incomplete=bool(unverified or queue or stopped or overflow or any(
                     r.get("truncated") or r["state"] in ("quarantined","unobserved") for r in pages.values())),
                 failed_links=[(src, dst) for src, targets in links.items() for dst in targets
                               if terminal.get(dst, dst) is None

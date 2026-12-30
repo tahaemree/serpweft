@@ -138,3 +138,41 @@ class Stability(unittest.TestCase):
             _settle(page, 3750, float("inf"), "site", True, 12500, state),
             (12500, 0, True),
         )
+
+
+class Rendered(unittest.TestCase):
+    def test_bound_queue(self):
+        from gsc_live import crawl
+        from hashlib import sha256
+
+        url = "https://example.org/"
+        h = Message()
+        h["Content-Type"] = "text/html"
+        body = "<title>Home</title>"
+        dom = (
+            body
+            + '<a href="/a">A</a><a href="/b" rel="nofollow">B</a><a href="https://example.net/">Off</a>'
+        )
+
+        def run(digest):
+            with (
+                patch.dict(os.environ, SERPWEFT_WATCH_HOSTS="example.org"),
+                patch("time.sleep"),
+                patch("gsc_live.request", return_value=(200, h, body)),
+            ):
+                return crawl(
+                    dict(
+                        host="example.org",
+                        seeds=[url],
+                        budget=4,
+                        authorized=True,
+                        renders={url: dict(html_sha256=digest, dom=dom)},
+                    )
+                )
+
+        self.assertEqual(
+            set(run(sha256(body.encode()).hexdigest())["pages"]), {url, url + "a"}
+        )
+        drift = run("0" * 64)
+        self.assertEqual(list(drift["pages"]), [url])
+        self.assertTrue(drift["incomplete"])
