@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "16.9.0"
+PRODUCER = "17.0.0"
 
 
 def strict_json(raw):
@@ -332,7 +332,7 @@ def handoff(data, allowed, destination):
         root.rename(destination)
     return result
 
-def rehearse(root, plan, raw, allowed, approval, verifier, *, recheck=False, sources=None, traffic=None):
+def rehearse(root, plan, raw, allowed, approval, verifier, *, recheck=False, sources=None, traffic=None, collect=None):
     """Exercise reviewed changes with an operator-supplied check outside the project."""
     import subprocess
     import sys
@@ -409,6 +409,8 @@ def rehearse(root, plan, raw, allowed, approval, verifier, *, recheck=False, sou
                 url_style=scope["url_style"],slash_aliases=scope["aliases"],robots_agent=scope["robots_agent"],
                 allow_source=list(plan["sources"]),sources=sources,traffic=traffic)
             after = review_tasks(args,analyze_project(args))
+            if collect is not None:
+                collect.update(after)
             comparison = compare_plans(plan,after)
             ok = not comparison["reasons"] and set(comparison["changed"]) == set(changes)
             if not ok:
@@ -429,63 +431,122 @@ def autopilot(args):
     """Prepare local evidence. Never infer permission from project contents."""
     from gsc_workspace import analyze_project, review_tasks
     from gsc_dashboard import project_report
+
     output = args.output.absolute()
     root = args.root.resolve(strict=True)
-    if (output.exists() or output.is_symlink() or output.resolve().is_relative_to(root)
-            or not output.parent.is_dir()):
+    if (
+        output.exists()
+        or output.is_symlink()
+        or output.resolve().is_relative_to(root)
+        or not output.parent.is_dir()
+    ):
         raise ValueError("Choose a fresh private sibling folder")
-    options = [args.candidate,args.trusted_check,args.approve_sha256]
+    options = [args.candidate, args.trusted_check, args.approve_sha256]
     if any(options) and (not all(options) or args.edits):
         raise ValueError("Separate drafting from approval")
     audit = analyze_project(args)
-    plan = review_tasks(args,audit)
-    tasks = sorted(plan["tasks"],key=lambda row:(row["priority"],row["source"]))
+    plan = review_tasks(args, audit)
+    tasks = sorted(plan["tasks"], key=lambda row: (row["priority"], row["source"]))
     for task in tasks:
         traffic = [plan["graph"][r]["clicks"] for r in task["routes"]]
         task["known_clicks"] = sum(n for n in traffic if n is not None)
         task["unknown_routes"] = traffic.count(None)
-    plan["tasks"] = sorted(tasks,key=lambda row:(row["priority"],-row["known_clicks"]))
-    result = dict(tasks=len(tasks),blocking=int(plan["next_step"]!="human_review"),
-                  next_step=plan["next_step"],auto_publish=False)
+    plan["tasks"] = sorted(
+        tasks, key=lambda row: (row["priority"], -row["known_clicks"])
+    )
+    result = dict(
+        tasks=len(tasks),
+        blocking=int(plan["next_step"] != "human_review"),
+        next_step=plan["next_step"],
+        auto_publish=False,
+    )
+
     def encode(obj):
-        return json.dumps(obj,sort_keys=True,indent=2,allow_nan=False).encode()
-    files={"plan.json":encode(plan),"audit.html":project_report(audit).encode()}
+        return json.dumps(obj, sort_keys=True, indent=2, allow_nan=False).encode()
+
+    files = {"plan.json": encode(plan), "audit.html": project_report(audit).encode()}
+    trial = None
     if args.edits:
-        if result["blocking"] or args.edits.stat().st_size>8000000:
+        if result["blocking"] or args.edits.stat().st_size > 8000000:
             raise ValueError("Incomplete plan or oversized edits")
         edits = strict_json(args.edits.read_bytes())
-        if not isinstance(edits,dict) or not edits or not set(edits)<={t["source"] for t in tasks}:
+        if (
+            not isinstance(edits, dict)
+            or not edits
+            or not set(edits) <= {t["source"] for t in tasks}
+        ):
             raise ValueError("Unknown source")
-        candidate={}
-        for name,edit in edits.items():
-            raw=(root/name).read_bytes()
-            if not hashlib.sha256(raw).hexdigest()==edit["sha256"]==plan["sources"][name]:
+        candidate = {}
+        for name, edit in edits.items():
+            raw = (root / name).read_bytes()
+            if (
+                not hashlib.sha256(raw).hexdigest()
+                == edit["sha256"]
+                == plan["sources"][name]
+            ):
                 raise ValueError("Baseline changed")
-            before,after=edit["before"],edit["after"]
-            text=raw.decode()
-            if (not isinstance(before,str) or not before or not isinstance(after,str)
-                    or before==after or text.count(before)!=1):
+            before, after = edit["before"], edit["after"]
+            text = raw.decode()
+            if (
+                not isinstance(before, str)
+                or not before
+                or not isinstance(after, str)
+                or before == after
+                or text.count(before) != 1
+            ):
                 raise ValueError("Require one unique literal replacement")
-            candidate[name]=text.replace(before,after,1)
-        payload=encode(candidate)
-        if len(payload)>8000000:
+            candidate[name] = text.replace(before, after, 1)
+        payload = encode(candidate)
+        if len(payload) > 8000000:
             raise ValueError("Split large candidates")
-        files["candidate.json"]=payload
-        result.update(next_step="approve_candidate",candidate_sha256=hashlib.sha256(payload).hexdigest())
+        files["candidate.json"] = payload
+        result.update(
+            next_step="approve_candidate",
+            candidate_sha256=hashlib.sha256(payload).hexdigest(),
+        )
     elif args.candidate:
-        if args.candidate.stat().st_size>8000000:
+        if args.candidate.stat().st_size > 8000000:
             raise ValueError("Candidate too large")
-        trial=rehearse(root,plan,args.candidate.read_bytes(),args.allow_source,args.approve_sha256,
-                       args.trusted_check,recheck=True,sources=args.sources,traffic=args.traffic)
-        result.update(blocking=trial["blocking"],next_step=trial["next_step"])
-        files["rehearsal.json"]=encode(trial)
+        baseline = args.candidate.with_name("plan.json")
+        if (
+            not baseline.is_file()
+            or baseline.is_symlink()
+            or baseline.stat().st_size != len(files["plan.json"])
+            or baseline.read_bytes() != files["plan.json"]
+        ):
+            raise ValueError("Reviewed plan changed. Draft again")
+        collected = {}
+        trial = rehearse(
+            root,
+            plan,
+            args.candidate.read_bytes(),
+            args.allow_source,
+            args.approve_sha256,
+            args.trusted_check,
+            recheck=True,
+            sources=args.sources,
+            traffic=args.traffic,
+            collect=collected,
+        )
+        if collected and not trial["blocking"]:
+            files["after.json"] = encode(collected)
+        result.update(blocking=trial["blocking"], next_step=trial["next_step"])
+        files["rehearsal.json"] = encode(trial)
         if trial["review_draft"]:
-            files["PR.md"]=trial["review_draft"].encode()
-    result["files"]={name:hashlib.sha256(body).hexdigest() for name,body in files.items()}
-    files["manifest.json"]=encode(dict(result,version=PRODUCER))
+            files["PR.md"] = trial["review_draft"].encode()
+    result["files"] = {
+        name: hashlib.sha256(body).hexdigest() for name, body in files.items()
+    }
+    from gsc_dashboard import agent_review
+
+    files["index.html"] = agent_review(
+        audit, plan, result, trial, getattr(args, "language", "en")
+    ).encode()
+    result["files"]["index.html"] = hashlib.sha256(files["index.html"]).hexdigest()
+    files["manifest.json"] = encode(dict(result, version=PRODUCER))
     output.mkdir(mode=0o700)
-    for name,body in files.items():
-        with (output/name).open("xb") as stream:
-            os.chmod(output/name,0o600)
+    for name, body in files.items():
+        with (output / name).open("xb") as stream:
+            os.chmod(output / name, 0o600)
             stream.write(body)
     return result

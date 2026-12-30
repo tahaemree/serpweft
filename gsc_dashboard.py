@@ -636,3 +636,98 @@ def project_report(report):
             + panes + '<div id="pageswitch"><button id="prev">Previous</button><span></span>'
               '<button id="more">Next</button></div><footer>Static HTML only. A dash indicates missing evidence. '
               'Confirm redirects, rendering and intent before editing.</footer></main>' + SCRIPT)
+
+def agent_review(audit, plan, result, trial=None, language="en"):
+    """Standalone private landing page. Never embed source text, HTML inputs or external assets."""
+    from html import escape
+
+    def t(en, tr):
+        return tr if language == "tr" else en
+
+    states = {
+        "review_scope": t("Resolve missing owners", "Eksik sahipleri belirleyin"),
+        "human_review": t("Review the plan", "Planı inceleyin"),
+        "approve_candidate": t("Review the candidate", "Aday değişikliği inceleyin"),
+        "verify_devices_and_git": t(
+            "Check devices and Git", "Cihaz ve Git kontrollerini yapın"
+        ),
+        "stop": t("Resolve the regression", "Gerilemeyi giderin"),
+    }
+    title = states[result["next_step"]]
+    origin = escape(audit["origin"])
+    links = {
+        "audit.html": t("Page audit", "Sayfa denetimi"),
+        "plan.json": t("Source plan", "Kaynak planı"),
+        "candidate.json": t("Candidate", "Aday"),
+        "rehearsal.json": t("Rehearsal", "Prova"),
+        "after.json": t("Verified plan", "Doğrulanan plan"),
+        "PR.md": t("PR draft", "PR taslağı"),
+    }
+    nav = "".join(
+        f'<a href="{k}">{label} ↗</a>'
+        for k, label in links.items()
+        if k in result["files"]
+    )
+    pages = {p["path"]: p for p in audit["pages"]}
+    evidence = ""
+    if trial:
+        comparison = trial.get("comparison") or {}
+        evidence = f"<p>{t('Cleared', 'Giderilen')} <b>{len(comparison.get('cleared', []))}</b> · {t('New', 'Yeni')} <b>{len(comparison.get('introduced', []))}</b> · {t('Remaining', 'Kalan')} <b>{comparison.get('remaining', '—')}</b></p>"
+        if trial["blocking"]:
+            reasons = [trial["diagnostic"], *comparison.get("reasons", [])]
+            evidence += (
+                '<p class="risk">' + escape(" · ".join(filter(None, reasons))) + "</p>"
+            )
+    if result.get("candidate_sha256"):
+        evidence += (
+            "<p>SHA-256 <code>" + escape(result["candidate_sha256"]) + "</code></p>"
+        )
+    if plan["unresolved"] or plan["skipped"]:
+        evidence += f'<p class="risk">{t("Unresolved", "Eşleştirilemedi")} {len(plan["unresolved"])} · {t("Skipped", "Atlandı")} {plan["skipped"]}</p>'
+    tasks = []
+    for i, task in enumerate(plan["tasks"]):
+        source = escape(task["source"])
+        priority = escape(task["priority"])
+        affected = len(task["routes"])
+        known = task["known_clicks"]
+        traffic = (
+            str(known)
+            if not task["unknown_routes"]
+            else (str(known) + "+" if known else "—")
+        )
+        details = []
+        for path in task["routes"]:
+            page = pages[path]
+            codes = sorted({item["code"] for item in page["findings"]})
+            loss = page.get("lost_clicks")
+            details.append(
+                f"<li><code>{escape(path)}</code> · {t('Lost clicks', 'Kaybedilen tıklama')} {loss if loss is not None else '—'}<br>{escape(', '.join(codes)) or '—'}</li>"
+            )
+        changed = " ✓" if trial and task["source"] in trial["changes"] else ""
+        tasks.append(f"""<details {"open" if i == 0 else ""}><summary><b class="{priority}">{priority}</b>
+        <code>{source}{changed}</code><span>{affected} {t("routes", "rota")} · {traffic} {t("clicks", "tıklama")}</span></summary>
+        <ul>{"".join(details)}</ul></details>""")
+    empty = t(
+        "No mapped repairs. Check the audit for skipped routes.",
+        "Eşleşen görev yok. Denetimde atlanan rotaları kontrol edin.",
+    )
+    return f"""<!doctype html><html lang="{language}"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+    <title>SerpWeft · {title}</title><style>
+    *{{box-sizing:border-box}}body{{margin:0;color:#163142;background:#f4f8fb;font:16px/1.5 "Segoe UI",system-ui,sans-serif;overflow-wrap:anywhere}}
+    main{{width:min(1050px,90%);margin:4vh auto}}header,nav,summary{{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}}
+    header{{justify-content:space-between;font-weight:600}}header strong{{font-size:24px;letter-spacing:-1px;color:#006459}}
+    h1{{letter-spacing:-.045em;font-size:clamp(32px,4.6vw,56px);line-height:1.12;margin:.7em 0 .35em}}
+    h2{{letter-spacing:-.03em;font-size:22px}}nav{{margin:24px 0 36px}}a{{color:#065c6f;text-underline-offset:4px}}
+    section{{background:white;border-radius:15px;padding:10px 22px 22px}}summary{{cursor:pointer;padding:16px 0}}
+    summary:before{{content:"+";font-weight:bold}}details[open] summary:before{{content:"−"}}
+    summary span{{margin-left:auto;color:#38566a}}summary b{{font:700 15px Consolas,monospace}}
+    details{{border-top:1px solid #dae4eb}}ul{{margin:0 0 18px;padding:12px 20px 12px 38px;background:#eef5f8}}
+    li{{padding:5px 0}}code{{font:15px/1.6 Consolas,monospace}}.P0,.risk{{color:#ae2237}}.P1{{color:#954b0a}}
+    footer{{margin:24px 0;color:#3e5a6e}}:focus-visible{{outline:3px solid #096985;outline-offset:3px}}
+    @media(max-width:550px){{summary span{{margin-left:0;width:100%}}section{{padding:10px 14px}}nav{{gap:.8rem}}}}
+    </style><main><header><strong>SerpWeft</strong><code>{origin}</code></header>
+    <h1>{title}</h1>{evidence}<nav>{nav}</nav>
+    <section><h2>{t("Source files", "Kaynak dosyaları")} ({len(tasks)})</h2>{"".join(tasks) or empty}</section>
+    <footer>{t("Baseline findings. A dash means unavailable traffic. A check marks a candidate file. No changes were published.", "Başlangıç bulguları. Çizgi eksik trafiği, onay işareti aday dosyayı belirtir. Değişiklikler yayımlanmadı.")}</footer></main></html>"""

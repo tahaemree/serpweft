@@ -1,3 +1,3 @@
-## Separate field validation from simulated pilots
+## Review agent changes in English and Turkish
 
-`serpweft-ops pilot` adds independent_gate. It requires five production projects, 100 reviewed changes, 500 paired labels, critical recall at least 98%, false alerts below 2% of reviewed alerts and measured follow-up. Report rolled_back as a boolean on deployed changes. These are operator attestations, not automatic deployment permissions.
+Open index.html from autopilot to triage risk, inspect affected pages and follow the next review step. Rehearsals require the unchanged companion plan and export after.json on success. Existing MCP configurations stay read-only. [Migration and validation](https://github.com/tahaemree/serpweft/blob/v17.0.0/V17.md).

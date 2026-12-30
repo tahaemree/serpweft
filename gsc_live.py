@@ -1572,7 +1572,7 @@ def geo_sample(data):
         ) from None
 
 def _incident_priority(issues):
-    if any(code=="index_intent" or code.startswith("http_") for code in issues):
+    if any(code == "index_intent" or code.startswith("http_") for code in issues):
         return "P0"
     if any("canonical" in code or "hreflang" in code for code in issues):
         return "P1"
@@ -1584,34 +1584,64 @@ def pulse_history(data):
     from pathlib import Path
     from contextlib import closing
     from collections import Counter
+
     url = data["url"]
     u = urlsplit(url)
     path = Path(os.environ["SERPWEFT_PULSE_DB"])
-    if (data.get("authorized") is not True or u.scheme!="https" or not u.hostname
-            or u.hostname!=u.netloc or u.query or u.fragment or not u.path
-            or u.hostname not in os.getenv("SERPWEFT_WATCH_HOSTS","").split(",")
-            or not path.is_absolute() or path.is_symlink() or not path.is_file()):
+    if (
+        data.get("authorized") is not True
+        or u.scheme != "https"
+        or not u.hostname
+        or u.hostname != u.netloc
+        or u.query
+        or u.fragment
+        or not u.path
+        or u.hostname not in os.getenv("SERPWEFT_WATCH_HOSTS", "").split(",")
+        or not path.is_absolute()
+        or path.is_symlink()
+        or not path.is_file()
+    ):
         raise ValueError("Select one monitored public URL and its private database")
-    with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)) as db:
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
         db.execute("BEGIN")
-        current = db.execute("SELECT issues,due FROM jobs WHERE url=?",(url,)).fetchone()
+        current = db.execute(
+            "SELECT issues,due FROM jobs WHERE url=?", (url,)
+        ).fetchone()
         if not current:
             raise ValueError("No history for URL")
-        events = db.execute("SELECT ts,event,issue FROM events WHERE url=? ORDER BY ts DESC,rowid DESC LIMIT 101",
-                            (url,)).fetchall()
-        snapshots = db.execute("SELECT ts,fields FROM revisions WHERE url=? ORDER BY ts DESC LIMIT 30",
-                               (url,)).fetchall()
+        events = db.execute(
+            "SELECT ts,event,issue FROM events WHERE url=? ORDER BY ts DESC,rowid DESC LIMIT 101",
+            (url,),
+        ).fetchall()
+        snapshots = db.execute(
+            "SELECT ts,fields FROM revisions WHERE url=? ORDER BY ts DESC LIMIT 30",
+            (url,),
+        ).fetchall()
     changes = []
     previous = None
-    for ts,raw in reversed(snapshots):
+    for ts, raw in reversed(snapshots):
         fields = json.loads(raw)
-        delta = None if previous is None else sorted(
-            k for k in previous.keys()|fields.keys() if fields.get(k)!=previous.get(k))
-        changes.append(dict(timestamp=ts,changed=delta))
+        delta = (
+            None
+            if previous is None
+            else sorted(
+                k
+                for k in previous.keys() | fields.keys()
+                if fields.get(k) != previous.get(k)
+            )
+        )
+        changes.append(dict(timestamp=ts, changed=delta))
         previous = fields
     issues = json.loads(current[0])
-    counts = Counter(issue for _,event,issue in events[:100] if event=="opened")
-    return dict(url=url,requests=0,open_issues=issues,priority=_incident_priority(issues),
-                next_due=current[1], revisions=changes, events_truncated=len(events)>100,
-                repeated=sorted(code for code,n in counts.items() if n>=2),
-                events=[dict(timestamp=t,event=e,issue=i) for t,e,i in events[:100]])
+    counts = Counter(issue for _, event, issue in events[:100] if event == "opened")
+    return dict(
+        url=url,
+        requests=0,
+        open_issues=issues,
+        priority=_incident_priority(issues),
+        next_due=current[1],
+        revisions=changes,
+        events_truncated=len(events) > 100,
+        repeated=sorted(code for code, n in counts.items() if n >= 2),
+        events=[dict(timestamp=t, event=e, issue=i) for t, e, i in events[:100]],
+    )
