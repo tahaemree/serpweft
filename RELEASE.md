@@ -1,3 +1,3 @@
-## Compare grounded AI sources by engine
+## Prioritize content reviews with semantic evidence
 
-Preview `serpweft-ops geo-sample examples/gemini-sample.json` for [Gemini Search](https://ai.google.dev/gemini-api/docs/google-search). Use SERPWEFT_GEMINI_KEY and existing cost approvals. API responses are hashed. GEO reports show prompt-level rival citations, mention evidence and review flags without storing answers.
+Use `serpweft-ops content-map examples/editorial.json` for concept synonyms, repetition and age signals. Optional embeddings from one named local model compare pages for the same normalized query. Review consolidation when similarity is high. No automatic edits or external calls.

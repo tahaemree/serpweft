@@ -1,0 +1,42 @@
+{
+  "locale": "tr-TR",
+  "host": "example.org",
+  "protected": [
+    "İzmir"
+  ],
+  "aliases": {
+    "ücret": "fiyat"
+  },
+  "pages": [
+    {
+      "url": "https://example.org/kahve/",
+      "query": "kahve FİYATLARI",
+      "text": "İzmir kahve fiyatları",
+      "embedding": [
+        1,
+        0
+      ],
+      "updated_on": "2024-10-01"
+    },
+    {
+      "url": "https://example.org/rehber/",
+      "query": "kahve ücret",
+      "text": "İzmir kahve rehberi",
+      "embedding": [
+        0.97,
+        0.03
+      ]
+    }
+  ],
+  "as_of": "2026-01-01",
+  "embedding_model": "illustrative-2d",
+  "concepts": {
+    "maliyet": [
+      "fiyatları",
+      "ücret"
+    ],
+    "kavurma": [
+      "roasting"
+    ]
+  }
+}

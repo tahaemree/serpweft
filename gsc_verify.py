@@ -807,6 +807,23 @@ def content_map(data):
             result.add(word)
         return result
 
+    from collections import Counter
+    from datetime import date
+    import math
+    concepts = data.get("concepts",{})
+    if not isinstance(concepts,dict) or len(concepts)>100:
+        raise ValueError("Use a small topic dictionary")
+    phrases = {}
+    for name,variants in concepts.items():
+        if not isinstance(variants,list) or len(variants)>20:
+            raise ValueError("Expected up to 20 synonyms")
+        phrases[name] = [fold(v) for v in [name,*variants]]
+    vectors = {}
+    width = None
+    if data.get("embedding_model"):
+        fold(data["embedding_model"])
+        if len(data["pages"])>500:
+            raise ValueError("Use up to 500 vectorized pages")
     benchmarks = data.get("benchmarks",[])
     if not isinstance(benchmarks,list) or len(benchmarks)>500:
         raise ValueError("Use up to 500 authorized samples")
@@ -844,6 +861,30 @@ def content_map(data):
             intent_gap=bool(intent and not intent.intersection(_intent(words))),
             intentional=page.get("intentional") is True,
             links={normalize_url(x) for x in page.get("links",[])})
+        entry = pages[url]
+        if "embedding" in page or data.get("embedding_model"):
+            vector=page.get("embedding")
+            if (not data.get("embedding_model") or not isinstance(vector,list)
+                    or not 1<=len(vector)<=4096 or width not in (None,len(vector))
+                    or any(type(x) not in (float,int) or not math.isfinite(x) or abs(x)>1e10 for x in vector)):
+                raise ValueError("Supply finite equal-width embeddings from the same model")
+            width=len(vector)
+            norm=math.hypot(*vector)
+            if not norm:
+                raise ValueError("Zero vector")
+            vectors[url]=[x/norm for x in vector]
+        text=fold(page["text"])
+        freq=Counter(re.findall(r"[^\W_]+",text))
+        entry["repeated_query_terms"]={k:freq[k] for k in sorted(query)
+            if freq[k]>=5 and freq[k]*20>=sum(freq.values())}
+        if "updated_on" in page:
+            age=(date.fromisoformat(data["as_of"])-date.fromisoformat(page["updated_on"])).days
+            if age<0:
+                raise ValueError("Future update")
+            entry.update(age_days=age,review_freshness=age>=data.get("review_after_days",365))
+        if phrases:
+            entry["missing_concepts"]=[name for name,variants in phrases.items() if not any(
+                re.search(r"(?<!\w)"+re.escape(v)+r"(?!\w)",text) for v in variants)]
         if benchmarks:
             terms = defaultdict(set)
             domains = set()
@@ -875,4 +916,10 @@ def content_map(data):
             links = entry.pop("links")
             entry["link_candidate"] = (best if url!=best and best not in links
                 and not entry["intentional"] and not pages[best]["missing"] else None)
+            if vectors and url!=best:
+                similarity=math.fsum(x*y for x,y in zip(vectors[url],vectors[best]))
+                entry["semantic_review"]=dict(anchor=best,model=data["embedding_model"],
+                    cosine=round(similarity,5),action="keep_distinct" if entry["intentional"]
+                    or pages[best]["intentional"] else "review_consolidation" if similarity>=0.9
+                    else "review_different_intents")
     return dict(locale=locale, advisory=True, overlaps=overlaps, pages=list(pages.values()))
