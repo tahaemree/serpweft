@@ -759,6 +759,12 @@ def market_history(data):
             or credits > limits["max_credits"] or len(groups)>366):
         raise ValueError("Separate markets or reduce the aggregate budget")
     provider, locale, device = markets.pop()
+    geography = {tuple(str(b.get(k,"")).strip().casefold() for k in ("country","city")) for b in exports}
+    if len(geography)!=1:
+        raise ValueError("Separate geography panels")
+    country, city = geography.pop()
+    if (country and not re.fullmatch("[a-z]{2}",country)) or (city and (not country or len(city)>96)):
+        raise ValueError("Use two-letter country and optional city")
     spec = KW_MAP[provider]
     if data.get("competitors") is not None:
         if not isinstance(data["competitors"], list):
@@ -770,11 +776,27 @@ def market_history(data):
     timeline = []
     tracks = defaultdict(dict)
     previous = None
+    last_keys = last_refs = None
     for day, batches in sorted(groups.items()):
+        keys, refs, lost, lost_links = set(), set(), set(), set()
         report = competition(dict(data, exports=batches))
         if report["status"] != "reported":
             raise ValueError("Incomplete competition snapshot")
         for batch in batches:
+            link_spec = BL_MAP[provider]
+            for link in batch.get("backlinks",[]):
+                if not isinstance(link,dict):
+                    continue
+                ref = _host(_pick(link,link_spec["ref"]) or _pick(link,link_spec["src_url"]))
+                dst = _host(_pick(link,link_spec["target"]) or _pick(link,link_spec["dst_url"]))
+                if not ref or not dst or ref==dst:
+                    continue
+                if dst!=report["own_domain"] and data.get("competitors") is not None and dst not in data["competitors"]:
+                    continue
+                if _flag(_pick(link,link_spec["lost"])) is True:
+                    lost_links.add((dst,ref))
+                else:
+                    refs.add((dst,ref))
             for row in batch.get("keywords", []):
                 if not isinstance(row, dict):
                     raise ValueError("Invalid keyword observation")
@@ -785,22 +807,45 @@ def market_history(data):
                     raise ValueError("Invalid ranked URL or domain")
                 if host != report["own_domain"] and data.get("competitors") is not None and host not in data["competitors"]:
                     continue
+                if _flag(row.get("lost",row.get("is_lost"))) is True:
+                    lost.add((host,keyword))
+                    continue
                 rank = _num(_pick(row,spec["position"]),lo=1,hi=500)
                 if rank is None:
                     continue
                 if not rank.is_integer():
                     raise ValueError("Expected an integer rank")
+                keys.add((host,keyword))
                 series = tracks[keyword,host]
                 url = normalize_url(url) if url else None
                 old = series.get(day)
                 if not old or (rank, not url, url or "") < (old["rank"], not old["url"], old["url"] or ""):
                     series[day] = dict(rank=int(rank), url=url, source=batch["source"],
+                                       features=sorted(_features(_pick(row,spec["features"]))),
+                                       intent=_intent(row,spec),
                                        volume=_num(_pick(row,spec["volume"]),lo=0,hi=1e9),
                                        difficulty=_num(_pick(row,spec["difficulty"]),lo=0,hi=100))
         summary = report["summary"]
         changes = {k:summary[k]-previous[k] for k in ("keyword_gaps","content_gaps","backlink_gaps")} if previous else None
+        cap = limits["max_findings"]
+        def movements(current, prior, losses):
+            result = {"reported_losses":losses, "also_present":losses & current}
+            if prior is not None:
+                result.update(first_seen_since_previous=current-prior, absent_since_previous=prior-current)
+            return {k:dict(count=len(v),sample=sorted(v)[:cap]) for k,v in result.items()}
+        domains = defaultdict(set)
+        for host,keyword in keys:
+            domains[host].add(keyword)
+        own_terms = domains.pop(report["own_domain"],set())
+        competitors = sorted((dict(host=h, shared=len(terms & own_terms), unique=len(terms-own_terms),
+                            gaps=sorted(terms-own_terms)[:cap]) for h,terms in domains.items()),
+                            key=lambda item:(-item["shared"],-item["unique"],item["host"]))
         timeline.append(dict(date=day, summary=summary, change=changes, budget=report["budget"],
+                             keyword_movement=movements(keys,last_keys,lost),
+                             referring_domains=movements(refs,last_refs,lost_links),
+                             rivals=competitors[:cap],
                              sources=report["provenance"], warnings=report["warnings"], findings=report["findings"]))
+        last_keys,last_refs = keys,refs
         previous = summary
     dates = sorted(groups)
     interval = (date.fromisoformat(dates[-1])-date.fromisoformat(dates[-2])).days if len(dates)>1 else None
@@ -834,7 +879,7 @@ def market_history(data):
         if stale or interval != 1:
             row["change"] = row["url_changed"] = None
     return dict(opportunities=[] if stale else opportunities[:limits["max_findings"]],
-                stale=stale,last_observed=dates[-1],
+                country=country or None, city=city or None, stale=stale,last_observed=dates[-1],
                 provider=provider, locale=locale, device=device, timeline=timeline, series=series,
                 rows=count, known_cost_usd=round(cost,4), cost_incomplete=missing_cost, credits=credits, requests=0)
 
@@ -879,6 +924,7 @@ def market_portfolio(data):
             raise ValueError("Use one property and reporting date")
         result = market_history(panel)
         key = tuple(result[k].casefold() for k in ("provider", "locale", "device"))
+        key += (result["country"],result["city"])
         if key in seen:
             raise ValueError("Duplicate market")
         seen.add(key)
@@ -889,7 +935,7 @@ def market_portfolio(data):
                     "provider",
                     "locale",
                     "device",
-                    "opportunities",
+                    "opportunities", "country", "city",
                     "last_observed",
                     "stale",
                     "known_cost_usd",

@@ -223,3 +223,25 @@ class Approved(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(result["requests"], 2)
                 await mod.run_approved_crawl("sc-domain:example.com")
                 call.assert_called_once()
+
+
+class Markets(unittest.TestCase):
+    def test_changes(self):
+        from gsc_competition import market_history
+
+        p = example("market-history")
+        p.pop("competitors")
+        for day in p["exports"]:
+            day.update(country="TR", city="Ankara")
+        p["exports"][0]["backlinks"] = [
+            {"Domain": "links.org", "Target": "example.org"}
+        ]
+        p["exports"][1]["backlinks"] = [
+            {"Domain": "links.org", "Target": "example.org", "Lost": True}
+        ]
+        row = market_history(p)["timeline"][-1]
+        self.assertEqual(row["referring_domains"]["reported_losses"]["count"], 1)
+        self.assertEqual(row["rivals"][0]["host"], "example.net")
+        p["exports"][0]["city"] = "Bursa"
+        with self.assertRaises(ValueError):
+            market_history(p)
