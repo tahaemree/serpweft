@@ -281,3 +281,21 @@ class Engines(unittest.TestCase):
             self.assertEqual(len(gap["answer_sha256"]), 64)
         with self.assertRaises(ValueError):
             geo_sample(dict(p, start="2026-01-01"))
+
+
+class Editorial(unittest.TestCase):
+    def test_similarity(self):
+        from gsc_verify import content_map
+
+        p = example("editorial")
+        first, second = content_map(p)["pages"]
+        self.assertTrue(first["review_freshness"])
+        self.assertEqual(first["missing_concepts"], ["kavurma"])
+        self.assertEqual(second["semantic_review"]["action"], "review_consolidation")
+        p["pages"][1]["intentional"] = True
+        self.assertEqual(
+            content_map(p)["pages"][1]["semantic_review"]["action"], "keep_distinct"
+        )
+        p["pages"][1]["embedding"] = [1]
+        with self.assertRaises(ValueError):
+            content_map(p)
