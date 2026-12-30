@@ -88,3 +88,34 @@ class Preflight(unittest.TestCase):
                     recheck=True,
                 )
             runner.assert_not_called()
+
+
+class Shared(unittest.TestCase):
+    def test_coverage(self):
+        from gsc_workspace import compare_plans
+
+        t = dict(source="template", shared=True, routes=["/a", "/b"], priority="P1")
+        b = dict(
+            tasks=[t],
+            sources={"template": "old"},
+            scope={},
+            evidence={
+                "/a": [["title", ""]],
+                "/b": [["title", ""]],
+                "/c": [["unverified_link", "/a"]],
+            },
+            unresolved=[],
+            skipped=0,
+            sitemap=[],
+        )
+        a = dict(
+            b,
+            tasks=[],
+            sources={"template": "new"},
+            evidence={k: [] for k in b["evidence"]},
+        )
+        result = compare_plans(b, a)
+        self.assertFalse(result["reasons"])
+        self.assertEqual(len(result["side_cleared"]), 1)
+        t["routes"] = ["/a"]
+        self.assertIn("unverified_improvement", compare_plans(b, a)["reasons"])
