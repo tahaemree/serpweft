@@ -1,3 +1,3 @@
-## Prioritize content reviews with semantic evidence
+## Explain recurring incidents and revision history
 
-Use `serpweft-ops content-map examples/editorial.json` for concept synonyms, repetition and age signals. Optional embeddings from one named local model compare pages for the same normalized query. Review consolidation when similarity is high. No automatic edits or external calls.
+Pulse now compares headings, description, links and copy signals. `serpweft-ops pulse-history page.json` accepts an authorized URL on a watch host and reads its last 30 snapshots and 100 events locally. Review open, repeated and resolved signals before paging an operator.

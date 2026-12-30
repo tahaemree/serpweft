@@ -716,7 +716,7 @@ def run_outcomes(data):
     return business_outcomes(data)
 
 
-from gsc_live import geo_sample, provider_batch, incident_history, crawl, crawl_many, provider_check, pulse
+from gsc_live import pulse_history, geo_sample, provider_batch, incident_history, crawl, crawl_many, provider_check, pulse
 from gsc_visibility import geo_history, geo_track
 from gsc_verify import content_map
 from gsc_competition import reconcile
@@ -737,6 +737,7 @@ def run_simulation(data):
 COMMANDS = {
     "follow-up": run_follow_up,
     "simulate-links": run_simulation,
+    "pulse-history": pulse_history,
     "pulse": pulse,
     "geo-sample": geo_sample,
     "provider-batch": provider_batch,
@@ -838,7 +839,7 @@ def main(argv=None):
                 raise SystemExit(1)
             return
         from gsc_release import strict_json
-        loader = strict_json if args.operation in ("market-portfolio", "geo-sample", "provider-batch", "follow-up", "simulate-links", "render-review", "market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
+        loader = strict_json if args.operation in ("pulse-history", "market-portfolio", "geo-sample", "provider-batch", "follow-up", "simulate-links", "render-review", "market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
         data = loader(args.input.read_text(encoding="utf-8-sig"))
         if render_chunks:
             from gsc_evidence import render_inbox
