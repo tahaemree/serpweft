@@ -1,0 +1,14 @@
+{
+  "authorized": true,
+  "domain": "example.org",
+  "brand": "Example",
+  "competitors": [],
+  "prompt": "Where is the example domain documented?",
+  "prompt_id": "doc1",
+  "topic": "documentation",
+  "locale": "en-US",
+  "model": "gemini-helium",
+  "estimated_cents": 10,
+  "budget_cents": 10,
+  "provider": "gemini"
+}

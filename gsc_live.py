@@ -1436,6 +1436,11 @@ def geo_sample(data):
 
     day = datetime.now(timezone.utc).date().isoformat()
     prompt = data["prompt"]
+    provider = data.get("provider","openai")
+    if (provider not in ("openai","gemini") or not isinstance(data.get("model"),str)
+            or ("start" in data)!=("end" in data)):
+        raise ValueError("Check provider, model and date pair")
+    prefix = "gpt-" if provider=="openai" else "gemini-"
     cost, limit = data["estimated_cents"], data["budget_cents"]
     if (
         not isinstance(prompt, str)
@@ -1444,11 +1449,11 @@ def geo_sample(data):
         or type(cost) is not int
         or type(limit) is not int
         or not 0 < cost <= limit
-        or not re.fullmatch(r"gpt-[a-zA-Z0-9.-]{1,60}", data["model"])
+        or not re.fullmatch(prefix+r"[a-zA-Z0-9.-]{1,60}", data["model"])
     ):
         raise ValueError("Invalid prompt, model or cost")
     row = dict(
-        source="openai-api",
+        source=provider+"-api",
         device="api",
         **{k: data[k] for k in ("locale", "topic", "prompt_id", "model")},
     )
@@ -1473,6 +1478,10 @@ def geo_sample(data):
         max_output_tokens=1500,
         max_tool_calls=1,
     )
+    if provider=="gemini":
+        endpoint="https://generativelanguage.googleapis.com/v1beta/interactions"
+        body=dict(model=row["model"],input="Answer in "+row["locale"]+"\n"+prompt,
+                  tools=[dict(type="google_search")],store=False)
     plan = dict(
         endpoint=endpoint,
         panel=panel,
@@ -1496,31 +1505,40 @@ def geo_sample(data):
         if schedule:
             return dict(plan, schedule_sha256=schedule, requests=0)
         return _preview(plan)
-    key = _credential("openai")
+    key = _credential(provider)
     receipt = _reserve(plan, schedule=schedule)
     try:
-        status, _, text = request(endpoint, body, {"Authorization": "Bearer " + key})
+        headers = ({"x-goog-api-key":key,"Api-Revision":"2026-05-20"} if provider=="gemini"
+                   else {"Authorization":"Bearer "+key})
+        status, _, text = request(endpoint,body,headers)
         if status != 200 or key in text:
             raise ValueError
         response = json.loads(text)
-        output = response["output"]
-        if response["status"] != "completed" or not any(
-            i["type"] == "web_search_call" and i["status"] == "completed"
-            for i in output
-        ):
-            raise ValueError
-        parts = [
-            p
-            for i in output
-            if i["type"] == "message"
-            for p in i["content"]
-            if p["type"] == "output_text"
-        ]
+        if provider=="gemini":
+            steps=response["steps"]
+            if response["status"]!="completed" or not any(step["type"]=="google_search_result" for step in steps):
+                raise ValueError
+            parts=[p for step in steps if step["type"]=="model_output" for p in step["content"]
+                   if p["type"]=="text"]
+        else:
+            output = response["output"]
+            if response["status"] != "completed" or not any(
+                i["type"] == "web_search_call" and i["status"] == "completed"
+                for i in output
+            ):
+                raise ValueError
+            parts = [
+                p
+                for i in output
+                if i["type"] == "message"
+                for p in i["content"]
+                if p["type"] == "output_text"
+            ]
         links = sorted(
             {
                 a["url"].split("#", 1)[0]
                 for p in parts
-                for a in p["annotations"]
+                for a in p.get("annotations",[])
                 if a["type"] == "url_citation"
             }
         )
@@ -1539,6 +1557,7 @@ def geo_sample(data):
         KeyError,
         OSError,
         TypeError,
+        IndexError,
         AttributeError,
         http.client.HTTPException,
     ):

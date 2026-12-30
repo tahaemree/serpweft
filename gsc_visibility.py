@@ -690,7 +690,7 @@ def geo_track(data):
     prompts = {}
     for row in data["observations"]:
         identity = key(row)
-        if identity[0] == "openai-api":
+        if identity[0] in ("openai-api","gemini-api"):
             import re
             checksum = row.get("prompt_sha256","")
             if (not re.fullmatch("[0-9a-f]{64}",checksum)
@@ -722,12 +722,25 @@ def geo_track(data):
         raise ValueError("Ambiguous brand")
     shares = {}
     citations = {}
+    gaps = []
+    gap_count = 0
     for row in data["observations"]:
         k = (row["date"], *key(row)[:4])
         mentions = {_text(m).casefold() for m in _list(row["mentions"], "mentions")}
         shares.setdefault(k, Counter()).update(brands[b] for b in mentions if b in brands)
         sources = {urlsplit(url).hostname for url in row["citations"]}
         citations.setdefault(k, Counter()).update(sources)
+        own_hit = any(host==own or host.endswith("."+own) for host in sources)
+        if not own_hit:
+            rival_urls = sorted({u for u in row["citations"] if any(
+                urlsplit(u).hostname==d or urlsplit(u).hostname.endswith("."+d) for d in domains-{own})})
+            if rival_urls:
+                gap_count += 1
+                if len(gaps)<200:
+                    gaps.append(dict(date=row["date"],prompt_id=row["prompt_id"],source=k[1],
+                                     model=k[2],locale=k[3],device=k[4],rival_urls=rival_urls[:10],
+                                     brand_mentioned=_text(data["brand"]).casefold() in mentions,
+                                     answer_sha256=row.get("answer_sha256")))
         counts = daily.setdefault(k, Counter())
         counts["cited_answers"] += int(any(host == own or host.endswith("."+own) for host in sources))
         counts["samples"] += 1
@@ -743,6 +756,7 @@ def geo_track(data):
                 raise ValueError("Invalid cost")
             counts["priced"] += 1
             counts["cost_microusd"] += cost
+    history["citation_gaps"] = dict(count=gap_count, sample=gaps)
     history["daily"] = []
     expected = Counter(identity[:4] for identity in planned)
     for day in data["dates"]:
@@ -856,6 +870,8 @@ def _merge_geo(panel, batches):
                 answer = row.pop("answer")
                 if "mentions" in row or not isinstance(answer,str) or not answer.strip() or len(answer)>50000:
                     raise ValueError("Use either a bounded answer or mentions")
+                import hashlib
+                row["answer_sha256"] = hashlib.sha256(answer.encode()).hexdigest()
                 row["mentions"] = [b["brand"] for b in [panel,*panel["competitors"]]
                                    if re.search(r"(?<!\w)"+re.escape(_text(b["brand"]))+r"(?!\w)",answer,re.I)]
             row["mentions"] = sorted({_text(m).casefold() for m in _list(row["mentions"],"mentions")})
