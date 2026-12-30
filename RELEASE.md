@@ -1,3 +1,3 @@
-## Separate daily changes and validate inputs before rehearsal
+## Trace shared template effects
 
-Use observed_change for nonconsecutive snapshots. Daily change requires adjacent dates. Missing redirect destinations are explicit. Rehearsal checks source mapping before running the verifier.
+Review plans bind shared template coverage. A single approved template may explain fixes across its declared routes. Ambiguous edits and missing coverage stop review. Incidental link changes are listed separately.

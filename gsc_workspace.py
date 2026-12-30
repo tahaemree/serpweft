@@ -1255,6 +1255,24 @@ def review_tasks(args, report):
         task["priority"] = min(task.get("priority","P3"), page.get("priority","P2"))
         task["findings"].extend(dict(item, route=route) for item in page["findings"])
     tasks = [g for g in groups.values() if g["findings"]]
+    by_route = {p["path"]:p for p in report["pages"]}
+    for source, group in shared.items():
+        if source not in allowed:
+            continue
+        urls = group["affected_urls"]
+        origin = report["origin"]
+        if (not isinstance(urls,list) or not urls or len(set(urls)) != len(urls)
+                or group.get("affected_count",len(urls)) != len(urls)
+                or not all(u.startswith(origin+"/") for u in urls)):
+            raise ValueError("Invalid shared coverage")
+        routes = sorted(u[len(origin):] for u in urls)
+        if not set(routes) <= by_route.keys():
+            raise ValueError("Incomplete shared coverage")
+        findings = [dict(item,route=r) for r in routes for item in by_route[r]["findings"]]
+        if findings and source not in groups:
+            tasks.append(dict(source=source,sha256=allowed[source],routes=routes,shared=True,
+                priority=min(by_route[r].get("priority","P2") for r in routes), findings=findings,
+                ownership={r:"shared" for r in routes}))
     import json
     scope = dict(origin=report.get("origin"), build=report.get("build"), framework=framework,
                  manifest=manifest, robots_agent=getattr(args,"robots_agent","googlebot"),
@@ -1397,7 +1415,14 @@ def compare_plans(before, after):
                        for code, target in items)
     left, right = issues(before), issues(after)
     changed = {s for s,v in after["sources"].items() if v != before["sources"][s]}
-    owners = {r:t["source"] for t in before["tasks"] for r in t["routes"]}
+    if before.get("shared_templates",{}) != after.get("shared_templates",{}):
+        raise ValueError("Shared coverage changed")
+    owners = {r:t["source"] for t in before["tasks"] if not t.get("shared") for r in t["routes"]}
+    templates = {t["source"]:t["routes"] for t in before["tasks"] if t.get("shared")}
+    active = changed & templates.keys()
+    if active and len(changed)==1:
+        source = next(iter(active))
+        owners.update({r:source for r in templates[source]})
     reasons = []
     if any(p["skipped"] or p["unresolved"] for p in (before,after)):
         reasons.append("incomplete_evidence")
@@ -1405,8 +1430,11 @@ def compare_plans(before, after):
         reasons.append("missing_routes")
     if not changed or changed-set(owners.values()):
         reasons.append("unplanned_source")
-    verified = {owners.get(r) for r,code,_ in left-right
-                if code != "unverified_link" or owners.get(r) in changed}
+    if active and len(changed)>1:
+        reasons.append("ambiguous_shared_change")
+    indirect = {(r,code,target) for r,code,target in left-right
+                if code=="unverified_link" and owners.get(r) not in changed}
+    verified = {owners.get(r) for r,_,_ in set(left-right)-indirect}
     if not verified or verified != changed:
         reasons.append("unverified_improvement")
     if right-left:
@@ -1423,7 +1451,7 @@ def compare_plans(before, after):
         reasons.append("unknown_traffic_path_loss")
     if impact["exposed_clicks"]:
         reasons.append("traffic_path_loss")
-    return dict(architecture=impact, changed=sorted(changed), reasons=reasons, introduced=sorted((right-left).elements()),
+    return dict(architecture=impact, side_cleared=sorted(indirect), changed=sorted(changed), reasons=reasons, introduced=sorted((right-left).elements()),
                 cleared=sorted((left-right).elements()), remaining=sum((left & right).values()),
                 git_verified=False, devices_verified=False)
 
