@@ -37,11 +37,34 @@ def browser_crawl(data):
         or "run_id" in data
     ):
         raise ValueError("Review browser scope and budgets")
+    origin = "https://" + data["host"]
+    probes = data.get("probes", {})
+    if (
+        not isinstance(probes, dict)
+        or not set(probes) <= set(data["seeds"])
+        or len(probes) > 10
+    ):
+        raise ValueError("Only probe declared seeds")
+    for items in probes.values():
+        if not isinstance(items, list) or not 1 <= len(items) <= 5:
+            raise ValueError("Use up to five checks per seed")
+        for item in items:
+            if (
+                not isinstance(item, dict)
+                or not isinstance(item.get("expect"), str)
+                or not 1 <= len(item["expect"].strip()) <= 200
+            ):
+                raise ValueError("Expected visible text")
+            if set(item) != {"expect"} and (
+                set(item) != {"id", "number", "expect"}
+                or not re.fullmatch("[A-Za-z][A-Za-z0-9_-]{0,79}", item["id"])
+                or not re.fullmatch("[0-9][0-9.,]{0,20}", item["number"])
+            ):
+                raise ValueError("Only bounded numeric examples")
     try:
         from playwright.sync_api import sync_playwright, Error
     except ImportError as exc:
         raise ValueError("Install Playwright and Chrome") from exc
-    origin = "https://" + data["host"]
     cache = {}
     stopped = False
     with sync_playwright() as p:
@@ -125,7 +148,9 @@ def browser_crawl(data):
                         page = ctx.new_page()
                         page.goto(url, wait_until="domcontentloaded", timeout=90000)
                         page.wait_for_timeout(settle)
-                        page.evaluate("window.scrollTo(0,document.documentElement.scrollHeight)")
+                        page.evaluate(
+                            "window.scrollTo(0,document.documentElement.scrollHeight)"
+                        )
                         page.wait_for_timeout(450)
                         if page.url != url:
                             raise ValueError("Unexpected navigation")
@@ -136,7 +161,36 @@ def browser_crawl(data):
                         layout = page.evaluate("""()=>({overflow: document.documentElement.scrollWidth>innerWidth,
                           heading_y:document.querySelector('h1')?Math.round(document.querySelector('h1').getBoundingClientRect().top+scrollY):null,
                           words:(document.querySelector('main')||document.body).innerText.split(/\\s+/).length})""")
+                        checks = []
+                        for step in probes.get(url, []):
+                            if "number" in step:
+                                field = page.locator("#" + step["id"])
+                                if (
+                                    field.count() != 1
+                                    or not field.is_visible()
+                                    or not field.evaluate("""el=>el.tagName==='INPUT' && !el.form &&
+                                      ['number','text','tel'].includes(el.type)""")
+                                ):
+                                    checks.append("unavailable")
+                                    continue
+                                try:
+                                    field.fill(step["number"], timeout=1500)
+                                except Error:
+                                    checks.append("unavailable")
+                                    continue
+                            try:
+                                page.wait_for_function(
+                                    "s=>document.body.innerText.includes(s)",
+                                    arg=step["expect"],
+                                    timeout=1800,
+                                )
+                                checks.append("passed")
+                            except Error:
+                                checks.append(
+                                    "unverified" if blocked else "not_visible"
+                                )
                         captures[device] = dict(
+                            checks=checks,
                             dom=dom,
                             blocked=sorted(blocked),
                             changes=delta["changed_fields"],

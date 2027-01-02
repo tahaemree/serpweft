@@ -1,3 +1,3 @@
-## Separate signed field evidence from simulations
+## Bring search intent into agent review
 
-Use `serpweft-ops field-gate reviews.json` with an operator-controlled public key file. See [signed review protocol](PILOT.md#signed-field-evidence). Require paired reviews across ten projects, 100 changes, 1,000 labels and measured 28-day outcomes. Existing unsigned pilot reports remain exploratory.
+Run `serpweft autopilot` with `--studio` and optional `--signals` to connect the private bilingual report to an approved plan. Configure `SERPWEFT_INTENT` alongside `SERPWEFT_PLAN` for scoped MCP evidence. Browser replay supports limited numeric examples. [Guide and migration](https://github.com/tahaemree/serpweft/blob/v18.0.0/V18.md).

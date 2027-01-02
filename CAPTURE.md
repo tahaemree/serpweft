@@ -148,3 +148,7 @@ Use a dedicated, unprivileged runner without secrets for sites you are authorize
 ```
 
 The regular HTTPS crawler checks robots and feeds each response to a fresh offline Chrome context at widths 1440 and 390. The operator-side fetcher may load same-host JS and CSS without queries, up to 60 additional assets per run (default 10), with the same delay and robots policy. Page budget includes robots and is capped at 50. No saved sessions or service workers. API calls, third-party assets, images and fonts are blocked. Layout numbers are approximate. A scroll probes lazy content after 500–20000 ms. New links enter the normal bounded queue. Check asset_stop, blocked requests, layout and changes before interpreting results. Review returns exit 1. An unavailable price or catalog in replay needs a separate live check. Browser routing alone does not isolate untrusted code. No browser execution is exposed over MCP.
+
+### Optional checks in replay
+
+Set `probes` to a mapping from an approved seed URL to up to five steps. Use `{"expect":"Basic plan"}` for a case-sensitive visible substring or `{"id":"amount","number":"100","expect":"120.00"}` for a visible numeric example outside a form. Use only public calculator fixtures without personal data. The test never submits a form. The initial DOM and link set are collected before the interactions. Blocked dependencies can make checks inconclusive. Test the actual policy separately in an authorized browser. Output contains ordered statuses instead of the entered values.
