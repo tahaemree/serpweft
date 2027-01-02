@@ -459,7 +459,7 @@ def _read_dom_html(page: object, max_html_bytes: int) -> tuple[str | None, str |
             for (const root of queue) {
                 for (const el of root.querySelectorAll("*")) {
                     if (el.shadowRoot) queue.push(el.shadowRoot);
-                    if (root === document || !el.matches("a[href],h1,h2,h3,h4,h5,h6,p,img")) continue;
+                    if (root === document || !el.matches("a[href],h1,h2,h3,h4,h5,h6,p,img,li")) continue;
                     const a = document.createElement(el.localName);
                     if (el.localName === "a") {
                         a.href = el.href;
@@ -467,6 +467,9 @@ def _read_dom_html(page: object, max_html_bytes: int) -> tuple[str | None, str |
                     }
                     if (el.localName === "img" && el.hasAttribute("alt")) a.alt = el.alt;
                     a.textContent = el.textContent;
+                    if (el.localName === "a" && !a.textContent.trim()) {
+                        a.textContent = el.getAttribute("aria-label") || el.querySelector("img[alt]")?.alt || "";
+                    }
                     const html = a.outerHTML;
                     if ((size += html.length) > limit) return false;
                     links.push(html);
