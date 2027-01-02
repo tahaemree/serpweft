@@ -731,3 +731,189 @@ def agent_review(audit, plan, result, trial=None, language="en"):
     <h1>{title}</h1>{evidence}<nav>{nav}</nav>
     <section><h2>{t("Source files", "Kaynak dosyaları")} ({len(tasks)})</h2>{"".join(tasks) or empty}</section>
     <footer>{t("Baseline findings. A dash means unavailable traffic. A check marks a candidate file. No changes were published.", "Başlangıç bulguları. Çizgi eksik trafiği, onay işareti aday dosyayı belirtir. Değişiklikler yayımlanmadı.")}</footer></main></html>"""
+
+def review_center(data):
+    """Offline project selector and URL overlap matrix with no user HTML."""
+    import json
+
+    language = data.get("language", "en")
+    projects = data["projects"]
+    if (
+        language not in ("tr", "en")
+        or not isinstance(projects, list)
+        or not 1 <= len(projects) <= 30
+    ):
+        raise ValueError("Choose a language and up to 30 projects")
+    clean = []
+    for item in projects:
+        evidence = item["intent"]
+        pages = evidence["pages"]
+        if not 1 <= len(pages) <= 200 or len(evidence["pairs"]) > 200:
+            raise ValueError("Use intent-audit output")
+        host = urlsplit(next(iter(pages))).hostname
+        paths = {}
+        for url in pages:
+            u = urlsplit(url)
+            if (
+                not host
+                or u.scheme != "https"
+                or u.netloc != host
+                or u.query
+                or u.fragment
+                or not u.path
+            ):
+                raise ValueError("Expected one site per project")
+            paths[url] = u.path
+
+        def count(n):
+            if type(n) != int or n < 0:
+                raise ValueError("Expected count")
+            return n
+
+        pairs = []
+        for row in evidence["pairs"]:
+            a, b = row["first"], row["second"]
+            if a == b or not 0 <= row["overlap"] <= 1:
+                raise ValueError("Invalid pair")
+            pairs.append(
+                [
+                    paths[a],
+                    paths[b],
+                    round(row["overlap"] * 100, 1),
+                    count(row["repeated_sections"]),
+                    count(row["shared_queries"]),
+                ]
+            )
+        pairs.sort(key=lambda p: (-p[4], -p[2]))
+        crawl = item.get("crawl")
+        if crawl and crawl["host"] != host:
+            raise ValueError("Mismatched crawl")
+        history = []
+        for r in item.get("history", []):
+            if len(history) >= 90:
+                raise ValueError("Use up to 90 observations")
+            from datetime import date
+
+            day = date.fromisoformat(r["date"]).isoformat()
+            if history and history[-1][0] >= day:
+                raise ValueError("Expected increasing dates")
+            history.append([day, count(r["clicks"]), count(r["conversions"])])
+        geo = item.get("geo")
+        if geo is not None and geo.get("domain") != host:
+            raise ValueError("Mismatched GEO panel")
+        if geo is not None:
+            from gsc_visibility import geo_track
+
+            geo = count(geo_track(geo)["citation_gaps"]["count"])
+        clean.append(
+            dict(
+                host=host,
+                paths=list(paths.values()),
+                pairs=pairs,
+                history=history,
+                geo=geo,
+                missing=sum(p["status"] != "observed" for p in pages.values()),
+                remaining=count(evidence["remaining"]),
+                broken=len(crawl["broken"]) if crawl else None,
+                partial=crawl.get("incomplete") is not False if crawl else None,
+            )
+        )
+    payload = json.dumps(clean, allow_nan=False, ensure_ascii=True).replace(
+        "<", r"\u003c"
+    )
+    script = "const db=" + payload + ";" + _CENTER
+    key = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+    return (
+        _CENTER_HTML.replace("@LANG@", language)
+        .replace("@KEY@", key)
+        .replace("@SCRIPT@", script)
+    )
+
+
+_CENTER_HTML = """<!doctype html><html lang="@LANG@"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-@KEY@'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SerpWeft · Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142949;background:#f0f4fa;font:16px/1.48 'Segoe UI',system-ui,sans-serif}
+header{display:flex;align-items:center;gap:18px;background:#152947;color:white;padding:16px 5vw}header b{font-size:21px;letter-spacing:-.7px}header select{margin-left:auto;color:white;background:#233e65;max-width:52vw}
+button,input,select{font:inherit;color:inherit;padding:9px;border:1px solid #bdcae0;background:white;border-radius:6px}
+button,select,summary{cursor:pointer}button:hover{border-color:#3349c3}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ee923e;outline-offset:2px}
+main{max-width:1360px;margin:auto;padding:24px 5vw}h1{font-size:clamp(26px,4vw,40px);margin:0;letter-spacing:-.04em}h2{font-size:20px;margin:0 0 12px}
+p{margin:10px 0 20px}#summary{color:#42597b}.board{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,2fr);background:white;border-radius:12px;overflow:hidden}
+aside,section{padding:24px;min-width:0}aside{background:#e4ebf7}input{width:100%}
+#list{max-height:540px;overflow:auto;margin-top:12px}#list button{width:100%;display:flex;justify-content:space-between;gap:8px;text-align:left;border:0;background:none;font:14px/1.6 Consolas,monospace;overflow-wrap:anywhere}
+#list button[aria-pressed=true]{background:#263ea5;color:white}#list button:hover{box-shadow:inset 0 0 0 1px #3249bc}
+#matrix{display:grid;gap:4px;align-items:stretch;margin:16px 0 8px}#matrix button,#matrix span{display:grid;place-items:center;font-size:13px;font-weight:600;padding:5px 0;min-height:32px;border-radius:4px;border:0;background:#f0f4fa}
+#matrix button[aria-pressed=true]{outline:2px solid #ed8934;outline-offset:1px}
+#matrix span{background:none;color:#455775}#detail{border-left:4px solid #3b52c4;background:#f1f4ff;padding:18px;margin-top:18px;overflow-wrap:anywhere}#detail b{display:block;font-size:18px}
+small{color:#455775}#queue button{display:block;text-align:left;width:100%;margin-top:6px;overflow-wrap:anywhere}details{margin:20px 0}#trend{display:flex;align-items:end;gap:3px;height:125px}#trend button{min-width:0;flex:1;background:#314dc0;border:0;padding:0}#trend button:hover{background:#c65e19}
+@media(max-width:760px){.board{display:block}#matrix,#hint{display:none}#list{max-height:165px}aside,section{padding:16px}main{padding:16px 4vw}#detail{margin-top:0}}
+@media print{header select,aside,#print{display:none}.board{display:block}#queue{max-height:none}button{break-inside:avoid}}
+</style><header><b>SerpWeft</b><select id="project" aria-label="Site"></select></header>
+<main><h1 id="heading"></h1><p id="summary"></p><div class="board"><aside><h2 id="pages"></h2><input type="search" id="filter"><div id="list"></div></aside>
+<section><h2 id="title"></h2><div id="matrix"></div><small id="hint"></small><div id="detail" aria-live="polite"></div><div id="queue"></div></section></div>
+<section id="timeline"><h2 id="traffic"></h2><div id="trend"></div><p id="day"></p></section>
+<p><button id="print"></button></p></main><script>@SCRIPT@</script></html>"""
+
+_CENTER = r"""
+const tr=document.documentElement.lang==='tr',t=(a,b)=>tr?b:a,$=id=>document.getElementById(id);
+const write=(id,s)=>$(id).textContent=s;
+const put=(p,tag,s)=>{const el=document.createElement(tag);el.textContent=s;p.append(el);return el};
+const click=(p,label,fn)=>{const b=put(p,'button',label);b.onclick=fn;return b};
+let site,focusPath='',pair;
+write('heading',t('Search intent review','Arama niyeti incelemesi'));
+write('pages',t('Pages','Sayfalar'));write('title',t('Shared content','Ortak içerik'));
+write('traffic',t('Clicks and conversions','Tıklamalar ve dönüşümler'));
+write('print',t('Print report','Raporu yazdır'));$('print').onclick=()=>window.print();
+$('filter').placeholder=t('Find a URL','Adres ara');$('filter').setAttribute('aria-label',$('filter').placeholder);
+for(const x of db)put($('project'),'option',x.host);
+function choose(p){
+ pair=p;write('detail','');
+ if(!p){write('detail',t('No pair in this view. Check coverage.','Bu görünümde çift yok. Kapsamı kontrol edin.'));return}
+ put($('detail'),'b',p[0]+' ↔ '+p[1]);
+ put($('detail'),'p',p[2]+'% '+t('overlap','örtüşme')+' · '+p[3]+t(' repeated sections',' ortak bölüm')+' · '+p[4]+t(' shared queries',' ortak sorgu'));
+ put($('detail'),'span',p[4]?t('Compare query clicks by URL before changing routes.','Adresleri değiştirmeden önce sorgu tıklamalarını URL bazında karşılaştırın.'):t('Review distinct tasks. Check query evidence before merging.','Kullanıcı görevlerini ayırın. Birleştirmeden önce sorgu verilerini kontrol edin.'));
+ for(const b of document.querySelectorAll('[data-pair]'))b.setAttribute('aria-pressed',String(+b.dataset.pair===site.pairs.indexOf(p)));
+}
+function nav(){
+ write('list','');
+ const q=$('filter').value.toLowerCase();
+ for(const path of ['',...site.paths]){
+ if(path&&!path.toLowerCase().includes(q))continue;
+ const b=click($('list'),path||t('All','Tümü'),()=>{focusPath=path;draw()});
+ put(b,'span',site.pairs.filter(p=>!path||p[0]===path||p[1]===path).length);
+ b.setAttribute('aria-pressed',String(path===focusPath));
+ }
+}
+function draw(){
+ nav();const pairs=site.pairs.filter(p=>!focusPath||p[0]===focusPath||p[1]===focusPath);
+ const paths=[...new Set(pairs.flatMap(p=>p.slice(0,2)))].slice(0,10);
+ const m=$('matrix');m.replaceChildren();m.style.gridTemplateColumns='repeat('+(paths.length+1)+',minmax(0,1fr))';
+ const cell=(p,label,parent)=>{const b=click(parent,label,()=>choose(p));b.dataset.pair=site.pairs.indexOf(p);
+ b.title=p[0]+' ↔ '+p[1]+' · '+p[2]+'%';b.setAttribute('aria-label',b.title);return b};
+ if(paths.length)put(m,'span','%');
+ paths.forEach((p,i)=>put(m,'span',i+1).title=p);
+ paths.forEach((a,i)=>{
+ put(m,'span',i+1).title=a;
+ paths.forEach(b=>{
+ const p=pairs.find(x=>(x[0]===a&&x[1]===b)||(x[1]===a&&x[0]===b));
+ if(!p){put(m,'span',a===b?'·':'–');return}
+ const el=cell(p,Math.round(p[2]),m);
+ el.style.background='hsl(230 55% '+(97-p[2]*.62)+'%)';if(p[2]>65)el.style.color='white';
+ })});
+ write('hint',paths.map((p,i)=>(i+1)+' '+p).join('   ·   '));
+ write('queue','');for(const p of pairs)cell(p,p[2]+'%   '+p[0]+' ↔ '+p[1],$('queue'));
+ choose(pairs[0]);
+}
+function show(){
+ site=db[$('project').selectedIndex];focusPath='';$('filter').value='';
+ write('summary',[site.host,site.paths.length+t(' pages',' sayfa'),site.pairs.length+t(' pairs',' çift'),site.missing+t(' insufficient',' yetersiz'),site.remaining+t(' omitted',' gösterilmeyen'),site.broken===null?t('No crawl','Tarama yok'):site.broken+t(' broken links',' kırık bağlantı')+(site.partial?t(' (partial)',' (kısmi)'):''),site.geo===null?t('No AI panel','AI paneli yok'):site.geo+t(' citation gaps',' atıf eksiği')].join('   /   '));
+ $('timeline').hidden=!site.history.length;write('trend','');write('day','');
+ const max=Math.max(1,...site.history.map(r=>r[1]));
+ for(const [date,c,v] of site.history){const label=date+' · '+c+t(' clicks',' tıklama')+' · '+v+t(' conversions',' dönüşüm');
+ const b=click($('trend'),'',()=>write('day',label));b.title=label;b.setAttribute('aria-label',label);b.style.height=Math.max(2,c*100/max)+'%';write('day',label)}
+ draw()
+}
+$('project').onchange=show;$('filter').oninput=nav;show();
+"""

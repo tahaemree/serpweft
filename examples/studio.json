@@ -1,0 +1,72 @@
+{
+  "language": "en",
+  "projects": [
+    {
+      "intent": {
+        "pages": {
+          "https://example.org/scan": {
+            "words": 21,
+            "sections": 1,
+            "status": "observed"
+          },
+          "https://example.org/expenses": {
+            "words": 21,
+            "sections": 1,
+            "status": "observed"
+          }
+        },
+        "pairs": [
+          {
+            "first": "https://example.org/expenses",
+            "second": "https://example.org/scan",
+            "overlap": 1.0,
+            "repeated_sections": 1,
+            "shared_queries": 1,
+            "action": "check_query_split"
+          }
+        ],
+        "remaining": 0,
+        "requests": 0,
+        "partial": false,
+        "automatic_redirect": false
+      },
+      "history": [
+        {
+          "date": "2026-12-01",
+          "clicks": 47,
+          "conversions": 1
+        },
+        {
+          "date": "2026-12-02",
+          "clicks": 94,
+          "conversions": 2
+        },
+        {
+          "date": "2026-12-03",
+          "clicks": 141,
+          "conversions": 3
+        },
+        {
+          "date": "2026-12-04",
+          "clicks": 188,
+          "conversions": 4
+        },
+        {
+          "date": "2026-12-05",
+          "clicks": 235,
+          "conversions": 5
+        },
+        {
+          "date": "2026-12-06",
+          "clicks": 282,
+          "conversions": 6
+        },
+        {
+          "date": "2026-12-07",
+          "clicks": 329,
+          "conversions": 7
+        }
+      ]
+    }
+  ]
+}
