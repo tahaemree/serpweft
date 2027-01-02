@@ -941,7 +941,7 @@ def _retry_deadline(headers, now):
         return now+900
 
 
-def crawl(data):
+def crawl(data, *, renderer=None):
     """Read an explicitly authorized site's public links in bounded breadth-first order."""
     from collections import defaultdict, deque
     from time import sleep
@@ -1115,6 +1115,17 @@ def crawl(data):
             if canonical and permitted(canonical):
                 groups[canonical].append(url)
             targets={u for u in meta["links"] if permitted(u)}
+            if renderer is not None:
+                captures=renderer(url,body,rules)
+                row["devices"]={}
+                for device,details in captures.items():
+                    dom=details.pop("dom")
+                    final=inspect_markup(url,dom,True,full_metadata=True)[0]["metadata"]
+                    targets.update(u for u in final["links"] if permitted(u))
+                    meta["nofollow"]=sorted(set(meta["nofollow"]) | set(final["nofollow"]))
+                    row["devices"][device]=details
+                row["browser_review"]=any(d["blocked"] or d["changes"] or d["layout"]["overflow"]
+                                          for d in row["devices"].values())
             if url in renders:
                 capture = renders[url]
                 if capture["html_sha256"] != row["html_sha256"]:

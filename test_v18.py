@@ -103,3 +103,54 @@ class Scope(unittest.TestCase):
         d["sitemap_scope"].append("https://example.org/unknown")
         with self.assertRaises(ValueError):
             render_review(d)
+
+
+class Browser(unittest.TestCase):
+    def test_policy(self):
+        from gsc_browser import _asset, browser_crawl
+
+        with self.assertRaises(ValueError):
+            browser_crawl({"authorized": True})
+        origin = "https://example.org"
+        self.assertTrue(_asset(origin, origin + "/dist/main.js", "script"))
+        for path in ["/../x.js", "/api", "/a.js?q=1", ".example.com/a.js"]:
+            self.assertFalse(_asset(origin, origin + path, "script"))
+
+    def test_device_discovery(self):
+        from gsc_live import crawl
+        from unittest.mock import patch
+        import os
+
+        u = "https://example.org/"
+        h = Message()
+        h["Content-Type"] = "text/html"
+
+        def render(url, html, rules):
+            return {
+                device: dict(
+                    dom='<a href="/next">Next</a>',
+                    blocked=[],
+                    changes=["link_targets"],
+                    layout=dict(overflow=False),
+                )
+                for device in ("desktop", "mobile")
+            }
+
+        with (
+            patch.dict(os.environ, SERPWEFT_WATCH_HOSTS="example.org"),
+            patch("time.sleep"),
+            patch(
+                "gsc_live.request",
+                side_effect=lambda url: (
+                    200,
+                    h,
+                    "" if url.endswith("robots.txt") else "<title>Test</title>",
+                ),
+            ),
+        ):
+            result = crawl(
+                dict(host="example.org", authorized=True, seeds=[u], budget=3),
+                renderer=render,
+            )
+        self.assertIn(u + "next", result["pages"])
+        self.assertTrue(result["pages"][u]["browser_review"])

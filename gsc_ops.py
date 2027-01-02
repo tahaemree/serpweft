@@ -768,7 +768,10 @@ def run_simulation(data):
     return simulate_links(data)
 
 
+from gsc_browser import browser_crawl
+
 COMMANDS = {
+    "browser-crawl": browser_crawl,
     "follow-up": run_follow_up,
     "simulate-links": run_simulation,
     "pulse-history": pulse_history,
@@ -873,7 +876,7 @@ def main(argv=None):
                 raise SystemExit(1)
             return
         from gsc_release import strict_json
-        loader = strict_json if args.operation in ("pulse-history", "market-portfolio", "geo-sample", "provider-batch", "follow-up", "simulate-links", "render-review", "market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
+        loader = strict_json if args.operation in ("browser-crawl","pulse-history", "market-portfolio", "geo-sample", "provider-batch", "follow-up", "simulate-links", "render-review", "market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
         data = loader(args.input.read_text(encoding="utf-8-sig"))
         if render_chunks:
             from gsc_evidence import render_inbox
@@ -924,7 +927,7 @@ def main(argv=None):
         raise SystemExit(1)
     if args.inbox and report["blocking"]:
         raise SystemExit(1)
-    if args.operation in ("market-portfolio","provider-batch") and report.get("blocking"):
+    if args.operation in ("market-portfolio","provider-batch","browser-crawl") and report.get("blocking"):
         raise SystemExit(1)
     if args.operation in ("render-review", "review", "performance", "devices", "repair-check", "provider-check", "provider-matrix", "geo-track") and report["blocking"]:
         raise SystemExit(1)

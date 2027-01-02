@@ -138,3 +138,13 @@ The devices operation samples the scripted DOM again after 5,000 ms by default. 
 Open shadow roots expose links, headings through h6 and paragraphs. A route change during --settle-ms (0 to 5000 ms within timeout) yields route_change_during_settle. A stable sample cannot rule out later changes. External requests stay restricted.
 
 The devices operation defaults to adaptive observation from 3750 to 5000 ms. Only a trusted preview marking html with data-serpweft-ready="true" after hydration may finish before 5000 ms. An explicit pending signal blocks at timeout. A quiet 750 ms interval is required. A changing document at the deadline is unstable. An explicit settle_ms selects a fixed delay. The standalone capture CLI retains its explicit --settle-ms setting. Open shadow images and headings are projected into the captured body, never into the head. Closed roots and later timers remain outside the observation.
+
+## Authorized browser crawl
+
+Use a dedicated, unprivileged runner without secrets for sites you are authorized to inspect. Install Playwright and Chrome. Pin SERPWEFT_WATCH_HOSTS to the host. Run `serpweft-ops browser-crawl job.json` only after reviewing the scope.
+
+```json
+{"host":"example.org","authorized":true,"execute_scripts":true,"seeds":["https://example.org/"],"budget":8,"asset_budget":10,"settle_ms":2000}
+```
+
+The regular HTTPS crawler checks robots and feeds each response to a fresh offline Chrome context at widths 1440 and 390. The operator-side fetcher may load same-host JS and CSS without queries, up to 60 additional assets per run (default 10), with the same delay and robots policy. Page budget includes robots and is capped at 50. No saved sessions or service workers. API calls, third-party assets, images and fonts are blocked. Layout numbers are approximate. A scroll probes lazy content after 500–20000 ms. New links enter the normal bounded queue. Check asset_stop, blocked requests, layout and changes before interpreting results. Review returns exit 1. An unavailable price or catalog in replay needs a separate live check. Browser routing alone does not isolate untrusted code. No browser execution is exposed over MCP.

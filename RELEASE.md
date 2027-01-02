@@ -1,3 +1,3 @@
-## Check main headings and explicit sitemap coverage
+## Discover dynamic links in authorized Chromium crawls
 
-Heading skips are evaluated inside main when present. For render-review supply sitemap_scope as an explicit list of observed URLs. Unobserved sitemap entries fail and both devices remain mandatory for selected URLs. Omitted pages remain listed separately.
+Use `serpweft-ops browser-crawl job.json` with Chrome and Playwright. See [browser limits](CAPTURE.md#authorized-browser-crawl) before enabling script execution. Reports compare both viewports and surface blocked dependencies.
