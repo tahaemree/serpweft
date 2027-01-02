@@ -391,3 +391,73 @@ class Studio(unittest.TestCase):
         self.assertIn("Content-Security-Policy", page)
         with self.assertRaises(ValueError):
             review_center(dict(projects=[dict(item, crawl=dict(host="other.org"))]))
+
+
+class SignedReviews(unittest.TestCase):
+    def test_signatures(self):
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from gsc_ops import field_gate
+        from unittest.mock import patch
+        from pathlib import Path
+        import tempfile, os, json
+
+        keys = {name: Ed25519PrivateKey.generate() for name in ["first", "next"]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "keys.json"
+            path.write_text(
+                json.dumps(
+                    {
+                        k: v.public_key().public_bytes_raw().hex()
+                        for k, v in keys.items()
+                    }
+                )
+            )
+            with patch.dict(os.environ, SERPWEFT_REVIEW_KEYS=str(path)):
+                row = dict(
+                    project="demo",
+                    pr="22",
+                    commit="a" * 40,
+                    reviewer="first",
+                    second_reviewer="next",
+                    production=True,
+                    simulated=False,
+                    deployed_on="2025-01-01",
+                    measured_on="2025-01-29",
+                    followup="measured",
+                    rolled_back=False,
+                    seconds=5,
+                    labels=[
+                        dict(
+                            id="x",
+                            rule="robots",
+                            verdict="confirmed",
+                            second_verdict="confirmed",
+                            critical=True,
+                        )
+                    ],
+                )
+
+                def sign():
+                    message = (
+                        b"serpweft-review-v1\n"
+                        + json.dumps(
+                            {k: v for k, v in row.items() if k != "signatures"},
+                            sort_keys=True,
+                            separators=(",", ":"),
+                        ).encode()
+                    )
+                    row["signatures"] = {
+                        n: k.sign(message).hex() for n, k in keys.items()
+                    }
+
+                sign()
+                result = field_gate(dict(reviews=[row]))
+                self.assertEqual(result["decision"], "hold")
+                self.assertEqual(result["verified_reviews"], 1)
+                row["seconds"] = 99
+                with self.assertRaisesRegex(ValueError, "changed"):
+                    field_gate(dict(reviews=[row]))
+                row["measured_on"] = "2025-01-28"
+                sign()
+                with self.assertRaisesRegex(ValueError, "Incomplete"):
+                    field_gate(dict(reviews=[row]))

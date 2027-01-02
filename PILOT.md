@@ -39,3 +39,15 @@ A synthetic planning run with 100,000 candidates sharing a source took about 2.2
 ### Field readiness
 
 In `serpweft-ops pilot` set `production: true` only for consented production reviews. Include a private pseudonymous `reviewer` and `rule` on every label. The `field` result counts these reviews separately and reports per-rule false alert share among alerts, miss share among adjudicated positives, and Wilson intervals. A review candidate requires five projects, 100 reviews, 500 labels, at least 95% point precision, no known misses, one measured 28-day cohort per project and no overdue follow-ups. Human attestations are not independently authenticated. Existing readiness summarizes the historical sample only. No score enables automatic deployment.
+
+## Signed field evidence
+
+`serpweft-ops field-gate reviews.json` reads an operator-controlled absolute `SERPWEFT_REVIEW_KEYS` file. Map reviewer IDs to hex raw Ed25519 public keys. Each pilot row must have `production: true`, `simulated: false`, lowercase commit ID, ISO dates `deployed_on` and `measured_on` at least 28 days apart, measured follow-up, rollback flag and two independent reviewers. Supply hex signatures keyed by reviewer ID in `signatures`. Both reviewers sign the same bytes after agreement.
+
+```python
+unsigned = {k: v for k, v in row.items() if k != "signatures"}
+message = b"serpweft-review-v1\n" + json.dumps(unsigned, ensure_ascii=True,
+    sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+```
+
+The gate holds until at least 10 projects, 100 distinct PRs, 1,000 paired labels, agreement, at least 99% critical recall and under 1% false alerts. A signature confirms that a configured key signed a record. An operator must independently check identity, deployment and label quality. The original pilot operation remains available for exploratory and simulated studies. No automatic publication.
