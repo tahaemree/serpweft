@@ -769,9 +769,11 @@ def run_simulation(data):
 
 
 from gsc_browser import browser_crawl
+from gsc_evidence import intent_audit
 
 COMMANDS = {
     "browser-crawl": browser_crawl,
+    "intent-audit": intent_audit,
     "follow-up": run_follow_up,
     "simulate-links": run_simulation,
     "pulse-history": pulse_history,

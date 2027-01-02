@@ -299,3 +299,140 @@ def _review(data, samples, compact=False):
         requests=0,
         blocking=int(partial or any(r["review"] for r in rows)),
     )
+
+def intent_audit(data):
+    """Compare the main copy on related pages without exporting that copy."""
+    from html.parser import HTMLParser
+    from urllib.parse import urlsplit
+    from itertools import combinations
+    import re
+    import unicodedata
+
+    class Main(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.content = []
+            self.sections = []
+            self.skip = []
+            self.active = False
+            self.depth = 0
+
+        def handle_starttag(self, tag, attrs):
+            if tag in (
+                "script",
+                "style",
+                "template",
+                "noscript",
+                "nav",
+                "header",
+                "footer",
+                "dialog",
+                "svg",
+            ):
+                self.skip.append(tag)
+            if self.skip:
+                return
+            if tag == "main":
+                self.active = True
+            if self.active and tag == "section":
+                if not self.depth:
+                    self.sections.append([])
+                self.depth += 1
+
+        def handle_endtag(self, tag):
+            if self.skip:
+                if tag == self.skip[-1]:
+                    self.skip.pop()
+                return
+            if tag == "main":
+                self.active = False
+            elif tag == "section" and self.depth:
+                self.depth -= 1
+
+        def handle_data(self, text):
+            if self.active and not self.skip:
+                self.content.append(text)
+                if self.depth:
+                    self.sections[-1].append(text)
+
+    def words(text):
+        return re.findall(
+            r"\w+",
+            unicodedata.normalize("NFC", text).casefold().replace("i\u0307", "i"),
+        )
+
+    pages = data["pages"]
+    if not isinstance(pages, list) or not 1 <= len(pages) <= 200:
+        raise ValueError("Compare 1–200 related pages")
+    rows = {}
+    total = 0
+    prepared = {}
+    host = urlsplit(pages[0]["url"]).hostname
+    for item in pages:
+        url = item["url"]
+        u = urlsplit(url)
+        if (
+            not host
+            or u.netloc != host
+            or u.scheme != "https"
+            or u.fragment
+            or u.query
+            or not u.path
+            or url in rows
+        ):
+            raise ValueError("Supply unique pages on one HTTPS host")
+        body = item["html"]
+        total += len(body.encode())
+        if total > 32000000 or len(body.encode()) > 8000000:
+            raise ValueError("Split the comparison")
+        doc = Main()
+        doc.feed(body)
+        doc.close()
+        tokens = words(" ".join(doc.content))
+        if len(tokens) > 20000:
+            raise ValueError("Split long documents")
+        groups = [words(" ".join(s)) for s in doc.sections]
+        rows[url] = dict(
+            words=len(tokens),
+            sections=len(groups),
+            status="observed" if len(tokens) >= 20 else "insufficient_main",
+        )
+        if len(tokens) < 20:
+            continue
+        queries = item.get("queries", [])
+        if not isinstance(queries, list) or len(queries) > 1000:
+            raise ValueError("Limit query evidence")
+        prepared[url] = (
+            set(zip(*(tokens[n:] for n in range(5)))),
+            [tuple(g) for g in groups if len(g) >= 5],
+            {" ".join(words(q)) for q in queries if words(q)},
+        )
+    pairs = []
+    for a, b in combinations(sorted(prepared), 2):
+        x, left, qa = prepared[a]
+        y, right, qb = prepared[b]
+        common = len(x & y)
+        overlap = common / (len(x) + len(y) - common)
+        shared = len(qa & qb)
+        if overlap >= 0.65 or shared:
+            from collections import Counter
+
+            pairs.append(
+                dict(
+                    first=a,
+                    second=b,
+                    overlap=round(overlap, 4),
+                    repeated_sections=sum((Counter(left) & Counter(right)).values()),
+                    shared_queries=shared,
+                    action="check_query_split" if shared else "review_intent",
+                )
+            )
+    pairs.sort(key=lambda r: (-r["shared_queries"], -r["overlap"]))
+    return dict(
+        pages=rows,
+        pairs=pairs[:200],
+        remaining=max(0, len(pairs) - 200),
+        requests=0,
+        partial=len(rows) != len(prepared),
+        automatic_redirect=False,
+    )

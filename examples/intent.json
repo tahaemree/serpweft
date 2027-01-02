@@ -1,0 +1,18 @@
+{
+  "pages": [
+    {
+      "url": "https://example.org/scan",
+      "html": "<nav>scan</nav><main><section>Scan a receipt, check its date and amount and export the item to your monthly expense report for team review today.</section></main>",
+      "queries": [
+        "receipt scan"
+      ]
+    },
+    {
+      "url": "https://example.org/expenses",
+      "html": "<nav>expenses</nav><main><section>Scan a receipt, check its date and amount and export the item to your monthly expense report for team review today.</section></main>",
+      "queries": [
+        "receipt scan"
+      ]
+    }
+  ]
+}
