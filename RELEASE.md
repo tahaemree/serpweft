@@ -1,3 +1,3 @@
-## Resume interrupted crawls and select changes
+## Collect comparable backlink counts
 
-For a single writer with run_id and SERPWEFT_CRAWL_DB, checkpoint_every saves the frontier every 1–500 page requests (default 50). Resume with the same job. `serpweft-ops crawl-diff comparison.json` accepts before and after crawl reports for one host. Only confirmed 404/410 responses count as missing. Review the ordered seeds before a new crawl.
+Preview ahrefs_backlinks and dataforseo_backlinks through provider or provider-batch with separate estimates. [Contracts and credentials](PROVIDERS.md#backlink-counts).

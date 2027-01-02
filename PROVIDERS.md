@@ -48,3 +48,7 @@ Import saved rank rows only with explicit matching response.device and report.de
 ## Market history
 
 Run `serpweft-ops market-history examples/market-history.json`. Replace synthetic rows with authorized, comparable snapshots and keep the keyword universe fixed. Do not mix providers, locales or devices. Maximum 366 snapshot dates. Budgets apply to the full import. The best observed rank per domain and keyword wins. Positive change means an improvement between the latest two supplied dates. Missing rows do not imply a loss. Compare gap counts only for matching collection scopes. Inspect warnings and cost_incomplete. This command never calls a provider.
+
+### Backlink counts
+
+Use `provider` or `provider-batch` with `ahrefs_backlinks` (ISO `as_of` required) or `dataforseo_backlinks` and a clean HTTPS root. Estimate the charge in cents before requesting approval. These use the existing Ahrefs and DataForSEO credentials. Keep host, observation date and provider separate. The [Ahrefs contract](https://docs.ahrefs.com/en/api/reference/site-explorer/get-backlinks-stats) supplies live counts. The [DataForSEO summary](https://docs.dataforseo.com/v3/backlinks/summary/live/) must name the requested host. Missing counts do not mean zero.

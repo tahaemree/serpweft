@@ -111,6 +111,11 @@ class Providers(unittest.TestCase):
                 if name == "semrush"
                 else '{"status_code":20000,"lighthouseResult":{}}'
             )
+            if name == "ahrefs_backlinks":
+                response = '{"metrics":{"live":5,"live_refdomains":2}}'
+            if name == "dataforseo_backlinks":
+                response = ('{"status_code":20000,"tasks":[{"status_code":20000,"result":'
+                            '[{"target":"example.org","backlinks":5,"referring_domains":2}]}]}')
             with patch("gsc_live.request", return_value=(200, {}, response)) as get:
                 digest = provider(data)["approval"]
                 data["execute"] = True
@@ -124,7 +129,7 @@ class Providers(unittest.TestCase):
                         "SERPWEFT_LEDGER": str(Path(tmp.name)/"ledger.db"),
                         "SERPWEFT_DAILY_CENTS":"100",
                         "SERPWEFT_MONTHLY_CENTS":"100",
-                        "SERPWEFT_" + name.upper() + "_KEY": "PRIVATE",
+                        "SERPWEFT_" + name.removesuffix("_backlinks").upper() + "_KEY": "PRIVATE",
                     },
                 ):
                     self.assertNotIn("PRIVATE", str(provider(data)))
