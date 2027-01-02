@@ -657,6 +657,7 @@ def agent_review(audit, plan, result, trial=None, language="en"):
     origin = escape(audit["origin"])
     links = {
         "audit.html": t("Page audit", "Sayfa denetimi"),
+        "studio.html": t("Search intent", "Arama niyeti"),
         "plan.json": t("Source plan", "Kaynak planı"),
         "candidate.json": t("Candidate", "Aday"),
         "rehearsal.json": t("Rehearsal", "Prova"),
@@ -781,10 +782,11 @@ def review_center(data):
                     paths[b],
                     round(row["overlap"] * 100, 1),
                     count(row["repeated_sections"]),
-                    count(row["shared_queries"]),
+                    count(row["shared_queries"]) if row["shared_queries"] or
+                    (pages[a].get("query_evidence") and pages[b].get("query_evidence")) else None,
                 ]
             )
-        pairs.sort(key=lambda p: (-p[4], -p[2]))
+        pairs.sort(key=lambda p: (-(p[4] or 0), -p[2]))
         crawl = item.get("crawl")
         if crawl and crawl["host"] != host:
             raise ValueError("Mismatched crawl")
@@ -812,7 +814,7 @@ def review_center(data):
                 pairs=pairs,
                 history=history,
                 geo=geo,
-                missing=sum(p["status"] != "observed" for p in pages.values()),
+                missing=count(evidence.get("skipped",0))+sum(p["status"] != "observed" for p in pages.values()),
                 remaining=count(evidence["remaining"]),
                 broken=len(crawl["broken"]) if crawl else None,
                 partial=crawl.get("incomplete") is not False if crawl else None,
@@ -872,7 +874,7 @@ function choose(p){
  pair=p;write('detail','');
  if(!p){write('detail',t('No pair in this view. Check coverage.','Bu görünümde çift yok. Kapsamı kontrol edin.'));return}
  put($('detail'),'b',p[0]+' ↔ '+p[1]);
- put($('detail'),'p',p[2]+'% '+t('overlap','örtüşme')+' · '+p[3]+t(' repeated sections',' ortak bölüm')+' · '+p[4]+t(' shared queries',' ortak sorgu'));
+ put($('detail'),'p',p[2]+'% '+t('overlap','örtüşme')+' · '+p[3]+t(' repeated sections',' ortak bölüm')+' · '+(p[4]===null?t('Query data unavailable','Sorgu verisi yok'):p[4]+t(' shared queries',' ortak sorgu')));
  put($('detail'),'span',p[4]?t('Compare query clicks by URL before changing routes.','Adresleri değiştirmeden önce sorgu tıklamalarını URL bazında karşılaştırın.'):t('Review distinct tasks. Check query evidence before merging.','Kullanıcı görevlerini ayırın. Birleştirmeden önce sorgu verilerini kontrol edin.'));
  for(const b of document.querySelectorAll('[data-pair]'))b.setAttribute('aria-pressed',String(+b.dataset.pair===site.pairs.indexOf(p)));
 }
@@ -900,7 +902,7 @@ function draw(){
  const p=pairs.find(x=>(x[0]===a&&x[1]===b)||(x[1]===a&&x[0]===b));
  if(!p){put(m,'span',a===b?'·':'–');return}
  const el=cell(p,Math.round(p[2]),m);
- el.style.background='hsl(230 55% '+(97-p[2]*.62)+'%)';if(p[2]>65)el.style.color='white';
+ el.style.background='hsl(230 55% '+(p[2]<65?97-p[2]*.38:48-(p[2]-65)*.8)+'%)';if(p[2]>=65)el.style.color='white';
  })});
  write('hint',paths.map((p,i)=>(i+1)+' '+p).join('   ·   '));
  write('queue','');for(const p of pairs)cell(p,p[2]+'%   '+p[0]+' ↔ '+p[1],$('queue'));

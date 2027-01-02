@@ -3669,6 +3669,26 @@ def _local_review(site_url, page_url, days):
                        recent=[dict(kind=r["kind"],deployed_on=r["deployed_on"],
                                     outcome=r["outcome"]["status"],rollback=bool(r.get("rollback_of")))
                                for r in prior["records"]])
+    if os.getenv("SERPWEFT_INTENT"):
+        import hashlib
+        path = Path(os.environ["SERPWEFT_INTENT"])
+        if not path.is_absolute() or path.is_symlink() or not path.is_file() or path.stat().st_size>8000000:
+            raise ValueError("Check private intent file")
+        intent = strict_json(path.read_bytes())
+        digest = hashlib.sha256(json.dumps(before, sort_keys=True, indent=2, allow_nan=False).encode()).hexdigest()
+        if intent["plan_sha256"]!=digest or set(intent["pages"])!={origin+r for r in before["evidence"]}:
+            raise ValueError("Intent report does not match the plan")
+        peers=[]
+        for pair in intent["pairs"]:
+            a,b=pair["first"],pair["second"]
+            if a not in intent["pages"] or b not in intent["pages"] or a==b:
+                raise ValueError("Out of scope pair")
+            if page_url in (a,b):
+                peers.append(dict(page=b if page_url==a else a, overlap=float(pair["overlap"]),
+                                  repeated_sections=int(pair["repeated_sections"]),
+                                  shared_queries=int(pair["shared_queries"]) if all(intent["pages"][u].get("query_evidence")
+                                                                                for u in (a,b)) else None))
+        history["intent"]=dict(peers=peers[:10], partial=bool(intent["partial"] or intent["remaining"] or len(peers)>10))
     codes = sorted({code for code,_ in before["evidence"][route]})
     return dict(next_step=next_step,sources=sources,history=history,comparison=comparison,
                 baseline_codes=codes[:50], auto_publish=False, git_verified=False, devices_verified=False)
@@ -4258,6 +4278,8 @@ def main():
     auto.add_argument("--candidate",type=Path)
     auto.add_argument("--approve-sha256")
     auto.add_argument("--trusted-check",type=Path)
+    auto.add_argument("--studio",action="store_true",help="Build a private search intent report")
+    auto.add_argument("--signals",type=Path,help="Authorized queries by path, crawl, GEO and history")
     auto.add_argument("--check-image",help="Local Docker image ID, sha256:...")
     for command in (fix, analyze, auto):
         command.add_argument("root", nargs="?", type=Path, default=Path.cwd())

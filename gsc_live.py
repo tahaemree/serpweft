@@ -1159,6 +1159,7 @@ def crawl(data, *, renderer=None):
                     meta["nofollow"]=sorted(set(meta["nofollow"]) | set(final["nofollow"]))
                     row["devices"][device]=details
                 row["browser_review"]=any(d["blocked"] or d["changes"] or d["layout"]["overflow"]
+                                         or any(c!="passed" for c in d.get("checks",[]))
                                           for d in row["devices"].values())
             if url in renders:
                 capture = renders[url]

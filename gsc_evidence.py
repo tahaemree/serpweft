@@ -396,6 +396,7 @@ def intent_audit(data):
             words=len(tokens),
             sections=len(groups),
             status="observed" if len(tokens) >= 20 else "insufficient_main",
+            query_evidence="queries" in item,
         )
         if len(tokens) < 20:
             continue

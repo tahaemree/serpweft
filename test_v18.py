@@ -112,6 +112,17 @@ class Browser(unittest.TestCase):
         with self.assertRaises(ValueError):
             browser_crawl({"authorized": True})
         origin = "https://example.org"
+        with self.assertRaisesRegex(ValueError, "numeric"):
+            browser_crawl(
+                dict(
+                    host="example.org",
+                    seeds=[origin],
+                    authorized=True,
+                    execute_scripts=True,
+                    budget=1,
+                    probes={origin: [dict(id="name", number="abc", expect="ok")]},
+                )
+            )
         self.assertTrue(_asset(origin, origin + "/dist/main.js", "script"))
         for path in ["/../x.js", "/api", "/a.js?q=1", ".example.com/a.js"]:
             self.assertFalse(_asset(origin, origin + path, "script"))
@@ -461,3 +472,79 @@ class SignedReviews(unittest.TestCase):
                 sign()
                 with self.assertRaisesRegex(ValueError, "Incomplete"):
                     field_gate(dict(reviews=[row]))
+
+
+class Integrated(unittest.TestCase):
+    def test_handoff(self):
+        import json, tempfile, os
+        from unittest.mock import patch
+        from pathlib import Path
+        from types import SimpleNamespace
+        from gsc_release import autopilot
+        from gsc_server import _local_review
+
+        origin = "https://example.org"
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp).resolve()
+            root = folder / "project"
+            root.mkdir()
+            files = ["index.html", "shop.html"]
+            for file in files:
+                (root / file).write_text(
+                    "<title>Shop</title><main><h1>Shop</h1><p>"
+                    + "same words " * 30
+                    + "</p></main>"
+                )
+            signals = folder / "signals.json"
+            signals.write_text(
+                json.dumps(
+                    dict(
+                        origin=origin,
+                        queries={
+                            "/": ["privatesample"],
+                            "/shop.html": ["privatesample"],
+                        },
+                    )
+                )
+            )
+            args = SimpleNamespace(
+                root=root,
+                base=origin,
+                output=folder / "out",
+                studio=True,
+                signals=signals,
+                allow_source=files,
+                language="tr",
+                public=None,
+                traffic=None,
+                sources=None,
+                edits=None,
+                candidate=None,
+                approve_sha256=None,
+                trusted_check=None,
+            )
+            result = autopilot(args)
+            self.assertEqual(result["intent_pairs"], 1)
+            path = args.output / "intent.json"
+            self.assertNotIn("privatesample", path.read_text())
+            self.assertNotIn(
+                "privatesample",
+                (args.output / "studio.html").read_text(encoding="utf8"),
+            )
+            with patch.dict(
+                os.environ,
+                {
+                    "SERPWEFT_PLAN": str(args.output / "plan.json"),
+                    "SERPWEFT_INTENT": str(path),
+                },
+                clear=True,
+            ):
+                peer = _local_review(origin + "/", origin + "/", 28)["history"][
+                    "intent"
+                ]["peers"][0]
+                self.assertEqual(peer["shared_queries"], 1)
+                data = json.loads(path.read_bytes())
+                data["plan_sha256"] = "0" * 64
+                path.write_text(json.dumps(data))
+                with self.assertRaises(ValueError):
+                    _local_review(origin + "/", origin + "/", 28)

@@ -1046,7 +1046,7 @@ def repair_check(data):
                 next_step="stop" if reasons else "human_review",
                 rollback=new["rollback"], auto_publish=False)
 
-def analyze_project(args):
+def analyze_project(args, *, intent_pages=None):
     """Read public output only. Never execute project code or install dependencies."""
     from urllib.parse import quote
     from gsc_deployment import parse_rules, _robots_disallowed
@@ -1107,7 +1107,12 @@ def analyze_project(args):
         if path in targets:
             raise ValueError("Multiple HTML files resolve to the same path")
         words = []
-        analysis, _ = inspect_markup(base+path, file.read_text(encoding="utf8", errors="replace"),
+        source_html = file.read_text(encoding="utf8", errors="replace")
+        if intent_pages is not None:
+            if len(intent_pages) >= 200:
+                raise ValueError("Choose up to 200 pages for Studio")
+            intent_pages.append(dict(url=base+path, html=source_html))
+        analysis, _ = inspect_markup(base+path, source_html,
                                      True, full_metadata=True, sample=words)
         if len(words) >= 40:
             import hashlib

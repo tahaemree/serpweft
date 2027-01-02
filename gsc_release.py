@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "17.9.0"
+PRODUCER = "18.0.0"
 
 
 def strict_json(raw):
@@ -475,7 +475,8 @@ def autopilot(args):
     options = [args.candidate, args.trusted_check, args.approve_sha256]
     if any(options) and (not all(options) or args.edits):
         raise ValueError("Separate drafting from approval")
-    audit = analyze_project(args)
+    documents = [] if getattr(args, "studio", False) or getattr(args, "signals", None) else None
+    audit = analyze_project(args, intent_pages=documents)
     plan = review_tasks(args, audit)
     tasks = sorted(plan["tasks"], key=lambda row: (row["priority"], row["source"]))
     for task in tasks:
@@ -496,6 +497,32 @@ def autopilot(args):
         return json.dumps(obj, sort_keys=True, indent=2, allow_nan=False).encode()
 
     files = {"plan.json": encode(plan), "audit.html": project_report(audit).encode()}
+    if documents is not None:
+        from gsc_evidence import intent_audit
+        from gsc_dashboard import review_center
+        signals = {}
+        source = getattr(args, "signals", None)
+        if source:
+            if source.stat().st_size > 32000000:
+                raise ValueError("Split signals")
+            signals = strict_json(source.read_bytes())
+            if not isinstance(signals,dict) or set(signals) - {"origin","queries","geo","crawl","history"} or signals.pop("origin",None)!=audit["origin"]:
+                raise ValueError("Check signal scope")
+        queries = signals.pop("queries", {})
+        if not isinstance(queries,dict) or set(queries)-set(plan["graph"]):
+            raise ValueError("Check query routes")
+        for doc in documents:
+            route=doc["url"][len(audit["origin"]):]
+            if route in queries:
+                doc["queries"]=queries[route]
+        intent = intent_audit(dict(pages=documents))
+        intent["plan_sha256"]=hashlib.sha256(files["plan.json"]).hexdigest()
+        intent["skipped"]=audit["skipped"]
+        intent["partial"] |= bool(audit["skipped"])
+        files["intent.json"]=encode(intent)
+        files["studio.html"]=review_center(dict(language=getattr(args,"language","en"),
+                                      projects=[dict(intent=intent, **signals)])).encode()
+        result.update(intent_pairs=len(intent["pairs"]), intent_partial=intent["partial"])
     trial = None
     if args.edits:
         if result["blocking"] or args.edits.stat().st_size > 8000000:
