@@ -258,3 +258,20 @@ class Backlinks(unittest.TestCase):
                     fetched_at="2026-01-01T00:00:00Z",
                 )
             )
+
+
+class Competitors(unittest.TestCase):
+    def test_day(self):
+        from gsc_competition import market_history
+        import json
+        from pathlib import Path
+
+        d = json.loads(Path("examples/market-history.json").read_bytes())
+        rows = d["exports"][0]["keywords"]
+        rows.append(dict(rows[0], url="https://example.org/coffee", position=2))
+        a, b = market_history(d)["timeline"]
+        self.assertEqual(
+            a["rank_bands"]["example.org"], dict(top3=1, top10=1, observed=1)
+        )
+        self.assertEqual(a["competing_url_count"], 1)
+        self.assertGreaterEqual(b["ranked_pages"]["absent_since_previous"]["count"], 1)

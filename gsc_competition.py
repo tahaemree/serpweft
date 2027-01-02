@@ -778,9 +778,11 @@ def market_history(data):
     timeline = []
     tracks = defaultdict(dict)
     previous = None
-    last_keys = last_refs = None
+    last_keys = last_refs = last_urls = None
     for day, batches in sorted(groups.items()):
         keys, refs, lost, lost_links = set(), set(), set(), set()
+        ranked_urls = defaultdict(dict)
+        observed_urls = set()
         report = competition(dict(data, exports=batches))
         if report["status"] != "reported":
             raise ValueError("Incomplete competition snapshot")
@@ -820,6 +822,10 @@ def market_history(data):
                 keys.add((host,keyword))
                 series = tracks[keyword,host]
                 url = normalize_url(url) if url else None
+                if url:
+                    seen_urls = ranked_urls[host,keyword]
+                    seen_urls[url] = min(int(rank), seen_urls.get(url,501))
+                    observed_urls.add((host,url))
                 old = series.get(day)
                 if not old or (rank, not url, url or "") < (old["rank"], not old["url"], old["url"] or ""):
                     series[day] = dict(rank=int(rank), url=url, source=batch["source"],
@@ -842,7 +848,19 @@ def market_history(data):
         competitors = sorted((dict(host=h, shared=len(terms & own_terms), unique=len(terms-own_terms),
                             gaps=sorted(terms-own_terms)[:cap]) for h,terms in domains.items()),
                             key=lambda item:(-item["shared"],-item["unique"],item["host"]))
+        distributions = defaultdict(Counter)
+        for host, keyword in keys:
+            point = tracks[keyword,host][day]
+            rank = point["rank"]
+            distributions[host].update(observed=1, top3=int(rank<=3), top10=int(rank<=10))
+        conflicts = [dict(host=h, keyword=k, urls=sorted(items.items(), key=lambda x:(x[1],x[0]))[:10])
+                     for (h,k), items in sorted(ranked_urls.items()) if len(items)>1]
+        page_movement = movements(observed_urls,last_urls,set())
+        last_urls = observed_urls
         timeline.append(dict(date=day, summary=summary, change=changes, budget=report["budget"],
+                             rank_bands=dict(sorted(distributions.items())),
+                             competing_urls=conflicts[:cap], competing_url_count=len(conflicts),
+                             ranked_pages=page_movement,
                              keyword_movement=movements(keys,last_keys,lost),
                              referring_domains=movements(refs,last_refs,lost_links),
                              rivals=competitors[:cap],
