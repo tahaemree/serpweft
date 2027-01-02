@@ -221,6 +221,8 @@ class _Page(HTMLParser):
         self.resources = set()
         self.alternates = []
         self.language = None
+        self.in_main = False
+        self.main_seen = False
         self.heading_level = 0
         self.skipped_heading = False
 
@@ -265,7 +267,13 @@ class _Page(HTMLParser):
             self.lines["long_title"] = line
         if tag == "html":
             self.language = a.get("lang", "").strip()
-        if re.fullmatch("h[1-6]", tag):
+        if tag == "main":
+            self.in_main = True
+            self.heading_level = 0
+            if not self.main_seen:
+                self.skipped_heading = False
+            self.main_seen = True
+        if re.fullmatch("h[1-6]", tag) and (not self.main_seen or self.in_main):
             level = int(tag[1])
             self.skipped_heading |= level > self.heading_level + 1
             self.heading_level = level
@@ -338,6 +346,8 @@ class _Page(HTMLParser):
             return
         if tag in ("script","style"):
             self.in_code = False
+        if tag == "main":
+            self.in_main = False
         if tag=="a" and self.anchor is not None:
             label=" ".join(" ".join(self.anchor).casefold().split()).strip(" .!›→")
             self.anchor_words.update(label.split()[:12])

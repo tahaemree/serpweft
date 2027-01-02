@@ -1,3 +1,3 @@
-## Keep opportunity scores tied to their market
+## Check main headings and explicit sitemap coverage
 
-Keyword comparisons now separate providers, locales and devices. Each score uses one dated volume and difficulty observation. Read metric_source and metric_date before combining reports.
+Heading skips are evaluated inside main when present. For render-review supply sitemap_scope as an explicit list of observed URLs. Unobserved sitemap entries fail and both devices remain mandatory for selected URLs. Omitted pages remain listed separately.
