@@ -852,6 +852,15 @@ def geo_track(data):
 def _merge_geo(panel, batches):
     """Merge authorized daily deltas without overwriting earlier evidence."""
     index = {}
+    names = {}
+    for item in [panel,*panel["competitors"]]:
+        aliases=item.get("brand_aliases",[])
+        if not isinstance(aliases,list) or len(aliases)>20:
+            raise ValueError("Expected up to 20 aliases")
+        for name in [item["brand"], *aliases]:
+            name=_text(name).casefold()
+            if not name or len(name)>150 or names.setdefault(name,item["brand"])!=item["brand"]:
+                raise ValueError("Ambiguous alias")
     dates = set(panel["dates"])
     from itertools import chain
     if panel.get('authorized') is not True or len(dates) != len(panel['dates']):
@@ -872,8 +881,8 @@ def _merge_geo(panel, batches):
                     raise ValueError("Use either a bounded answer or mentions")
                 import hashlib
                 row["answer_sha256"] = hashlib.sha256(answer.encode()).hexdigest()
-                row["mentions"] = [b["brand"] for b in [panel,*panel["competitors"]]
-                                   if re.search(r"(?<!\w)"+re.escape(_text(b["brand"]))+r"(?!\w)",answer,re.I)]
+                row["mentions"] = [brand for name,brand in names.items()
+                                   if re.search(r"(?<!\w)"+re.escape(name)+r"(?!\w)",answer,re.I)]
             row["mentions"] = sorted({_text(m).casefold() for m in _list(row["mentions"],"mentions")})
             if row.get("sentiment") is None:
                 row.pop("sentiment", None)
