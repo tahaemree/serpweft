@@ -1066,7 +1066,18 @@ def crawl(data, *, renderer=None):
                 dest = existing.get("canonical")
                 if dest and permitted(dest):
                     groups[dest].append(url)
+    interval_pages = data.get("checkpoint_every", 50)
+    if type(interval_pages) != int or not 1 <= interval_pages <= 500:
+        raise ValueError("Invalid checkpoint interval")
+    def persist(saved, pending):
+        with closing(sqlite3.connect(state)) as db, db:
+            if until:
+                db.execute("INSERT OR REPLACE INTO cooldown VALUES(?,?)", (host, until))
+            db.execute("INSERT OR REPLACE INTO scans VALUES(?,?,?)",
+                       (run, scope, json.dumps([saved, links, pending, attempts, overflow], separators=(",", ":"))))
     while queue and requests<budget:
+        if run is not None and requests > 1 and (requests-1) % interval_pages == 0:
+            persist(pages, list(queue))
         url,level,chain=queue.popleft()
         row=pages[url]=dict(depth=level)
         parts = urlsplit(url)
@@ -1169,11 +1180,7 @@ def crawl(data, *, renderer=None):
                 row["quarantine_reason"] = stopped
                 row["state"] = "quarantined"
             queue = deque(pending)
-        with closing(sqlite3.connect(state)) as db, db:
-            if until:
-                db.execute("INSERT OR REPLACE INTO cooldown VALUES(?,?)", (host, until))
-            db.execute("INSERT OR REPLACE INTO scans VALUES(?,?,?)",
-                       (run, scope, json.dumps([saved, links, pending, attempts, overflow], separators=(",", ":"))))
+        persist(saved, pending)
     # Queue deduplication can hide cycles when both ends were discovered first.
     terminal = {}
     for start in pages:
@@ -1666,3 +1673,32 @@ def pulse_history(data):
         repeated=sorted(code for code, n in counts.items() if n >= 2),
         events=[dict(timestamp=t, event=e, issue=i) for t, e, i in events[:100]],
     )
+
+def crawl_diff(data):
+    """Plan a bounded follow-up without treating uncovered pages as deleted."""
+    left, right = data["before"], data["after"]
+    if not left["host"] or left["host"] != right["host"]:
+        raise ValueError("Compare a single host")
+    rows = []
+    for url in sorted(left["pages"].keys() | right["pages"].keys()):
+        if not url.startswith("https://" + left["host"] + "/"):
+            raise ValueError("Unexpected host")
+        a, b = left["pages"].get(url), right["pages"].get(url)
+        if not b or b["state"] not in ("observed","http_error","redirect"):
+            status = "unverified"
+        elif b.get("status") in (404,410):
+            status = "missing"
+        elif not a:
+            status = "new"
+        elif any(a.get(k)!=b.get(k) for k in ("codes","title","canonical","redirect","status","state")):
+            status = "seo_changed"
+        elif a.get("html_sha256")!=b.get("html_sha256"):
+            status = "body_changed"
+        else:
+            continue
+        rows.append(dict(url=url,status=status,links=(a or b).get("followed_inbound",0)))
+    order = ["missing","seo_changed","unverified","new","body_changed"]
+    rows.sort(key=lambda r:(order.index(r["status"]),-r["links"]))
+    return dict(host=left["host"],rows=rows,requests=0,
+                partial=any(d.get("incomplete") is not False for d in (left,right)),
+                seeds=[r["url"] for r in rows[:5000]],remaining=max(0,len(rows)-5000))

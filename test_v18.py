@@ -154,3 +154,53 @@ class Browser(unittest.TestCase):
             )
         self.assertIn(u + "next", result["pages"])
         self.assertTrue(result["pages"][u]["browser_review"])
+
+
+class Resume(unittest.TestCase):
+    def test_interrupt_and_diff(self):
+        from gsc_live import crawl, crawl_diff
+        import os, tempfile
+        from unittest.mock import patch
+        from pathlib import Path
+
+        u = "https://example.org/"
+        h = Message()
+        h["Content-Type"] = "text/html"
+        calls = []
+
+        def get(url):
+            calls.append(url)
+            if len(calls) == 3:
+                raise KeyboardInterrupt
+            return (200, h, "" if url.endswith("robots.txt") else "<title>A</title>")
+
+        spec = dict(
+            authorized=True,
+            host="example.org",
+            seeds=[u, u + "x"],
+            budget=4,
+            checkpoint_every=1,
+            run_id="q",
+        )
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(
+                os.environ,
+                SERPWEFT_WATCH_HOSTS="example.org",
+                SERPWEFT_CRAWL_DB=str(Path(tmp) / "q.db"),
+            ),
+            patch("gsc_live.request", side_effect=get),
+            patch("time.sleep"),
+        ):
+            with self.assertRaises(KeyboardInterrupt):
+                crawl(spec)
+            report = crawl(spec)
+            self.assertEqual(calls.count(u), 1)
+            self.assertEqual(len(report["pages"]), 2)
+            after = dict(
+                report, pages={u: dict(state="http_error", status=410)}, incomplete=True
+            )
+            diff = crawl_diff(dict(before=report, after=after))
+            self.assertEqual(
+                [r["status"] for r in diff["rows"]], ["missing", "unverified"]
+            )
