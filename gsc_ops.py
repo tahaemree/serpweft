@@ -776,7 +776,90 @@ def studio(data):
     return review_center(data)
 
 
+def field_gate(data):
+    """Require two externally trusted signatures per measured production review."""
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    from datetime import date, datetime, timezone
+    from gsc_release import strict_json
+    import re, os
+
+    path = Path(os.environ["SERPWEFT_REVIEW_KEYS"])
+    if not path.is_absolute() or path.is_symlink() or path.stat().st_size > 100000:
+        raise ValueError("Select trusted reviewer public keys")
+    keys = strict_json(path.read_bytes())
+    if not isinstance(keys, dict):
+        raise ValueError("Expected reviewer map")
+    rows = data["reviews"]
+    if not isinstance(rows, list) or len(rows) > 10000:
+        raise ValueError("Invalid review set")
+    today = datetime.now(timezone.utc).date()
+    seen = set()
+    projects = {}
+    for row in rows:
+        if (
+            row.get("production") is not True
+            or row.get("simulated") is not False
+            or row.get("followup") != "measured"
+            or not row["labels"]
+            or not re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", row["commit"])
+        ):
+            raise ValueError("Expected measured production evidence")
+        deployed = date.fromisoformat(row["deployed_on"])
+        measured = date.fromisoformat(row["measured_on"])
+        if measured > today or (measured - deployed).days < 28:
+            raise ValueError("Incomplete follow-up")
+        project = row["project"].strip().casefold()
+        if projects.setdefault(project, row["project"]) != row["project"]:
+            raise ValueError("Normalize project IDs")
+        key = project, row["commit"]
+        pr = project, row["pr"].strip().casefold()
+        if key in seen or pr in seen:
+            raise ValueError("Repeated evidence")
+        seen.update((key, pr))
+        message = (
+            b"serpweft-review-v1\n"
+            + json.dumps(
+                {k: v for k, v in row.items() if k != "signatures"},
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=True,
+                allow_nan=False,
+            ).encode()
+        )
+        reviewers = [row["reviewer"], row["second_reviewer"]]
+        public = [bytes.fromhex(keys[name]) for name in reviewers]
+        if len(set(public)) < 2:
+            raise ValueError("Two independent keys required")
+        for name, raw in zip(reviewers, public):
+            try:
+                Ed25519PublicKey.from_public_bytes(raw).verify(
+                    bytes.fromhex(row["signatures"][name]), message
+                )
+            except InvalidSignature as exc:
+                raise ValueError("Signed review changed") from exc
+    report = pilot(data)
+    gate = report["independent_gate"]
+    field = report["field"]
+    checks = dict(
+        gate["checks"],
+        projects=field["projects"] >= 10,
+        labels=field["labels"] >= 1000,
+        critical_recall=(gate["critical_recall"] or 0) >= 0.99,
+        alert_quality=gate["false_alert_share"] is not None
+        and gate["false_alert_share"] < 0.01,
+    )
+    return dict(
+        checks=checks,
+        verified_reviews=len(rows),
+        blocking=int(not all(checks.values())),
+        decision="human_review" if all(checks.values()) else "hold",
+        auto_publish=False,
+        requests=0,
+    )
+
 COMMANDS = {
+    "field-gate": field_gate,
     "studio": studio,
     "browser-crawl": browser_crawl,
     "intent-audit": intent_audit,
@@ -885,7 +968,7 @@ def main(argv=None):
                 raise SystemExit(1)
             return
         from gsc_release import strict_json
-        loader = strict_json if args.operation in ("studio","browser-crawl","pulse-history", "market-portfolio", "geo-sample", "provider-batch", "follow-up", "simulate-links", "render-review", "market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
+        loader = strict_json if args.operation in ("field-gate","studio","browser-crawl","pulse-history", "market-portfolio", "geo-sample", "provider-batch", "follow-up", "simulate-links", "render-review", "market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
         data = loader(args.input.read_text(encoding="utf-8-sig"))
         if render_chunks:
             from gsc_evidence import render_inbox
@@ -936,7 +1019,7 @@ def main(argv=None):
         raise SystemExit(1)
     if args.inbox and report["blocking"]:
         raise SystemExit(1)
-    if args.operation in ("market-portfolio","provider-batch","browser-crawl") and report.get("blocking"):
+    if args.operation in ("market-portfolio","provider-batch","browser-crawl","field-gate") and report.get("blocking"):
         raise SystemExit(1)
     if args.operation in ("render-review", "review", "performance", "devices", "repair-check", "provider-check", "provider-matrix", "geo-track") and report["blocking"]:
         raise SystemExit(1)

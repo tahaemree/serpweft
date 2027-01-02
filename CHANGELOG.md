@@ -1,3 +1,9 @@
+# SerpWeft 17.9.0
+
+## Separate signed field evidence from simulations
+
+Use `serpweft-ops field-gate reviews.json` with an operator-controlled public key file. See [signed review protocol](PILOT.md#signed-field-evidence). Require paired reviews across ten projects, 100 changes, 1,000 labels and measured 28-day outcomes. Existing unsigned pilot reports remain exploratory.
+
 # SerpWeft 17.8.0
 
 ## Review multiple sites in an offline bilingual workspace

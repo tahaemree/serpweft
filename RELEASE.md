@@ -1,3 +1,3 @@
-## Review multiple sites in an offline bilingual workspace
+## Separate signed field evidence from simulations
 
-Run `serpweft-ops studio examples/studio.json --output review.html` to explore page pairs and traffic without a server. Set language to tr or en. Keep the file private. Supply intent-audit output for each project plus optional same-host crawl, GEO panel and daily history.
+Use `serpweft-ops field-gate reviews.json` with an operator-controlled public key file. See [signed review protocol](PILOT.md#signed-field-evidence). Require paired reviews across ten projects, 100 changes, 1,000 labels and measured 28-day outcomes. Existing unsigned pilot reports remain exploratory.
