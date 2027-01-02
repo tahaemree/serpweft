@@ -340,3 +340,36 @@ class Intent(unittest.TestCase):
         d["pages"][0]["url"] = "https://other.org/"
         with self.assertRaises(ValueError):
             intent_audit(d)
+
+
+class Isolation(unittest.TestCase):
+    def test_restrictions(self):
+        import subprocess
+        from pathlib import Path
+        from unittest.mock import patch
+        from gsc_release import _verify_copy
+
+        with patch("subprocess.run") as run:
+            with self.assertRaises(ValueError):
+                _verify_copy(Path.cwd(), Path("test.py"), "latest")
+            run.assert_not_called()
+            run.return_value.returncode = 19
+            self.assertEqual(
+                _verify_copy(Path.cwd(), Path("test.py"), "sha256:" + "1" * 64)[
+                    "exit_code"
+                ],
+                19,
+            )
+            cmd = run.call_args.args[0]
+            for flag in [
+                "--pull=never",
+                "--network=none",
+                "--cap-drop=ALL",
+                "--read-only",
+            ]:
+                self.assertIn(flag, cmd)
+            run.side_effect = subprocess.TimeoutExpired("check", 600)
+            self.assertEqual(
+                _verify_copy(Path.cwd(), Path("test.py"), None)["diagnostic"],
+                "verifier_timeout",
+            )

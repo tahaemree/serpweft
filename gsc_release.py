@@ -10,7 +10,7 @@ from gsc_dashboard import dashboard
 from gsc_workspace import workspace, _check_page
 
 
-PRODUCER = "17.6.0"
+PRODUCER = "17.7.0"
 
 
 def strict_json(raw):
@@ -332,10 +332,43 @@ def handoff(data, allowed, destination):
         root.rename(destination)
     return result
 
-def rehearse(root, plan, raw, allowed, approval, verifier, *, recheck=False, sources=None, traffic=None, collect=None):
-    """Exercise reviewed changes with an operator-supplied check outside the project."""
+def _verify_copy(work, verifier, image):
     import subprocess
     import sys
+    import uuid
+    import re
+    command = [sys.executable, "-I", str(verifier)]
+    name = "serpweft-" + uuid.uuid4().hex
+    if image is not None:
+        if not re.fullmatch(r"sha256:[0-9a-f]{64}", image) or any(
+            c in str(p) for p in (work, verifier) for c in (",", '"', "\n", "\r")
+        ):
+            raise ValueError("Use an immutable local image ID and plain paths")
+        uid = getattr(os, "getuid", lambda: 65532)() or 65532
+        gid = getattr(os, "getgid", lambda: 65532)() or 65532
+        command = [
+            "docker", "run", "--rm", "--pull=never", "--name", name,
+            "--network=none", "--read-only", "--cap-drop=ALL",
+            "--security-opt=no-new-privileges", "--memory=1g", "--cpus=2",
+            "--pids-limit=128", "--user", f"{uid}:{gid}",
+            "--tmpfs", "/tmp:rw,nosuid,nodev,size=128m",
+            "--mount", f"type=bind,src={work},dst=/work",
+            "--mount", f"type=bind,src={verifier},dst=/check.py,readonly",
+            "--workdir", "/work", "--entrypoint", "python", image, "-I", "/check.py"
+        ]
+    streams = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        status = subprocess.run(command, cwd=work, timeout=600, **streams).returncode
+    except subprocess.TimeoutExpired:
+        if image is not None:
+            subprocess.run(["docker", "rm", "-f", name], timeout=30, **streams)
+        return dict(image=image, exit_code=None, diagnostic="verifier_timeout")
+    return dict(image=image, exit_code=status, diagnostic=None if status==0 else "verifier_failed")
+
+
+def rehearse(root, plan, raw, allowed, approval, verifier, *, recheck=False, sources=None, traffic=None, collect=None, image=None):
+    """Exercise reviewed changes with an operator-supplied check outside the project."""
+    import subprocess
     import shutil
     from gsc_workspace import _check_path
 
@@ -393,13 +426,9 @@ def rehearse(root, plan, raw, allowed, approval, verifier, *, recheck=False, sou
             if hashes[name] == plan["sources"][name]:
                 raise ValueError("Empty change")
             path.write_bytes(raw_text)
-        try:
-            result = subprocess.run([sys.executable,"-I",str(verifier)],cwd=work,timeout=600,
-                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-            ok = result.returncode==0
-        except subprocess.TimeoutExpired:
-            ok = False
-        diagnostic = None if ok else "verifier_failed"
+        verification = _verify_copy(work, verifier, image)
+        diagnostic = verification["diagnostic"]
+        ok = diagnostic is None
         comparison = None
         if ok and recheck:
             from types import SimpleNamespace
@@ -423,7 +452,7 @@ def rehearse(root, plan, raw, allowed, approval, verifier, *, recheck=False, sou
                  f"Cleared {len(comparison['cleared'])} findings across {len(changes)} files.\n"
                  "- [ ] Check desktop and mobile evidence\n- [ ] Verify Git diff and rollback\n"
                  "- [ ] Register post-deployment measurements")
-    return dict(head=head, candidate_sha256=approval, changes=hashes, blocking=int(not ok),
+    return dict(head=head, verification=verification, candidate_sha256=approval, changes=hashes, blocking=int(not ok),
                 review_draft=draft, comparison=comparison, diagnostic=None if ok else diagnostic or "source_drift",
                 next_step="verify_devices_and_git" if ok else "stop", auto_publish=False)
 
@@ -441,6 +470,8 @@ def autopilot(args):
         or not output.parent.is_dir()
     ):
         raise ValueError("Choose a fresh private sibling folder")
+    if getattr(args, "check_image", None) is not None and not args.candidate:
+        raise ValueError("Container needs an approved candidate")
     options = [args.candidate, args.trusted_check, args.approve_sha256]
     if any(options) and (not all(options) or args.edits):
         raise ValueError("Separate drafting from approval")
@@ -527,6 +558,7 @@ def autopilot(args):
             sources=args.sources,
             traffic=args.traffic,
             collect=collected,
+            image=getattr(args, "check_image", None),
         )
         if collected and not trial["blocking"]:
             files["after.json"] = encode(collected)
