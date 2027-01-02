@@ -1,3 +1,3 @@
-## Compare search intent and repeated main sections
+## Run approved rehearsals in a restricted local container
 
-Run `serpweft-ops intent-audit examples/intent.json` with up to 200 same-host HTML pages and optional authorized queries per URL. Reviews use five-word Jaccard overlap ≥65% or a shared query. Pages under 20 main words are marked insufficient. No automatic consolidation.
+Use autopilot --check-image sha256:IMAGE_ID alongside an approved candidate and external Python check. [Runner policy](SECURITY.md#container-rehearsal). Rehearsal evidence includes timeout or exit status without publishing raw logs.

@@ -39,3 +39,7 @@ The default MCP surface is read-only. Enabling `run_approved_crawl` authorizes o
 ```
 
 Use only with site permission. Budgets range from 2 to 20 requests. Each report path permits one attempt. Inspect the result with `diagnose_crawl`. Remove the job and digest and restart to disable. Never give agents write access to the job, runtime environment or report directory. Local CLI rehearsal can run a trusted external Python check with your permissions. Keep it outside the checkout and review every command it invokes.
+
+## Container rehearsal
+
+Use a dedicated local Docker daemon and a reviewed Linux image containing Python plus your offline build dependencies. Select the local ID with `docker image inspect --format '{{.Id}}' NAME`. Supply that ID using `--check-image`. The image is never pulled. The verifier is a read-only bind mount. Only the disposable working copy is persistently writable by the check. The process runs non-root with network disabled. Allow the non-root user access to the mounts. Do not use a remote daemon. Do not include credentials in tracked files, the image or the check. Review the verifier separately. Without this option the trusted host check still runs with your user permissions.

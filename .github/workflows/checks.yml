@@ -23,6 +23,22 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t gsc-check .
+      - name: Exercise offline container rehearsal
+        run: |
+          image=$(docker image inspect --format '{{.Id}}' gsc-check)
+          python3 - "$image" <<'PY'
+          import sys, tempfile
+          from pathlib import Path
+          from gsc_release import _verify_copy
+          with tempfile.TemporaryDirectory() as tmp:
+              root = Path(tmp)
+              work = root / "copy"
+              work.mkdir()
+              check = root / "check.py"
+              check.write_text("from pathlib import Path\nPath('ok').touch()")
+              assert _verify_copy(work, check, sys.argv[1])["exit_code"] == 0
+              assert (work / "ok").exists()
+          PY
       - run: docker run --rm --network none gsc-check serpweft --help
       - run: docker run --rm --network none gsc-check serpweft-verify --help
       - run: docker run --rm --network none gsc-check serpweft-ops --help

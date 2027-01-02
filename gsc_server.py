@@ -4258,6 +4258,7 @@ def main():
     auto.add_argument("--candidate",type=Path)
     auto.add_argument("--approve-sha256")
     auto.add_argument("--trusted-check",type=Path)
+    auto.add_argument("--check-image",help="Local Docker image ID, sha256:...")
     for command in (fix, analyze, auto):
         command.add_argument("root", nargs="?", type=Path, default=Path.cwd())
         command.add_argument("--public", type=Path)
