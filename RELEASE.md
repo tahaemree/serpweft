@@ -1,3 +1,3 @@
-## Track competing URLs and ranked pages
+## Compare grounded Claude and Sonar samples
 
-Run `serpweft-ops market-history examples/market-history.json`. Inspect daily rank_bands, competing_urls and ranked_pages. Top 3 and top 10 count the best rank per observed keyword and host. Multiple URLs are investigation candidates. An absent URL may be outside the export.
+Preview geo-sample with provider anthropic and a supported claude- model, or perplexity and sonar or sonar-pro. Use SERPWEFT_ANTHROPIC_KEY or SERPWEFT_PERPLEXITY_KEY. Only cited, completed outputs enter the API panel. Optional brand_aliases apply to imported answers. [Claude search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool) and [Sonar](https://docs.perplexity.ai/api-reference/sonar-post) may charge for prompts and search.

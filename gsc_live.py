@@ -1494,10 +1494,10 @@ def geo_sample(data):
     day = datetime.now(timezone.utc).date().isoformat()
     prompt = data["prompt"]
     provider = data.get("provider","openai")
-    if (provider not in ("openai","gemini") or not isinstance(data.get("model"),str)
+    if (provider not in ("openai","gemini","anthropic","perplexity") or not isinstance(data.get("model"),str)
             or ("start" in data)!=("end" in data)):
         raise ValueError("Check provider, model and date pair")
-    prefix = "gpt-" if provider=="openai" else "gemini-"
+    prefix = {"openai":"gpt-", "gemini":"gemini-", "anthropic":"claude-", "perplexity":"sonar"}[provider]
     cost, limit = data["estimated_cents"], data["budget_cents"]
     if (
         not isinstance(prompt, str)
@@ -1506,7 +1506,7 @@ def geo_sample(data):
         or type(cost) is not int
         or type(limit) is not int
         or not 0 < cost <= limit
-        or not re.fullmatch(prefix+r"[a-zA-Z0-9.-]{1,60}", data["model"])
+        or not re.fullmatch(prefix+(r"(?:-pro)?" if provider=="perplexity" else r"[a-zA-Z0-9.-]{1,60}"), data["model"])
     ):
         raise ValueError("Invalid prompt, model or cost")
     row = dict(
@@ -1518,6 +1518,7 @@ def geo_sample(data):
         authorized=data["authorized"],
         domain=data["domain"],
         brand=data["brand"],
+        brand_aliases=data.get("brand_aliases",[]),
         competitors=data["competitors"],
         schedule=[row],
         dates=[day],
@@ -1535,6 +1536,14 @@ def geo_sample(data):
         max_output_tokens=1500,
         max_tool_calls=1,
     )
+    if provider in ("anthropic","perplexity"):
+        messages=[dict(role="user",content="Answer in "+row["locale"]+"\n"+prompt)]
+        body=dict(model=row["model"],messages=messages,max_tokens=1500)
+        if provider=="anthropic":
+            endpoint="https://api.anthropic.com/v1/messages"
+            body["tools"]=[dict(type="web_search_20250305",name="web_search",max_uses=1)]
+        else:
+            endpoint="https://api.perplexity.ai/chat/completions"
     if provider=="gemini":
         endpoint="https://generativelanguage.googleapis.com/v1beta/interactions"
         body=dict(model=row["model"],input="Answer in "+row["locale"]+"\n"+prompt,
@@ -1567,11 +1576,26 @@ def geo_sample(data):
     try:
         headers = ({"x-goog-api-key":key,"Api-Revision":"2026-05-20"} if provider=="gemini"
                    else {"Authorization":"Bearer "+key})
+        if provider=="anthropic":
+            headers={"x-api-key":key,"anthropic-version":"2026-10-21"}
         status, _, text = request(endpoint,body,headers)
         if status != 200 or key in text:
             raise ValueError
         response = json.loads(text)
-        if provider=="gemini":
+        if provider=="anthropic":
+            if response["stop_reason"]!="end_turn":
+                raise ValueError("Incomplete answer")
+            parts=[dict(text=p["text"],annotations=[
+                dict(type="url_citation",url=c["url"]) for c in p.get("citations",[])
+                if c["type"]=="web_search_result_location"])
+                for p in response["content"] if p["type"]=="text"]
+        elif provider=="perplexity":
+            choice=response["choices"][0]
+            if choice["finish_reason"]!="stop":
+                raise ValueError("Incomplete answer")
+            parts=[dict(text=choice["message"]["content"],annotations=[
+                dict(type="url_citation",url=url) for url in response["citations"]])]
+        elif provider=="gemini":
             steps=response["steps"]
             if response["status"]!="completed" or not any(step["type"]=="google_search_result" for step in steps):
                 raise ValueError
@@ -1599,6 +1623,8 @@ def geo_sample(data):
                 if a["type"] == "url_citation"
             }
         )
+        if provider in ("anthropic","perplexity") and not links:
+            raise ValueError("Unverified grounding")
         sample = dict(
             row,
             date=day,

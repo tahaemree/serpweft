@@ -275,3 +275,50 @@ class Competitors(unittest.TestCase):
         )
         self.assertEqual(a["competing_url_count"], 1)
         self.assertGreaterEqual(b["ranked_pages"]["absent_since_previous"]["count"], 1)
+
+
+class MoreEngines(unittest.TestCase):
+    def test_grounding(self):
+        import json, os
+        from pathlib import Path
+        from unittest.mock import patch
+        from gsc_live import geo_sample
+
+        u = "https://example.org/"
+        for provider, model, raw in [
+            (
+                "anthropic",
+                "claude-sonnet-4-6",
+                dict(
+                    stop_reason="end_turn",
+                    content=[
+                        dict(
+                            type="text",
+                            text="Acme",
+                            citations=[dict(type="web_search_result_location", url=u)],
+                        )
+                    ],
+                ),
+            ),
+            (
+                "perplexity",
+                "sonar",
+                dict(
+                    choices=[dict(finish_reason="stop", message=dict(content="Acme"))],
+                    citations=[u],
+                ),
+            ),
+        ]:
+            job = json.loads(Path("examples/geo-sample.json").read_bytes())
+            job.update(provider=provider, model=model, brand_aliases=["Acme"])
+            self.assertEqual(geo_sample(job)["requests"], 0)
+            with (
+                patch.dict(
+                    os.environ, {"SERPWEFT_" + provider.upper() + "_KEY": "demo-key"}
+                ),
+                patch("gsc_live._reserve", return_value={}),
+                patch("gsc_live.request", return_value=(200, None, json.dumps(raw))),
+            ):
+                row = geo_sample(dict(job, execute=True))["observations"][0]
+                self.assertIn("example", row["mentions"])
+                self.assertEqual(row["citations"], [u])
