@@ -1,3 +1,9 @@
+# SerpWeft 17.0.1
+
+## Verify expected destinations and backlink summaries
+
+A direct 200 now raises unexpected_redirect when a different final URL was required. SE Ranking summary arrays require one matching host. Flat legacy metrics remain supported.
+
 # SerpWeft 17.0.0
 
 ## Review agent changes in English and Turkish

@@ -183,7 +183,7 @@ def observe(row, *, fetch=None, snapshot=None):
                             schema=sorted(report["metadata"]["schema_types"]))
         if "title" in row and report["metadata"]["titles"] != [row["title"]]:
             issues.append("title")
-        if len(visited) > 1 and current != row.get("expected_final"):
+        if (len(visited) > 1 or row.get("expected_final")) and current != row.get("expected_final"):
             issues.append("unexpected_redirect")
         return issues
     except (OSError, ValueError, http.client.HTTPException):
@@ -737,6 +737,16 @@ def normalize_provider(response):
             "score",
         )
     elif name == "seranking":
+        if "summary" in result:
+            rows = result["summary"]
+            if not isinstance(rows, list):
+                raise ValueError("Invalid summary")
+            matches = [r for r in rows if isinstance(r, dict)
+                       and isinstance(r.get("target"), str)
+                       and r["target"].casefold() == scoped.hostname]
+            if len(matches) != 1 or not {"backlinks", "refdomains"} <= matches[0].keys():
+                raise ValueError("Expected one complete summary for this host")
+            result = matches[0]
         for key in ("backlinks", "refdomains", "referring_domains"):
             record(key, result.get(key), "count")
     elif name == "pagespeed":
