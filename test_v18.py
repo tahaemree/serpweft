@@ -204,3 +204,57 @@ class Resume(unittest.TestCase):
             self.assertEqual(
                 [r["status"] for r in diff["rows"]], ["missing", "unverified"]
             )
+
+
+class Backlinks(unittest.TestCase):
+    def test_summary_contracts(self):
+        from gsc_live import normalize_provider, ENDPOINTS, provider
+
+        for name, raw in [
+            ("ahrefs_backlinks", dict(metrics=dict(live=7, live_refdomains=3))),
+            (
+                "dataforseo_backlinks",
+                dict(
+                    status_code=20000,
+                    tasks=[
+                        dict(
+                            status_code=20000,
+                            result=[
+                                dict(
+                                    target="example.org",
+                                    backlinks=7,
+                                    referring_domains=3,
+                                )
+                            ],
+                        )
+                    ],
+                ),
+            ),
+        ]:
+            item = dict(
+                target="https://example.org/",
+                provider=name,
+                as_of="2026-01-01",
+                estimated_cents=10,
+                budget_cents=10,
+            )
+            self.assertEqual(provider(item)["requests"], 0)
+            result = normalize_provider(
+                dict(
+                    item,
+                    endpoint=ENDPOINTS[name],
+                    result=raw,
+                    fetched_at="2026-01-01T00:00:00Z",
+                )
+            )
+            self.assertEqual([m["value"] for m in result["metrics"]], [7, 3])
+        with self.assertRaises(ValueError):
+            normalize_provider(
+                dict(
+                    item,
+                    target="https://wrong.org/",
+                    endpoint=ENDPOINTS[name],
+                    result=raw,
+                    fetched_at="2026-01-01T00:00:00Z",
+                )
+            )

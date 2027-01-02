@@ -372,6 +372,8 @@ def watch(data, now=None):
 
 
 ENDPOINTS = {
+    "ahrefs_backlinks": "https://api.ahrefs.com/v3/site-explorer/backlinks-stats",
+    "dataforseo_backlinks": "https://api.dataforseo.com/v3/backlinks/summary/live",
     "ahrefs": "https://api.ahrefs.com/v3/site-explorer/domain-rating",
     "semrush": "https://api.semrush.com/",
     "seranking": "https://api.seranking.com/v1/backlinks/summary",
@@ -506,6 +508,7 @@ def provider_batch(data):
 
 
 def _credential(name):
+    name = name.removesuffix("_backlinks")
     key = os.environ["SERPWEFT_" + name.upper() + "_KEY"]
     if not key or not key.isascii() or not key.isprintable():
         raise ValueError("Invalid credential")
@@ -546,7 +549,7 @@ def _provider(data, batch_receipt):
         raise ValueError("Clean HTTPS URL required")
     if name not in ("pagespeed", "crux") and u.path != "/":
         raise ValueError("Supply site root for domain reports")
-    day = date.fromisoformat(data["as_of"]).isoformat() if name == "ahrefs" else None
+    day = date.fromisoformat(data["as_of"]).isoformat() if name in ("ahrefs","ahrefs_backlinks") else None
     device = data.get("device", "mobile")
     market = data.get("database", "us")
     location = data.get("location_code", 2840)
@@ -583,12 +586,15 @@ def _provider(data, batch_receipt):
     key = _credential(name)
     reservation = batch_receipt if batch_receipt is not None else _reserve(plan)
     params, headers, body = {}, {}, None
-    if name == "ahrefs":
+    if name in ("ahrefs","ahrefs_backlinks"):
         params = dict(target=host, date=day, output="json")
         headers["Authorization"] = "Bearer " + key
     elif name == "seranking":
         params = dict(target=host, mode="host", output="json")
         headers["Authorization"] = "Token " + key
+    elif name == "dataforseo_backlinks":
+        headers["Authorization"] = "Basic " + key
+        body = [dict(target=host)]
     elif name == "dataforseo":
         headers["Authorization"] = "Basic " + key
         body = [dict(target=host, location_code=location, language_code=language)]
@@ -634,7 +640,7 @@ def _provider(data, batch_receipt):
             result = json.loads(text)
             if not isinstance(result, dict) or "error" in result:
                 raise ValueError
-            if name == "dataforseo" and (
+            if name in ("dataforseo","dataforseo_backlinks") and (
                 result.get("status_code") != 20000 or result.get("tasks_error", 0)
             ):
                 raise ValueError
@@ -730,6 +736,23 @@ def normalize_provider(response):
                     keyword=item["keyword"],
                     url=item["url"], **extra,
                 )
+    elif name == "ahrefs_backlinks":
+        stats = result["metrics"]
+        record("backlinks", stats["live"], "count")
+        record("refdomains", stats["live_refdomains"], "count")
+    elif name == "dataforseo_backlinks":
+        if result["status_code"] != 20000 or result.get("tasks_error",0) or len(result["tasks"])!=1:
+            raise ValueError("Expected a successful backlink task")
+        task=result["tasks"][0]
+        if task["status_code"]!=20000 or len(task["result"])!=1:
+            raise ValueError("Missing backlink result")
+        stats=task["result"][0]
+        if stats["target"]!=scoped.hostname:
+            raise ValueError("Unexpected backlink target")
+        record("backlinks", stats["backlinks"], "count")
+        record("refdomains", stats["referring_domains"], "count")
+        if valid(result.get("cost")):
+            reported=result["cost"]
     elif name == "ahrefs":
         record(
             "domain_rating",
