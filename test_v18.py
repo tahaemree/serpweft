@@ -322,3 +322,21 @@ class MoreEngines(unittest.TestCase):
                 row = geo_sample(dict(job, execute=True))["observations"][0]
                 self.assertIn("example", row["mentions"])
                 self.assertEqual(row["citations"], [u])
+
+
+class Intent(unittest.TestCase):
+    def test_sections(self):
+        from gsc_evidence import intent_audit
+        from pathlib import Path
+        import json
+
+        d = json.loads(Path("examples/intent.json").read_bytes())
+        a = intent_audit(d)["pairs"][0]
+        self.assertEqual(
+            (a["overlap"], a["shared_queries"], a["repeated_sections"]), (1, 1, 1)
+        )
+        d["pages"][0]["html"] = "<nav>word " * 50
+        self.assertTrue(intent_audit(d)["partial"])
+        d["pages"][0]["url"] = "https://other.org/"
+        with self.assertRaises(ValueError):
+            intent_audit(d)
