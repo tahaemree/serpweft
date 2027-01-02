@@ -1,3 +1,3 @@
-## Verify expected destinations and backlink summaries
+## Keep opportunity scores tied to their market
 
-A direct 200 now raises unexpected_redirect when a different final URL was required. SE Ranking summary arrays require one matching host. Flat legacy metrics remain supported.
+Keyword comparisons now separate providers, locales and devices. Each score uses one dated volume and difficulty observation. Read metric_source and metric_date before combining reports.
