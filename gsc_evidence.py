@@ -233,10 +233,17 @@ def _review(data, samples, compact=False):
     pages = data["crawl"]["pages"]
     if data.get("authorized") is not True or not pages or len(pages) > 10000:
         raise ValueError("Expected an authorized crawl up to 10000 pages")
+    scope = data.get("sitemap_scope")
+    if scope is not None and (
+        not isinstance(scope, list) or not scope or len(scope) != len(set(scope))
+        or any(u not in pages or pages[u]["state"] != "observed" for u in scope)
+    ):
+        raise ValueError("Expected observed sitemap URLs")
+    selected = set(scope) if scope is not None else set(pages)
     expected = {
         (url, device)
         for url, page in pages.items()
-        if page["state"] == "observed"
+        if url in selected and page["state"] == "observed"
         for device in ("mobile", "desktop")
     }
     if not expected:
@@ -285,6 +292,7 @@ def _review(data, samples, compact=False):
     partial = data["crawl"].get("incomplete") is not False or bool(expected) or bool(drift)
     return dict(
         rows=rows,
+        excluded=sorted(set(pages)-selected),
         source_changed=drift, missing_count=len(expected),
         missing_sample=sorted(expected)[:50],
         partial=partial,
