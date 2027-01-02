@@ -1,3 +1,3 @@
-## Run approved rehearsals in a restricted local container
+## Review multiple sites in an offline bilingual workspace
 
-Use autopilot --check-image sha256:IMAGE_ID alongside an approved candidate and external Python check. [Runner policy](SECURITY.md#container-rehearsal). Rehearsal evidence includes timeout or exit status without publishing raw logs.
+Run `serpweft-ops studio examples/studio.json --output review.html` to explore page pairs and traffic without a server. Set language to tr or en. Keep the file private. Supply intent-audit output for each project plus optional same-host crawl, GEO panel and daily history.

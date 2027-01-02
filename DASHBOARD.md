@@ -9,3 +9,9 @@ Filter any tab. Print includes all sections and hidden rows. No upload, telemetr
 ## Project reports
 
 Try tour/audit.html with fictional data or run `serpweft analyze --public dist --base https://example.org --output ../audit.html`. The priority bars filter the first table. Architecture shows click depth from the home page, followed links, unverified targets and relative internal weight. Select a depth or Unreached to inspect matching routes. Tables show 50 rows per page. Clear filters restores all rows. Printing includes every section and row, including paths and business counters. Never upload a private audit to the tour.
+
+## Studio
+
+Pass `{"language":"tr","projects":[{"intent":REPORT}]}` with each REPORT replaced by the JSON output of intent-audit. See [example](examples/studio.json). Run `serpweft-ops studio input.json --output review.html` with a new path. No server or network is required. Each project can include a crawl report as `crawl`, an authorized geo-track input as `geo` and up to 90 increasing daily `history` rows with date, clicks and conversions. Counts come from the supplied data only.
+
+Use the page filter to restrict the list, then choose a pair for comparison. Matrix cells show percent overlap for up to ten URLs in that selection. A dash indicates no supplied pair. Mobile shows the ordered list. The timeline bars show clicks, select one for conversions. Print the selected view for a client after reviewing the underlying evidence. All projects are embedded in the file. Generate a separate file per client.

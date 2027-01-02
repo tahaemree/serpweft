@@ -771,7 +771,13 @@ def run_simulation(data):
 from gsc_browser import browser_crawl
 from gsc_evidence import intent_audit
 
+def studio(data):
+    from gsc_dashboard import review_center
+    return review_center(data)
+
+
 COMMANDS = {
+    "studio": studio,
     "browser-crawl": browser_crawl,
     "intent-audit": intent_audit,
     "follow-up": run_follow_up,
@@ -862,8 +868,8 @@ def main(argv=None):
         return
     if not args.input:
         parser.error("Supply an input file")
-    if bool(args.output) != (args.operation in ("dashboard", "brief", "release") or bool(args.append)):
-        parser.error("Supply --output for dashboard, brief or release")
+    if bool(args.output) != (args.operation in ("dashboard", "brief", "release", "studio") or bool(args.append)):
+        parser.error("Supply --output for dashboard, brief, studio or release")
     try:
         if args.operation in ("release", "verify-release"):
             from gsc_release import prepare, verify, strict_json
@@ -879,7 +885,7 @@ def main(argv=None):
                 raise SystemExit(1)
             return
         from gsc_release import strict_json
-        loader = strict_json if args.operation in ("browser-crawl","pulse-history", "market-portfolio", "geo-sample", "provider-batch", "follow-up", "simulate-links", "render-review", "market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
+        loader = strict_json if args.operation in ("studio","browser-crawl","pulse-history", "market-portfolio", "geo-sample", "provider-batch", "follow-up", "simulate-links", "render-review", "market-history", "pulse", "repair-check", "provider-check", "provider-matrix", "geo-track") else json.loads
         data = loader(args.input.read_text(encoding="utf-8-sig"))
         if render_chunks:
             from gsc_evidence import render_inbox

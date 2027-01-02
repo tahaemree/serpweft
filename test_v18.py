@@ -373,3 +373,21 @@ class Isolation(unittest.TestCase):
                 _verify_copy(Path.cwd(), Path("test.py"), None)["diagnostic"],
                 "verifier_timeout",
             )
+
+
+class Studio(unittest.TestCase):
+    def test_private(self):
+        from gsc_dashboard import review_center
+        from gsc_evidence import intent_audit
+        import json
+        from pathlib import Path
+
+        d = json.loads(Path("examples/intent.json").read_bytes())
+        d["pages"][0]["url"] = "https://example.org/</script><script>hello"
+        item = dict(intent=intent_audit(d))
+        page = review_center(dict(language="tr", projects=[item]))
+        self.assertNotIn("</script><script>", page)
+        self.assertNotIn("Scan a receipt", page)
+        self.assertIn("Content-Security-Policy", page)
+        with self.assertRaises(ValueError):
+            review_center(dict(projects=[dict(item, crawl=dict(host="other.org"))]))
