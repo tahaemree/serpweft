@@ -40,3 +40,35 @@ class Contracts(unittest.TestCase):
         for rows in [[other], [row, row], [], None]:
             with self.assertRaises(ValueError):
                 norm(rows)
+
+
+class Markets(unittest.TestCase):
+    def test_separate_evidence(self):
+        from gsc_competition import competition
+        from pathlib import Path
+        import json
+
+        data = json.loads(Path("examples/market-history.json").read_bytes())
+        for item, (provider, volume, kd) in zip(
+            data["exports"], [("ahrefs", 100000, 95), ("semrush", 100, 5)]
+        ):
+            item.update(
+                provider=provider,
+                backlinks=[],
+                as_of=data["as_of"],
+                keywords=[
+                    dict(
+                        keyword="beans",
+                        domain="example.net",
+                        position=3,
+                        volume=volume,
+                        KD=kd,
+                    )
+                ],
+            )
+        found = competition(data)["findings"]
+        self.assertEqual(
+            {(r["provider"], r["search_volume"], r["difficulty"]) for r in found},
+            {("ahrefs", 100000, 95), ("semrush", 100, 5)},
+        )
+        self.assertTrue(all(r["priority"] < 70 for r in found))

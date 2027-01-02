@@ -402,7 +402,7 @@ def competition(data):
             feats = _features(_pick(row, kspec["features"]))
             lost_flag = _flag(row.get("lost") if "lost" in row else row.get("is_lost")) is True
             entry = kw_data.setdefault(
-                kw,
+                (kw, meta["provider"], meta["locale"], meta["device"]),
                 {
                     "own": None,
                     "comps": {},
@@ -413,15 +413,12 @@ def competition(data):
                     "sources": set(),
                 },
             )
-            if vol is not None:
-                entry["volume_known"]=True
-            entry["volume"] = max(entry["volume"], vol or 0.0)
-            if diff is not None:
-                entry["difficulty"] = (
-                    diff if entry["difficulty"] is None else min(entry["difficulty"], diff)
-                )
-            if entry["intent"] == "unknown" and intent != "unknown":
-                entry["intent"] = intent
+            # Pick a single observation, preferring recent, complete rows.
+            rank = (meta["as_of"], int(vol is not None) + int(diff is not None),
+                    meta["source"], dom, vol or 0, -(diff if diff is not None else 101), intent)
+            if "rank" not in entry or rank > entry["rank"]:
+                entry.update(rank=rank, volume_known=vol is not None, volume=vol or 0.0,
+                             difficulty=diff, intent=intent)
             entry["features"].update(feats)
             entry["sources"].add(meta["source"])
             rec = (meta["as_of"], pos, prev, url, lost_flag)
@@ -476,7 +473,7 @@ def competition(data):
             bl["sources"].add(meta["source"])
 
     findings, intent_counts, feat_counts = [], {}, Counter()
-    for kw, e in kw_data.items():
+    for (kw, provider, locale, device), e in kw_data.items():
         own_pos, prev_pos, lost_flag = (
             (e["own"][1], e["own"][2], e["own"][4]) if e["own"] else (None, None, False)
         )
@@ -524,6 +521,11 @@ def competition(data):
                 "priority": score,
                 "tier": "high" if score >= 70 else ("medium" if score >= 45 else "low"),
                 "target": kw,
+                "provider": provider,
+                "locale": locale,
+                "device": device,
+                "metric_date": e["rank"][0],
+                "metric_source": e["rank"][2],
                 "intent": e["intent"],
                 "own_position": own_pos,
                 "previous_position": prev_pos,
